@@ -243,7 +243,7 @@ function kitchen(){
  const el=document.createElement('dialog');el.className='prep5'
  const tabs=['By Food Item','By Classroom','By Individual Order']
  let view=0,date=d,period=slot===-1?-1:b,html='',caption=''
- el.innerHTML='<div><div class="tdrow"><h2>Preparation List</h2>'+btn('Full screen','expand')+btn('Close','exit')+'</div>'+box(picker('prepDate',Ops.schoolDays.filter(v=>v>=s.day).map(v=>opt(v,dayName(v),date)).join(''))+picker('prepBreak',opt(-1,'All slots',period)+s.breaks.map((v,i)=>opt(i,v.name,period)).join(''))+'<input type="search" placeholder="Search" aria-label="Search preparation list">'+btn('Print view','paper')+btn('Print all labels','labels'))+box(tabs.map((x,i)=>btn(x,'tab'+i)).join(''))+'<p role="status"></p></div><div class="pane"></div>'
+ el.innerHTML='<div><div class="tdrow"><h2>Preparation List</h2>'+btn('Full screen','expand')+btn('Close','exit')+'</div>'+box(picker('prepDate',Ops.schoolDays.filter(v=>v>=s.day).map(v=>opt(v,dayName(v),date)).join(''))+picker('prepBreak',opt(-1,'All slots',period)+s.breaks.map((v,i)=>opt(i,v.name,period)).join(''))+'<input type="search" placeholder="Search" aria-label="Search preparation list">'+paperMenu()+btn('Print view','paper')+btn('Print all labels','labels'))+box(tabs.map((x,i)=>btn(x,'tab'+i)).join(''))+'<p role="status"></p></div><div class="pane"></div>'
  document.body.append(el);el.onclose=()=>el.remove()
  const q=x=>el.querySelector(x),field=q('input')
  const table=(cols,data)=>'<table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+data.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
@@ -268,8 +268,10 @@ function kitchen(){
  if(view===2)html=table(['Order','Student · ID','Class','Break','Meals','Status'],data.map(o=>[esc(o.id),esc(grades(o).name)+' · '+esc(grades(o).code),esc(grades(o).room),s.breaks[o.b].name,esc(describe(o))+(o.note?'<br>'+esc(o.note):''),stageLabel(o)]))
  if(!data.length)html='<p>No matching orders</p>'
  q('.pane').innerHTML=html;q('.pane').scrollTop=0
- q('[data-op=labels]').hidden=period===-1; q('[data-op=paper]').disabled=!data.length
+ q('[data-op=labels]').hidden=period===-1;q('[data-op=labels]').title='Print all active orders in the selected break'; q('[data-op=paper]').disabled=!data.length
  }
+ q('.paper73').insertAdjacentHTML('afterend','<small>Choose a break for batch labels. Match paper width in the print dialog.</small>')
+ q('.paper73').onchange=e=>localStorage.tdcPaper=e.target.value
  field.oninput=update
  q('#prepDate').onchange=e=>{date=e.target.value;update()}
  q('#prepBreak').onchange=e=>{period=+e.target.value;update()}
@@ -285,7 +287,7 @@ function kitchen(){
  win.document.title='TDC '+tabs[view]+' '+date
  win.document.head.insertAdjacentHTML('beforeend','<style>@page{size:A4;margin:13mm}body{font:11pt/1.4 Arial;color:#252525}header{border-bottom:3px solid #ba993b;margin-bottom:18px}summary{font-weight:bold;margin-top:16px}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:7px;border-bottom:1px solid #ccc}thead{display:table-header-group}details,tr{break-inside:avoid}</style>')
  win.document.body.innerHTML='<header>THE DIGITAL CANTEEN · '+esc(s.school)+'<h2>'+tabs[view]+' · '+dayName(date)+' 2027 · '+(period===-1?'All slots':s.breaks[period].name)+'</h2><p>'+caption+' · Generated '+s.day+' '+s.time+'</p></header>'+html
- win.document.querySelectorAll('details').forEach(x=>x.open=true);win.print()
+ win.document.querySelectorAll('details').forEach(x=>x.open=true);paperStyle(win);win.print()
  }
  }
  update();el.showModal()
@@ -345,9 +347,74 @@ function kitchen(){
  const grades=o=>s.students[o.child]
  const names=['Scheduled','In Queue','Preparing','Ready']
  const stage=stageLabel
+ let kstage=pages[page]||'In Queue',chosenId='',roomFilter='',priorY=0
+ let root,host
+ function compact(){
+ if(upcoming)return
+ host=document.createElement('div');host.id='kitchen73'
+ main.prepend(host);host.append(tools)
+ root=host.attachShadow({mode:'open'})
+ root.innerHTML="<style>\n*{box-sizing:border-box}:host{display:block;margin:0;color:#292824;background:#f6f6f4;font:15px Arial,sans-serif}button,input,select{font:inherit;color:inherit;border:0;background:none;min-height:46px}button,select{cursor:pointer;font-weight:600}button:hover{filter:brightness(.96)}button:active{transform:scale(.98)}svg{width:21px;height:21px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round}header,button,.line,.row,.tools,.search,nav,.tabs,.meal{display:flex;align-items:center;gap:12px}header{background:#302f2d;color:white;padding:0 25px;height:68px;position:sticky;top:0;z-index:3}header img{display:none}header strong{font-size:18px}i{flex:1}small{color:#72716b;font-size:13px;line-height:1.6}header small{color:#ddd9d1}header b{background:#f9ebbf;color:#594824;border-radius:50%;padding:11px;font-size:13px}nav{position:fixed;left:0;top:0;bottom:0;width:112px;background:white;border-right:1px solid #e5e2da;flex-direction:column;padding:14px 9px;gap:8px;z-index:4}nav img{width:68px;margin:4px auto 20px}nav button{font-size:13px;flex-direction:column;gap:7px;width:100%;justify-content:center;height:76px;border-radius:13px;color:#66635a}nav button.active,.gold{background:linear-gradient(115deg,#d7b050,#ebd697);color:#302612}nav svg{width:25px;height:25px}main{margin-left:112px}.wrap{padding:24px 27px;max-width:1480px;margin:auto}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.9px}h2{font-size:23px;letter-spacing:-.5px}p{color:#706e66;line-height:1.45;margin-top:5px}.outline,select,.search,.gold{border:1px solid #dedbd2;background:white;border-radius:10px;padding:0 15px;justify-content:center}.gold{background:linear-gradient(110deg,#d9b456,#ebd28e);border-color:#d5ae51}.tabs{margin:21px 0 17px;gap:22px;border-bottom:1px solid #dddcd7}.tabs button{padding:0 6px 8px;gap:9px;border-bottom:4px solid transparent;color:#73716b;justify-content:center}.tabs .active{border-color:#c59a38;color:#241f14}.tabs b{border-radius:8px;background:#e9e8e4;font-size:14px;padding:4px 8px}.active b{background:#fae8b6;color:#674608}.tools{margin-bottom:16px}.search{flex:1;justify-content:start;color:#706d65;min-width:0}.search input{width:100%;min-width:0;outline-offset:1px}.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:20px;align-items:start}.panel,.ticket{border-radius:16px;border:1px solid #e5e2da;background:white;overflow:hidden}.row{width:100%;text-align:left;padding:15px 17px;border-bottom:1px solid #eeece6;font-weight:400;min-height:80px}.row:last-child{border:0}.row:hover{background:#f9f8f4}.row.selected{background:#fff7e1;box-shadow:inset 4px 0 #c99e35}.row strong{font-size:16px}.row small{display:block;margin-top:3px}.number{font-weight:bold;letter-spacing:.2px;width:63px}.tag{border-radius:7px;padding:6px 10px;font-weight:600;background:#f1f0ec;font-size:14px}.row svg{color:#928f85;width:18px}.row .qty{min-width:52px;text-align:right;color:#66645e;font-size:14px}.ticket{padding:21px;position:sticky;top:84px;box-shadow:0 4px 14px #473e2908}.status{background:#fff1ca;color:#79520c;font-size:13px;font-weight:bold;border-radius:20px;padding:7px 12px}.s1{background:#e4eefb;color:#2c5584}.s2{background:#def4e5;color:#246740}.who{margin:22px 0 13px;border-bottom:1px solid #ebe8e1;padding-bottom:17px}.who strong{font-size:19px}.meal{padding:9px 0;font-weight:bold;line-height:1.35}.meal img{width:56px;height:50px;object-fit:cover;border-radius:10px}.meal b{margin-left:auto;white-space:nowrap}.ticket .gold{width:100%;margin-top:21px;min-height:52px;font-size:16px}.ticket .outline{width:100%;margin-top:10px}.caption{font-size:12px;letter-spacing:1.4px;color:#86631a;font-weight:bold;margin:5px 0 12px}.back{display:none}.blank{padding:28px}dialog{border:0;border-radius:18px;width:min(420px,92%);padding:22px}dialog::backdrop{background:#211f1b73}dialog button{margin-top:20px;width:100%}\n@media(max-width:999px){main{margin:0;padding-bottom:82px}nav{width:100%;top:auto;flex-direction:row;gap:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:1px solid #ddd}nav img,nav i{display:none}nav button{height:62px;font-size:12px;gap:5px}nav button.active{background:#fff3d4;color:#795006}nav svg{width:22px;height:22px}header img{display:block;width:42px;background:white;padding:3px;border-radius:7px}.split{display:block}.ticket{display:none;position:static}.opened .ticket{display:block}.opened .panel,.opened .tools,.opened .tabs,.opened .intro{display:none}.opened .back{display:flex;margin-bottom:10px}.row.selected{background:white;box-shadow:none}.row{gap:20px}.row .number{width:78px}}\n@media(max-width:620px){header{height:59px;padding:0 14px;gap:9px}header img{width:36px}header strong{font-size:16px}header small,.wide{display:none}.wrap{padding:18px 13px}h1{font-size:23px}p{font-size:14px}.line{gap:6px}.intro button{padding:0 10px;font-size:13px;gap:6px}.tabs{gap:0;justify-content:space-between;margin:18px 0 12px}.tabs button{font-size:14px;gap:5px;padding:0 3px 6px}.tabs b{padding:4px 6px;font-size:12px}.row{padding:13px 10px;min-height:73px;gap:8px}.row strong{font-size:15px}.row .number{width:49px;font-size:14px}.tag{padding:5px 7px;font-size:13px}.row .qty{display:none}.tools{gap:8px;margin-bottom:12px}.search,select{padding:0 10px;gap:6px;font-size:14px}.ticket{padding:17px}.row small{font-size:12px}nav button{font-size:11px}.meal{font-size:14px}}\n@media(max-width:365px){.tabs button{font-size:12px}.intro svg,.row svg{display:none}h1{font-size:21px}.row .number{width:43px}.row strong{font-size:14px}nav button{padding:0 2px}.intro p{font-size:12px}}\n@media(max-height:520px) and (max-width:999px){header,nav{position:static}main{padding-bottom:0}nav{width:100%;flex-direction:row}nav img{display:none}}\n@media print{header,nav,.intro,.tools,.tabs,.back{display:none!important}main{margin:0}}\n\n.number{width:auto;min-width:56px}.row span{overflow-wrap:anywhere;min-width:0}.row .tag,.row .number{flex:none;width:auto;white-space:nowrap}.row .number{min-width:53px}.row .qty{min-width:25px}.row span:nth-child(2){min-width:0}.tabs{flex-wrap:wrap}.intro .gold{min-height:46px}\nheader select{color:white;background:#45443f;max-width:45%;padding:0 7px;font-size:14px}\n.bulk{display:flex;justify-content:flex-end}.bulk button{color:#795812;text-decoration:underline}\ndialog a{display:block;padding:14px 0;color:#71501a}\n.ticket{max-height:calc(100dvh - 105px);overflow:auto}\n@media(max-width:999px){.ticket{max-height:none}.wrap{padding-bottom:110px}.opened .bulk{display:none}}\n@media(max-width:620px){.line.intro{flex-wrap:wrap}.intro p{font-size:12px}.number{font-size:12px!important}.row .qty{display:block;min-width:auto}.row{gap:6px}.row strong{font-size:14px}.tag{padding:5px}.row svg{display:none}header b{display:none}header select{max-width:53%}}\n@media(max-height:520px) and (max-width:999px){nav{position:fixed}main{padding-bottom:64px}}\n</style>\n<main><header><img src=\"images/canteen_logo.png\" alt=\"\"><strong>Kitchen</strong><small>\u2022 &nbsp; Monday, 11 January</small><i></i><span>Break 1</span><b>KS</b></header><div class=wrap><div class=\"line intro\"><div><h1>Current orders</h1><p>Morning break \u00b7 9:45 AM</p></div><i></i><button class=gold id=prep></button></div><button class=back onclick=\"closeDetail()\">\u2190 All orders</button><div class=tabs></div><div class=tools><label class=search><input placeholder=\"Search order or student\" aria-label=\"Search orders\"></label><select aria-label=\"Class\"><option value=\"\">All classes</option></select></div><div class=split><div class=panel></div><section class=ticket></section></div></div></main><nav></nav><dialog><h2></h2><p></p><button class=gold onclick=\"this.parentNode.close()\">Close</button></dialog>\n"
+ const q=x=>root.querySelector(x)
+ const icons=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3','M7 4H4v17h16V4h-3M8 2h8v5H8zM8 12h8M8 16h6','M4 7a9 9 0 1 1-1 9M3 3v5h5M12 7v6l4 2','M4 6h16M4 12h16M4 18h16','M9 5l7 7-7 7','M18 18l4 4M19 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0','M5 12l5 5L20 6','M5 20v-9a5 5 0 1 1 5-7l2 1a5 5 0 0 1 7 7v8zM5 16h14']
+ const icon=n=>'<svg viewBox="0 0 24 24"><path d="'+icons[n]+'"/></svg>'
+ const nav=['Orders','Upcoming','Prep list','History','More']
+ q('nav').innerHTML='<img src="images/canteen_logo.png" alt="TDC">'+nav.map((x,i)=>'<button class="'+(i?'':'active')+'">'+icon([1,0,7,2,3][i])+x+'</button>').join('')
+ q('nav').onclick=e=>{
+ const n=[...root.querySelectorAll('nav button')].indexOf(e.target.closest('button'))
+ if(n===2)return preparation()
+ if(n===0){back();return}
+ if(n===4)return q('dialog').showModal()
+ if(n>0)location.href=(n===1?'kitchenpending':'kitchenhistory')+'.html?slot='+slot
+ }
+ q('dialog').innerHTML='<h2>Kitchen</h2><a href="kitchensettingalert.html">Settings</a><a href="demo.html">Switch dashboard</a><button class="outline">Close</button>'
+ q('dialog button').onclick=()=>q('dialog').close()
+ q('.search').insertAdjacentHTML('afterbegin',icon(5))
+ q('input').oninput=e=>{query=e.target.value;show()}
+ q('select').innerHTML+=s.classes.map(x=>opt(x,x,'')).join('')
+ q('select').onchange=e=>{roomFilter=e.target.value;show()}
+ q('#prep').innerHTML=icon(7)+'Prep list';q('#prep').onclick=preparation
+ q('.back').onclick=back
+ q('header small').textContent=dayName(d)
+ q('header span').outerHTML='<select id="kslot" aria-label="Break">'+['All breaks',...s.breaks.map(x=>x.name)].map((x,i)=>opt(i-1,x,slot)).join('')+'</select>'
+ q('#kslot').onchange=e=>{slot=+e.target.value;if(slot>=0)b=slot;back();draw()}
+ q('.tools').after(document.createElement('slot'))
+ q('.split').insertAdjacentHTML('beforebegin','<div class="bulk"></div>')
+ root.icon=icon
+ document.body.classList.add('k73')
+ css.textContent+='body.k73{display:block!important;margin:0!important;padding:0!important}body.k73 aside.sidebar,body.k73 .main-wrapper>header,body.k73 main.content>:not(#kitchen73),body.k73 .mobile-menu-btn{display:none!important}body.k73 .main-wrapper,body.k73 main.content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;height:auto!important}body.k73 #kitchen73{display:block;width:100%}body.k73 #kitchen73 .tdnote{margin:8px 0}dialog.prep5 .tdrow>*{max-width:100%;min-height:42px}dialog.prep5 .pane{overflow:auto} @media(max-width:620px){dialog.prep5{width:98vw!important;max-width:98vw!important;padding:10px!important;overflow:auto!important;display:block!important}dialog.prep5 .tdrow{gap:5px;padding:4px 0}dialog.prep5 .pane{max-height:none!important}dialog.prep5 .tdbtn{font-size:13px;padding:6px}}'
+ }
+ function back(){root.querySelector('.wrap').classList.remove('opened');if(innerWidth<1000)scrollTo(0,priorY)}
+ function displayKitchen(a,visible){
+ const q=x=>root.querySelector(x),icon=root.icon
+ const stages=['In Queue','Preparing','Ready']
+ if(query&&visible.length&&!visible.some(o=>stage(o)===kstage)&&stages.includes(stage(visible[0])))kstage=stage(visible[0])
+ const list=visible.filter(o=>stage(o)===kstage)
+ q('#kslot').value=slot
+ q('input').value=query
+ q('.intro p').textContent=(slot<0?'All breaks':clock(s.breaks[slot].service))+' · '+a.length+' orders · '+a.filter(o=>['Delivered','Collected'].includes(o.status)).length+' completed'
+ q('.tabs').innerHTML=stages.map(x=>'<button class="'+(x===kstage?'active':'')+'">'+x+' <b>'+visible.filter(o=>stage(o)===x).length+'</b></button>').join('')
+ q('.tabs').onclick=e=>{const t=e.target.closest('button');if(t){kstage=stages[[...t.parentNode.children].indexOf(t)];chosenId='';displayKitchen(a,visible)}}
+ const current=list.find(o=>o.id===chosenId)||list[0]
+ chosenId=current?.id
+ q('.bulk').innerHTML=list.length&&kstage!=='Ready'?'<button>'+ (kstage==='Preparing'?'Mark all ready':'Start all')+' ('+list.length+')</button>':''
+ q('.bulk').onclick=e=>{if(e.target.closest('button'))kstage==='Preparing'?(confirm('Mark '+list.length+' matching orders ready? Handover remains separate.')&&mutate({type:'readyBatch',ids:list.map(o=>o.id)},false)&&draw()):processOrder('startall')}
+ const panel=q('.panel')
+ panel.innerHTML=list.map(o=>'<button class="row '+(o===current?'selected':'')+'"><span class="number">#'+esc(o.id)+'</span><span><strong>'+esc(grades(o).name)+'</strong><small>'+esc(describe(o))+'</small></span><i></i><span class="tag">'+esc(grades(o).room)+'</span><span class="qty">B'+(o.b+1)+'</span>'+icon(4)+'</button>').join('')||'<div class="blank">No matching orders in this stage.</div>'
+ panel.onclick=e=>{const row=e.target.closest('.row');if(!row)return;priorY=scrollY;chosenId=list[[...panel.children].indexOf(row)].id;q('.wrap').classList.add('opened');displayKitchen(a,visible);if(innerWidth<1000)scrollTo(0,0)}
+ const o=current,t=q('.ticket')
+ if(!o){q('.wrap').classList.remove('opened');t.textContent='Select an order';return}
+ const delivery=s.delivery[d+'-'+o.b],i=stages.indexOf(kstage)
+ t.innerHTML='<div class=line><h2>#'+esc(o.id)+'</h2><i></i><span class="status s'+i+'">'+kstage+'</span></div><div class=who><strong>'+esc(grades(o).name)+'</strong><p>Class '+esc(grades(o).room)+' · '+(delivery?'Class delivery':'Canteen pickup')+'</p><p>'+esc(s.breaks[o.b].name)+' · '+clock(s.breaks[o.b].service)+'</p></div><div class=caption>Order items</div>'+o.lines.filter((l,j)=>j!==o.refundLine).map(l=>'<div class=meal>'+(l.i<5&&l.i!==3?'<img alt="" src="images/menu/'+[3,2,1,3,4][l.i]+'.jpg'+'">':'')+esc(s.menu[l.i].name)+'<b>× '+l.q+'</b></div>').join('')+(o.note?'<p>'+esc(o.note)+'</p>':'')+'<button class=gold>'+icon(6)+['Start preparing','Mark ready',delivery?'Open class dispatch':'Confirm pickup'][i]+'</button><button class=outline>Order details</button><button class=outline>Print label</button>'
+ t.querySelector('.gold').onclick=()=>{back();if(i===2&&delivery){slot=b=o.b;draw();const x=[...tools.querySelectorAll('details')].find(el=>el.textContent.startsWith(grades(o).room+' ·'));if(x){x.open=true;x.scrollIntoView({block:'center'})}return}processOrder(['prepare','ready','collect'][i],o.id)}
+ t.querySelector('.outline').onclick=()=>details(o)
+ t.lastChild.insertAdjacentHTML('beforebegin','<label style="display:block;margin-top:14px">Paper '+paperMenu()+'</label>');t.querySelector('.paper73').onchange=e=>localStorage.tdcPaper=e.target.value
+ t.lastChild.onclick=()=>printKitchen([o],d,o.b,'Meal labels')
+ }
+ compact()
  function show(){
  const a=s.orders.filter(o=>o.day===d&&(slot===-1||slot===o.b)&&active(o)).reverse(),mode=s.delivery[d+'-'+b],q=query.toLowerCase().replace('#','')
- const visible=a.filter(o=>[o.id,grades(o).name,grades(o).code,grades(o).room,describe(o)].join(' ').toLowerCase().includes(q))
+ const visible=a.filter(o=>!roomFilter||grades(o).room===roomFilter).filter(o=>[o.id,grades(o).name,grades(o).code,grades(o).room,describe(o)].join(' ').toLowerCase().includes(q))
  const finished=a.filter(o=>['Delivered','Collected'].includes(o.status)).length
  const group=name=>visible.filter(o=>stage(o)===name)
  const pendingStat=main.querySelector('.pendingcolor')
@@ -468,6 +535,7 @@ function kitchen(){
  const deliveryOnly=group('Ready').length?group('Ready').every(o=>s.delivery[d+'-'+o.b]):mode
  for(const node of readyTitle.childNodes)if(node.nodeType===3&&node.textContent.trim())set(node,deliveryOnly?'Ready for Delivery ':'Ready for Pickup ')
  }
+ if(root)displayKitchen(a,visible)
  }
  function showNav(){
  all('.knav a, .nav-item a[href*="kitchenorderqueue.html"], .nav-item a[href*="kitchendashboard.html"], .nav-item a[href*="kitchenpending.html"], .nav-item a[href*="kitchenhistory.html"]').forEach(a=>{a.href=a.href.split('?')[0]+'?slot='+slot})
@@ -481,7 +549,7 @@ function kitchen(){
  const changes=s.orders.filter(o=>o.day===d&&o.kitchenChange&&!o.acknowledged)
  tools.innerHTML=(changes.length?'<details open class="tdnote"><summary>Check '+changes.length+' changes after preparation began</summary>'+changes.map(o=>box('#'+o.id+' · '+s.breaks[o.b].name+' · '+esc(o.kitchenChange)+' → '+(active(o)?'Updated · '+esc(describe(o)):'Cancelled')+btn('Acknowledge','ack:'+o.id))).join('')+'</details>':'')+
  (notice?'<div class="tdnote">'+box('<b>'+latest.length+' new · #'+notice.id+'</b>'+esc(grades(notice).name)+' · '+dayName(notice.day)+' · '+s.breaks[notice.b].name+' · '+stageLabel(notice)+btn('View order','find:'+notice.id)+btn('Dismiss','dismiss:'+notice.id))+'</div>':'')
- if(mode&&d===s.day&&(dashboard||page==='kitchenreadyforpick')){
+ if(mode&&d===s.day&&(root||dashboard||page==='kitchenreadyforpick')){
  for(const room of s.classes){
  const a=orders.filter(o=>s.students[o.child].room===room&&['Ready','Dispatched'].includes(stage(o)))
  if(!a.length)continue
@@ -508,7 +576,7 @@ function kitchen(){
  
  if(cmd==='clear'){query='';historyReset();return draw()}
  if(cmd==='dismiss'){sessionStorage['seen'+id]='1';return draw()}
- if(cmd==='find'){
+ if(cmd==='find'){roomFilter='';if(root)root.querySelector('.tools select').value='';
  if(o.day!==d||!dashboard){location.href=(o.day>s.day?'kitchenpending':'kitchendashboard')+'.html?order='+o.id+'&day='+o.day+'&slot='+o.b;return}
  slot=b=o.b;number=1;query=id;draw();board.scrollIntoView({block:'nearest'});return
  }
@@ -1172,6 +1240,20 @@ function fund(){
  }
  })
 }
+function paperMenu(){
+ return '<select class="tdpick paper73" aria-label="Paper size">'+['A4','A5','Letter','80 mm','58 mm'].map(v=>opt(v,v,localStorage.tdcPaper||'A4')).join('')+'</select>'
+}
+function paperStyle(win){
+ const size=localStorage.tdcPaper||'A4',roll=['80 mm','58 mm'].includes(size)
+ const format=['A4','A5','Letter'].includes(size)?size:'auto'
+ const style=win.document.createElement('style')
+ style.textContent='@page{size:'+format+';margin:'+(roll?'2mm':'9mm')+'}body{margin:0;overflow-wrap:anywhere}table{width:100%;table-layout:fixed}td,th{white-space:normal;overflow-wrap:anywhere}tr,article{break-inside:avoid}'+(roll?'body{width:'+(size==='58 mm'?48:70)+'mm;font:10pt/1.28 Arial}header{margin-bottom:6px}h1,h2,h3{font-size:12pt}div,table,tbody,tr,td{display:block!important;width:auto}thead{display:none}td{padding:2px;border:0}td:before{content:attr(data-title) " · ";font-weight:bold}tr{padding:5px 0;border-bottom:1px dashed}article{min-height:0;padding:5px 0;border:0;border-bottom:1px dashed}article+article{break-before:page}':'')
+ win.document.head.append(style)
+ for(const table of win.document.querySelectorAll('table')){
+ const headings=Array.from(table.querySelectorAll('thead th'))
+ for(const row of table.querySelectorAll('tbody tr'))Array.from(row.cells).forEach((cell,i)=>cell.dataset.title=headings[i]?.textContent||'')
+ }
+}
 function printKitchen(rows,d,b,report){
  const win=window.open('','_blank')
  if(!win)return alert('Allow the print window and try again.')
@@ -1191,7 +1273,7 @@ function printKitchen(rows,d,b,report){
  win.document.title='TDC '+report+' '+d
  win.document.head.insertAdjacentHTML('beforeend','<style>@page{size:A4;margin:14mm;@bottom-right{content:counter(page) " / " counter(pages)}}body{font:11pt/1.35 Arial;color:#252525}header{border-bottom:3px solid #c6a14b;margin-bottom:16px}small{color:#765813;font-weight:bold;letter-spacing:1px}h1,h3,p{margin:6px 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #ccc;padding:6px}th{background:#f7efd9;border-top:1px solid #a78530}tr,article{break-inside:avoid}div{display:grid;grid-template-columns:1fr 1fr;gap:8px}article{padding:14px;border:1px dashed #888;min-height:38mm}thead{display:table-header-group}</style>')
  win.document.body.innerHTML=header+body
- win.print()
+ paperStyle(win);win.print()
 }
 function csv(rows){
  const blob=new Blob([rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'})
