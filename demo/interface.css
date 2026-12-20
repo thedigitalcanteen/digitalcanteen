@@ -1,0 +1,151 @@
+/* Navigation and shared interactions */
+body aside li a:has(.navGlyph),body .filter-bar button[data-op=prep]{display:flex!important;align-items:center;gap:11px;line-height:1.35;white-space:normal}
+.navGlyph{flex:none;vertical-align:middle;pointer-events:none;fill:none!important;stroke:currentColor}
+body aside li a,.tdbtn,.btn,.orderButton,.btn-add-order,.child-card,.btn-reorder,.toggle-btn,.planbar button,.dayMeal a,.calendar-day,.login-button{transition:background-color .3s ease,color .3s ease,border-color .3s ease,box-shadow .3s ease,transform .3s ease!important}
+body aside{overflow-y:auto!important;scrollbar-width:thin}
+body aside li a:hover,body .filter-bar .tdbtn[data-op=prep]:hover,.tdbtn[data-op=prep]:focus-visible{box-shadow:inset 0 0 0 1px #c9ac51;background-color:#fff8e3!important;color:#634d16!important}
+body .filter-bar .tdbtn[data-op=prep]:hover{transform:translateY(-2px);box-shadow:0 4px 10px #87682224}
+.roleTitle{font-size:24px;font-weight:650;margin:0 0 18px}
+body .mobile-menu-btn{display:none!important}
+body .child-card{border:2px solid transparent;box-sizing:border-box}
+body .child-card:not(.selected):hover{border-color:#ddd6c5;background:#fafafa}
+body .child-card.selected{border:2px solid #c5a444;background:#fffaeb}
+body .child-card input,body .child-card label{pointer-events:none}
+.order-card[hidden]{display:none!important}
+body .child-card:focus-visible,body .calendar-day:focus-visible,.toggle-btn:focus-visible{outline:3px solid #805e0b;outline-offset:-3px}
+@media(min-width:1025px){
+ .dashboard-layout:has(.summaryblock)>.right-column{align-self:stretch!important;overflow:visible!important;min-width:0}
+ .dashboard-layout .right-column .summaryblock{position:sticky!important;top:18px!important;max-height:calc(100dvh - 88px);overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;transition:none!important;overflow-anchor:none;padding:1px 4px 10px}
+}
+@media(max-width:1024px){
+ body:has(aside) main{margin-left:0!important;width:100%!important;min-width:0;box-sizing:border-box}
+ body:has(aside) main>header{padding-left:76px!important;box-sizing:border-box;width:100%!important;left:0!important}
+ body aside:is(aside,.sidebar,.left-sidebar){position:fixed!important;inset:0 auto 0 0!important;display:flex!important;flex-direction:column;box-sizing:border-box;width:min(340px,100vw)!important;height:100dvh!important;z-index:99990!important;background:white;transform:translateX(-103%)!important;padding:16px 18px 40px!important;transition:transform .3s ease!important}
+ body aside.active:is(aside,.sidebar,.left-sidebar){transform:none!important;box-shadow:0 0 0 100vw #0004}
+ body.mobile-menu-open{overflow:hidden}
+ body aside.active :is(.logo,.custom-logo,.logo-icon,.logo-container,.logo-top){display:block!important;width:100%!important;height:auto!important;padding:0!important;margin:0 auto 12px!important;flex:none;text-align:center}
+ body aside.active a[href="demo.html"]{display:inline-flex!important;align-items:center;justify-content:center;padding:0!important}
+ body aside.active a[href="demo.html"] img[src]{display:block!important;visibility:visible!important;opacity:1!important;width:96px!important;max-width:100%!important;height:98px!important;object-fit:contain}
+ body button.mobile-menu-btn{display:grid!important;place-items:center!important;position:fixed!important;left:12px!important;top:12px!important;z-index:99999!important;width:44px;height:44px;background:#fff;border:1px solid #ddd;border-radius:10px;color:#272727;padding:0;cursor:pointer}
+ body button.mobile-menu-btn span:before{content:'☰';font:23px Arial}
+ body button.mobile-menu-btn.active span:before{content:'×';font-size:29px}
+ body .dashboard-layout:has(.summaryblock){display:block!important}
+ body .dashboard-layout .summaryblock{position:static!important;width:100%!important;transition:none!important}
+}
+/* Weekly plan */
+#weekly .card-header{cursor:pointer;gap:14px;flex-wrap:wrap;align-items:center}
+#weekly .card-header-actions{align-items:center;gap:10px}
+#weekly .card-header h2{margin-bottom:8px}
+#weekly .daySummary{font-weight:500;line-height:1.65;color:#514e48;font-size:14px}
+#weekly .daySummary .pill5{margin:3px}
+#weekly .toggle-btn{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;height:auto!important;min-height:40px;min-width:112px;border-radius:8px;padding:8px 12px!important;font-size:14px!important;font-weight:600;background:#fff9e7;color:#755813;border:1px solid #d7bf74;cursor:pointer;white-space:nowrap;transform:none!important}
+#weekly .toggle-btn:hover,#calendar button.calendar-day:hover{background:#fff4ce}
+#weekly .meal-list:not([hidden]){display:flex!important;flex-direction:column;max-height:none!important;opacity:1!important}
+#weekly .btn{display:inline-flex;gap:6px;align-items:center;justify-content:center}
+/* Calendar */
+#calendar:has(.scheduleGrid) .calendar-container{padding:0!important;overflow:visible!important}
+#calendar .calChoose{margin:10px 0}
+#calendar .calendar-nav .btnarrow{display:grid;place-items:center;font:26px/1 Arial;min-width:40px;min-height:40px;cursor:pointer}
+#calendar #calendarGrid.scheduleGrid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;min-width:0!important;width:100%;gap:0;overflow:hidden;border:1px solid #e8e5de;border-radius:12px;background:white;box-sizing:border-box}
+#calendar .scheduleGrid .calendar-header{background:#faf7ef;color:#73571d;font-size:12px;text-align:center;padding:12px 0;overflow:hidden}
+#calendar .scheduleGrid .calendar-day{font:inherit;display:flex!important;flex-direction:column;align-items:stretch;text-align:left;gap:6px;border:0;border-top:1px solid #e9e6de;border-right:1px solid #e9e6de;padding:10px;min-height:112px;min-width:0;width:auto;box-sizing:border-box}
+#calendar .scheduleGrid div.calendar-day{background:#f8f8f8;color:#898989;cursor:default}
+#calendar .scheduleGrid button{cursor:pointer;color:#292929}
+#calendar .scheduleGrid .dateNo{font-size:14px;font-weight:bold}
+#calendar .scheduleGrid .dateNo.today{color:#795408;text-decoration:underline 2px;text-underline-offset:3px}
+.calDesc{font-size:12px;line-height:1.5}
+.calAction{font-weight:bold;color:#705210;background:#fbf3d8;border-radius:6px;padding:7px 3px;text-align:center;font-size:12px;margin-top:auto}
+.calShort{display:none}
+.calDots{display:flex;gap:3px;flex-wrap:wrap}
+#calendar .calDots .pill5{font-size:11px;white-space:normal}
+dialog.dayMeals{box-sizing:border-box}
+.dayMeals details{margin-top:14px;border:1px solid #eae6da;border-radius:12px;overflow:hidden}
+.dayMeals summary{font-weight:bold;background:#faf6e9;padding:12px;cursor:pointer}
+.dayMeal{display:flex;gap:8px;align-items:center;padding:12px;flex-wrap:wrap;border-top:1px solid #eee;font-size:14px}
+.dayMeal>div:first-child{flex:1;min-width:115px}
+.dayMeal strong,.dayPay b{display:block}
+.dayMeal a,.dayMeal button{display:inline-block;border:0;background:none;font:inherit;font-weight:600;padding:9px;color:#775915}
+.dayMeal button{color:#a43a2b}
+.dayPay{padding-top:18px}
+.dayPay a.tdbtn{display:inline-block;text-decoration:none;background:white;color:#644a0a}
+@media(max-width:1250px){
+ #calendar .scheduleGrid .calendar-header span{display:none}
+ #calendar .scheduleGrid .calendar-header:after{content:attr(data-short)}
+}
+@media(max-width:1024px){
+ #calendar #calendarGrid.scheduleGrid .calendar-day{min-height:86px!important;align-items:center;padding:6px 2px;gap:4px}
+ #calendar .scheduleGrid :is(.calDesc,.calAction){display:none}
+ .calShort{display:block;font-weight:600;font-size:15px;color:#745819;margin:auto 0}
+ #calendar .scheduleGrid .calDots .pill5{font-size:0!important;padding:0;border-radius:50%;height:8px;width:8px;background:currentColor}
+ #calendar .scheduleGrid .calDots .amber{color:#cc930e}
+ #calendar .scheduleGrid .calDots .grey{color:#797979}
+ #calendar .calendar-nav{display:flex!important;gap:10px;justify-content:center;align-items:center}
+}
+@media(max-width:700px){
+ body main:has(#weekly) .dashboard-container,body main:has(#weekly) .content-wrapper{padding:12px!important;max-width:100%;box-sizing:border-box}
+ body #calendar .scheduleGrid .calendar-header:after{content:attr(data-tiny)}
+ #calendar #calendarGrid.scheduleGrid .calendar-day{min-height:66px!important}
+ #calendar .calKey{gap:4px;margin-bottom:12px}
+ #calendar .calKey .pill5{font-size:10px}
+ #calendar .current-month{font-size:17px}
+ #weekly .card-header-actions{width:100%;display:flex!important;flex-wrap:wrap;gap:6px}
+ #weekly .card-header-actions :is(.btn,.toggle-btn){font-size:12px!important;padding:8px!important;min-height:42px;flex:auto}
+ #weekly .card-header-actions .toggle-btn{order:-1}
+ #weekly .meal-item{display:flex!important;flex-wrap:wrap}
+ #weekly .meal-actions>*{min-height:40px;min-width:38px;display:inline-grid;place-items:center}
+ #weekly .meal-info{min-width:0;flex:1}
+ #weekly .meal-list .meal-name{overflow-wrap:anywhere}
+ #weekly .daySummary{font-size:13px}
+ dialog.dayMeals{padding:16px;max-height:90dvh}
+ .dayMeals .dayPay .tdbtn{display:block;width:100%;text-align:center;box-sizing:border-box;margin-right:0}
+ .dayMeal>div:last-child:not(:first-child){width:100%;text-align:right}
+}
+@media(prefers-reduced-motion:reduce){body *{transition-duration:0s!important;animation-duration:.01ms!important}}
+body #weekly .toggle-btn{position:static!important;margin:0!important;background:#fff8df!important}
+body #weekly .toggle-btn:hover{background:#f5e6b1!important}
+body #weekly .card-header-actions{display:flex!important;flex-wrap:wrap;align-items:center}
+body #weekly .card-header-actions .btn{margin:0!important}
+body #weekly .card-header{display:flex!important}
+@media(max-width:1024px){
+ body #weekly .card-header-actions .btn{min-width:0!important;width:auto!important;flex:1 1 auto}
+ body #weekly .card-header-actions{width:100%;gap:7px}
+ body #weekly .schedule-card{padding:16px!important}
+ body #weekly .meal-item{display:flex!important;flex-wrap:wrap;align-items:center}
+ body #weekly .meal-actions{position:static!important;display:flex;align-items:center}
+}
+@media(min-width:1025px){
+ body main:has(.dashboard-layout .summaryblock){overflow:visible!important;min-width:0}
+}
+#weekly .tabs .tab{cursor:pointer}
+#calendar .calHelp{color:#63583f;font-size:13px;line-height:1.5;margin:6px 0 12px}
+#calendar .calHelp .compact{display:none}
+@media(max-width:1024px){
+ #calendar .calHelp .compact{display:inline}
+ #calendar .calHelp .wide{display:none}
+ #calendar .calShort{font-size:14px;color:#604807;background:#f7edce;min-width:23px;text-align:center;border-radius:7px}
+ body #weekly .tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible!important;padding:0!important;margin:12px 0 16px!important}
+ body #weekly .tabs .tab{width:auto!important;min-width:0!important;white-space:normal!important;text-align:center;font-size:13px!important;line-height:1.35!important;padding:12px 3px!important;margin:0!important;display:grid;place-items:center}
+ body #weekly .page-header{margin-bottom:14px!important}
+ body #weekly .page-header .action-buttons{display:flex!important;gap:8px;flex-wrap:wrap}
+ body #weekly .page-header .action-buttons>*{width:auto!important;flex:auto;min-height:42px}
+ body #calendar .calendar-nav{margin-bottom:12px}
+ body #weekly .card-header{gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+ body #weekly .card-header-actions .btn{margin-bottom:0!important}
+ body .dayMeals .dayMeal button,body .dayMeals .dayMeal a{min-height:44px}
+}
+body .dayMeals .dayMeal a{text-decoration:underline}
+body .dayMeals button[aria-label=Close]{width:40px;height:40px;line-height:1;border-radius:50%;background:#f2f2f2;color:#222;border:0}
+body .dayMeals h2{font-size:21px}
+body .dayMeals .tdbtn{box-sizing:border-box;min-height:44px}
+body .dayMeals .dayPay{display:flex;flex-wrap:wrap;gap:6px}
+body .dayMeals .dayPay :is(b,small){width:100%}
+body .dayMeals .dayPay .tdbtn{flex:1 1 auto;margin:4px 0}
+body .dayMeals .dayPay a{border:1px solid #ceaf58}
+body .login-wrapper details{color:#f1d888!important}
+body .login-wrapper details button{padding:9px;margin:6px 2px;cursor:pointer}
+/* Remove only the decorative food prompt from global navigation. */
+header :is(.search-container,.search-bar):has(input[placeholder^="What do you want eat today"]){display:none!important}
+/* Shared portal branding. Keep the compact rail and mobile header independent. */
+html body:not([data-layout="rail"]) aside:is(aside,.left-sidebar) :is(.logo,.custom-logo,.logo-icon,.logo-top,.logo-container) img[src$="canteen_logo.png"]{
+ display:block!important; height:min(100px,14vh)!important; width:auto!important;max-width:100%!important;max-height:100px!important;object-fit:contain!important;margin-inline:auto!important
+}

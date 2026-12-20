@@ -1,0 +1,105 @@
+/* Concept 4: desktop ordering. Existing sidebar and portal transitions stay in place. */
+.quickDesktop{--gold:#c9a758;--pale:#fff8e3;--ink:#302d28;--edge:#eae6de;--brown:#795816;--muted:#706e68}
+.quickDesktop main>header{background:transparent!important;position:absolute!important;right:32px!important;left:auto!important;top:23px!important;width:auto!important;height:42px!important;box-shadow:none!important;padding:0!important}
+.quickDesktop header .topbarset,.quickDesktop header .balance-pill,.quickDesktop header .search-bar{display:none!important}
+.quickDesktop header .icon-btn{color:#453b24!important;background:#fff!important;border:1px solid var(--edge)}
+.quickDesktop #quickMeals{padding:28px clamp(18px,2.4vw,48px)!important;background:#faf8f4;min-height:100vh;color:var(--ink);font-size:14px;line-height:1.4;max-width:1800px;margin:auto}
+#quickMeals *{box-sizing:border-box}
+#quickMeals :is(h1,h2,h3,p){margin:0;color:inherit;line-height:1.35}
+#quickMeals h1{font-size:28px;font-weight:700}
+#quickMeals h2{font-size:18px;font-weight:700}
+#quickMeals button,#quickMeals input,#quickMeals select{font:inherit;color:inherit;border:1px solid var(--edge);background:white;padding:10px 14px;border-radius:9px;min-width:0;margin:0}
+#quickMeals :is(button,select){cursor:pointer}
+#quickMeals :is(button,a,select){transition:all .3s ease}
+#quickMeals button:disabled{opacity:.56;cursor:default}
+#quickMeals button:enabled:hover,#quickMeals button:focus-visible{background:#c9a758;color:white;transform:translateY(-2px);box-shadow:0 5px 14px #87682230}
+#quickMeals :focus-visible{outline:2px solid #876522;outline-offset:2px}
+#quickMeals a{color:var(--brown);text-decoration:none;font-weight:600}
+#quickMeals a:hover{text-decoration:underline}
+#quickMeals :is(.qmHeading,.qmWallet,.qmContext,.qmDate,.qmTools,.qmCategories,.qmBreaks,.qmBody p,.qmPast p,.qmSide h2){display:flex;align-items:center;gap:12px;justify-content:space-between}
+#quickMeals .qmHeading{padding-right:145px}
+#quickMeals .qmWallet .balance-pill{background:var(--gold);color:white;display:block;padding:9px 15px;border-radius:10px}
+#quickMeals .qmContext{justify-content:flex-start;gap:32px;margin:28px 0}
+#quickMeals label{font-size:13px;font-weight:600;color:var(--muted)}
+#qmChild{display:block;color:var(--ink);margin-top:6px;font-size:16px}
+#quickMeals #qmChild select{width:clamp(230px,21vw,335px);height:48px;padding:0 14px}
+#quickMeals .qmDate{font-weight:650;font-size:18px;margin-top:19px}
+#quickMeals .qmDate svg{background:#fff0cc;color:var(--brown);width:48px;height:48px;padding:12px;border-radius:50%}
+#quickMeals small{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:4px}
+#quickMeals .qmLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,25vw,405px);gap:20px;align-items:start}
+#quickMeals :is(.qmMenu,.qmSide){min-width:0}
+#quickMeals :is(.qmPanel,.qmBreaks,.qmCart,.qmRecent,.qmStats){background:white;border:1px solid var(--edge);border-radius:13px}
+#quickMeals .qmBreaks{padding:0 16px;margin-bottom:18px;justify-content:flex-start;gap:4px;flex-wrap:wrap}
+#quickMeals .qmBreaks button{border:none;border-bottom:3px solid transparent;border-radius:0;padding:18px 12px;font-weight:600}
+#quickMeals .qmBreaks [aria-pressed=true]{color:var(--brown);border-color:var(--gold)}
+#quickMeals .qmBreaks small{margin:0 0 0 auto;color:#347254;font-weight:600}
+#quickMeals .qmPanel{padding:18px}
+#quickMeals .qmTools input{flex:1;background:#fbfaf8}
+#quickMeals .qmTools select{width:auto;max-width:48%}
+#quickMeals .qmCategories{gap:6px;flex-wrap:wrap;margin:18px 0 22px}
+#quickMeals .qmCategories button{flex:auto;padding:8px;font-size:13px;border-radius:22px}
+#quickMeals .qmCategories [aria-pressed=true],#quickMeals .qmPast button,#quickMeals .qmItem button:enabled{background:#fff3d8;color:var(--brown);font-weight:600;border-color:#e9c686}
+#quickMeals .qmCategories button:hover{transform:translateY(-5px);box-shadow:0 12px 30px #0002;background:#d4b055;color:white}
+#quickMeals .qmRows{margin-top:14px}
+#quickMeals .qmItem{display:grid!important;grid-template-columns:clamp(70px,6.5vw,105px) 1fr auto auto;gap:14px;align-items:center;padding:13px 5px;margin:0;width:100%;border-radius:9px;cursor:default;background:white;transition:all .3s ease}
+#quickMeals .qmItem:not(:hover){border:1px solid transparent;border-top-color:var(--edge);box-shadow:none}
+#quickMeals .qmItem img{width:100%;height:76px;object-fit:cover;margin:0;border-radius:10px}
+#quickMeals .qmItem h3{font-size:16px;font-weight:650}
+#quickMeals .qmItem small{color:#397458}
+#quickMeals .qmWarn{color:#a43924!important}
+#quickMeals .qmItem button,#quickMeals .qmPast button{font-size:13px;padding:9px 12px;white-space:nowrap}
+#quickMeals .qmSide{position:sticky;top:14px;max-height:calc(100dvh - 28px);overflow:auto;scrollbar-width:thin;padding:0 3px 8px}
+#quickMeals .qmCart h2{padding:15px 18px;background:linear-gradient(110deg,#d4b055,#edd997);border-radius:12px 12px 0 0}
+#quickMeals .qmCart h2 small{color:var(--ink);margin:0}
+#quickMeals :is(.qmBody,.qmRecent,.qmStats){padding:16px}
+#quickMeals .qmBody>b{color:var(--brown);font-size:13px}
+#quickMeals .qmLine{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:7px;margin:12px 0;font-size:13px}
+#quickMeals .qmLine div{display:flex;align-items:center;gap:5px}
+#quickMeals .qmLine button{padding:2px 7px;font-size:16px}
+#quickMeals .qmBody hr{border:none;border-top:1px solid var(--edge);margin:14px 0}
+#quickMeals .qmBody p{margin:9px 0}
+#quickMeals .qmBody>button{width:100%;margin:6px 0 2px;border-color:var(--gold);font-weight:600}
+#quickMeals .qmBody>small{text-align:center;font-size:12px;margin-top:8px}
+#quickMeals .qmRecent,#quickMeals .qmStats{margin-top:16px}
+#quickMeals .qmRecent a{font-size:13px}
+#quickMeals .qmPast{display:grid;grid-template-columns:64px 1fr;gap:12px;margin-top:14px;align-items:center;font-size:13px}
+#quickMeals .qmPast+.qmPast{padding-top:12px;border-top:1px solid var(--edge)}
+#quickMeals .qmPast img{width:64px;height:69px;object-fit:cover;border-radius:9px}
+#quickMeals .qmPast button{padding:6px 10px}
+#quickMeals .qmStats summary{cursor:pointer;font-weight:600}
+#quickMeals .qmStats div{margin-top:10px;line-height:2}
+@media(max-width:1250px){
+ #quickMeals .qmItem{grid-template-columns:68px 1fr auto;gap:6px}
+ #quickMeals .qmItem img,#quickMeals .qmItem>div{grid-row:1/3}
+ #quickMeals .qmItem strong{text-align:center}
+ #quickMeals .qmBreaks small{padding:6px 0}
+ #quickMeals .qmBreaks button{font-size:13px;padding:14px 6px}
+ #quickMeals .qmPanel{padding:10px}
+ #quickMeals .qmLayout{gap:12px}
+}
+@media(prefers-reduced-motion:reduce){#quickMeals *{transition:none!important;animation:none!important}}
+.quickDesktop #quickMeals{width:100%!important;box-sizing:border-box!important}
+#quickMeals .qmContext.qmContext{justify-content:flex-start;gap:32px}
+#quickMeals .qmBreaks.qmBreaks{justify-content:flex-start;gap:4px}
+.quickDesktop header .child-info{display:none!important}
+.quickDesktop header .icon-btn:empty:before{content:'⚙︎'}
+.quickDesktop header .icon-btn>i:before{content:'⚙︎';font:20px sans-serif}
+.quickDesktop header #NotificationBtn>i:before{display:none}
+.quickDesktop header #NotificationBtn>i{width:18px;height:20px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333333' stroke-width='2'%3E%3Cpath d='M3 17h18l-2-4V9a7 7 0 0 0-14 0v4zM10 20q2 3 4 0'/%3E%3C/svg%3E")}
+body.quickDesktop main{margin-left:260px!important;width:calc(100% - 260px)!important;min-width:0!important;box-sizing:border-box;transition:none!important}
+body.quickDesktop aside{width:260px!important;box-sizing:border-box}
+#quickMeals .qmWallet a{border-radius:9px;padding:9px 13px;white-space:nowrap}
+#quickMeals .qmWallet .qmTop{background:#eee;color:#333}
+#quickMeals .qmWallet .qmFund{background:#d4b055;color:#251e0e}
+#quickMeals .qmWallet a:hover{background:#c9a758;box-shadow:0 6px 14px #87682233;transform:translateY(-3px);text-decoration:none;color:white}
+#quickMeals .qmPay{display:flex;gap:8px;margin:14px 0 3px}
+#quickMeals .qmPay button{flex:1;background:#dfbf6b;font-weight:600;padding:11px 4px;font-size:13px;border:1px solid var(--gold)}
+#quickMeals .qmPay [data-pay=card]{background:#fff4d9}
+#quickMeals .qmPay button:hover:enabled,#quickMeals .qmItem button:hover:enabled,#quickMeals .qmPast button:hover:enabled{background:#c9a758;color:white}
+@media(max-width:1150px){#quickMeals .qmWallet{gap:5px;font-size:12px}#quickMeals .qmWallet a{padding:9px}#quickMeals h1{font-size:23px}}
+body.quickDesktop main{overflow:visible!important}
+@media(max-width:1200px){
+ #quickMeals .qmTools select{font-size:12px;padding:10px 4px}
+ #quickMeals .qmTools input{font-size:13px;padding:10px 8px}
+ #quickMeals .qmTools{gap:7px}
+}

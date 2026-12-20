@@ -1,0 +1,117 @@
+// Fictional data only. Money is stored in fils. The demo clock uses school-local time.
+(function(root){
+'use strict'
+const key='tdc:original:v052', date='2027-01-11'
+const meals=['Chicken wrap','Cheese sandwich','Chicken pasta','Garden salad','Water','Orange juice','Croissant','Hummus wrap','Apple slices','Yoghurt','Egg sandwich','Chicken rice','Pesto pasta','Falafel wrap','Milk','Banana','Oatmeal','Cheese pizza','Lentil soup','Chicken burger','Grilled corn','Fruit cup','Mango juice','Mini pancakes','Tuna sandwich']
+const prices=[1101,800,1500,550,1000,500,600,850,350,450,700,1600,1200,950,350,200,650,900,700,1400,500,600,550,750,950]
+function check(ok,message){if(!ok)throw Error(message)}
+function day(offset){return new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10)}
+const timestamp=s=>s.day+' '+s.time
+function record(s,o,kind,amount=0){
+ s.log.push({id:o.id,child:o.child,at:timestamp(s),kind,amount})
+}
+function slot(s,b){return s.breaks[b]}
+const held=(s,id)=>s.orders.reduce((sum,o)=>sum+(o.child===id&&o.method!=='card'&&o.status==='Reserved'?o.total:0),0)
+const available=(s,id)=>s.students[id].balance-held(s,id)
+const used=(s,b,m)=>s.orders.filter(o=>o.day===s.day&&o.b===b&&!['Cancelled','Refunded'].includes(o.status)).reduce((n,o)=>n+(o.lines||[{i:o.item,q:1}]).filter(l=>l.i===m).reduce((v,l)=>v+l.q,0),0)
+const left=(s,b,m)=>s.stock[b][m]-used(s,b,m)
+function validate(s,b,m){check(Number.isInteger(b)&&slot(s,b)&&Number.isInteger(m)&&s.menu[m],'Choose a valid break and meal.')}
+function reserve(s,child,b,item){
+ validate(s,b,item)
+ check(Number.isInteger(child)&&s.students[child],'Choose a student.')
+ check(s.time<slot(s,b).cut,'Ordering has closed for this break.')
+ check(left(s,b,item)>0,'Sold out. Choose another item.')
+ const total=s.menu[item].price+slot(s,b).fee
+ check(available(s,child)>=total,'Insufficient available balance. Choose another meal or simulate a top-up.')
+ let o={id:'T'+(++s.serial),child,b,item,total,day:s.day,status:'Reserved'}
+ s.orders.push(o);record(s,o,'Reserved',total);return o
+}
+function advance(s,time){
+ check(/^([01]\d|2[0-3]):[0-5]\d$/.test(time)&&time>=s.time,'Advance the clock or reset to return to an earlier time.')
+ s.time=time
+ for(const o of s.orders){
+  if(o.day!==s.day)continue
+  const br=slot(s,o.b)
+  if(o.status==='Reserved'&&time>=br.cut){
+   if(o.method!=='card')s.students[o.child].balance-=o.total;o.status=o.prep||'Queued';delete o.prep;record(s,o,o.method==='card'?'Card charged':'Charged',o.total)
+  }
+
+ }
+}
+function act(s,a){
+ const o=s.orders.find(x=>x.id===a.id)
+ switch(a.type){
+ case 'order':return reserve(s,a.child,a.b,a.item)
+ case 'advance':return advance(s,a.time)
+ case 'stock':
+  validate(s,a.b,a.item)
+  check(Number.isInteger(a.n)&&a.n>=used(s,a.b,a.item)&&a.n<=999,'Allocation must cover existing orders and be at most 999.')
+  s.stock[a.b][a.item]=a.n;return
+ case 'topup':
+  check(s.students[a.child],'Unknown child.')
+  s.students[a.child].balance+=2000;record(s,{id:'Wallet',child:a.child},'Top-up',2000);return
+ case 'next':
+  check(s.day<day(4),'Friday is the last demo day. Reset to replay.')
+  advance(s,'18:00')
+  for(let x of s.orders)if(x.day===s.day&&['Ready','Queued','Preparing'].includes(x.status)){x.status='Review';record(s,x,'Review')}
+  s.day=day(++s.offset);s.time='07:30';s.stock=standardStock();return
+ }
+ check(o&&o.day===s.day,'Select a current order.')
+ if(a.type==='cancel'){
+  check(o.status==='Reserved','Only reservations before cut-off can be cancelled.')
+  o.status='Cancelled';record(s,o,'Released',o.total);return
+ }
+ if(a.type==='refund'){
+  check(['Paid','Queued','Preparing','Ready'].includes(o.status),'Only an unfulfilled paid order can be refunded in this simulation.')
+  if(o.method!=='card')s.students[o.child].balance+=o.total;o.status='Refunded';record(s,o,'Refunded',o.total);return
+ }
+ // Preparation is independent of the financial reservation until cut-off.
+ if(o.status==='Reserved'&&['prepare','ready'].includes(a.type)){
+ check(a.type==='prepare'?!o.prep:o.prep==='Preparing','Order already updated or unavailable.')
+ o.prep=a.type==='prepare'?'Preparing':'Ready';record(s,o,o.prep);return
+ }
+ const rules={prepare:[['Queued'],'Preparing'],ready:[['Queued','Preparing'],'Ready'],collect:[['Ready'],'Collected']}
+ const rule=rules[a.type];check(rule&&rule[0].includes(o.status),'Order already updated or unavailable.')
+ if(a.type==='collect'){check(s.time>=slot(s,o.b).service,'Service has not started.');check(a.student===s.students[o.child].code,'Verify the student ID.');o.collected=timestamp(s)}
+ o.status=rule[1];record(s,o,o.status)
+}
+function standardStock(){return [0,1].map(()=>meals.map((_,i)=>i===24?0:i===0?1:20))}
+function seed(){
+ const s={day:day(-5),time:'07:30',offset:0,serial:1000,school:'Palm Grove Academy',canteen:'Courtyard Canteen',
+ breaks:[{name:'Break 1',cut:'09:00',queue:'09:15',service:'09:45',fee:99},{name:'Break 2',cut:'11:30',queue:'11:45',service:'12:15',fee:49}],
+ classes:['4A','4B','5A','5B','6A','6B','7A','7B'],staff:[],parents:[],students:[],orders:[],log:[],stock:standardStock(),menu:meals.map((name,i)=>({name,price:prices[i]}))}
+ const first='Mariam Omar Sara Zayed Fatima Khalid Alya Saeed Hessa Rashid Noor Adam Hana Hamad Reem Ali Dana Yusuf Layla Tariq'.split(' ')
+ const family='Mansoori Falasi Ali Nasser Salem Hassan Ibrahim Khan Faris Malik Ahmed Saleh Karim Saad Abbas'.split(' ')
+ for(let i=0;i<60;i++)s.parents.push({code:'P'+(101+i),name:first[(i*7+13)%20]+' '+family[i%15]})
+ for(let i=0;i<100;i++){
+  const parent=i<80?Math.floor(i/2):i-40
+  s.students.push({code:String(10401+i),parent,name:first[i%20]+' '+family[parent%15],room:s.classes[(i*3)%8],balance:0})
+ }
+ for(let [role,n] of [['School Manager',2],['Canteen Manager',2],['Kitchen Staff',4]])for(let i=0;i<n;i++)s.staff.push({role,code:'E'+(201+s.staff.length),name:first[5+s.staff.length]+' '+family[9-i]})
+ // Opening funds cover historical purchases plus the desired starting balances.
+ for(let i=0;i<100;i++){
+  let c=s.students[i];c.balance=i===0?5000:i===1?350:i%9===0?300:6000+500*(i%12)
+  for(let j=0;j<3;j++)c.balance+=prices[1+(i+j)%23]+s.breaks[(i+j)%2].fee
+  record(s,{id:'Wallet',child:i},'Opening',c.balance)
+ }
+ for(let j=0;j<3;j++){
+  s.day=day(j-5);s.time='07:30'
+  for(let i=0;i<100;i++)reserve(s,i,(i+j)%2,1+(i+j)%23)
+  advance(s,'13:00')
+  for(let o of s.orders.filter(o=>o.day===s.day)){act(s,{type:'ready',id:o.id});act(s,{type:'collect',id:o.id,student:s.students[o.child].code})}
+ }
+ s.day=date;s.time='07:30'
+ const ids=s.students.map((_,i)=>i).filter(i=>i>1&&i%9!==0)
+ for(let i=0;i<100;i++)reserve(s,ids[i%ids.length],i<ids.length?i%2:1-(i%ids.length)%2,1+(i*7)%23)
+ s.students[0].name='Sophie Thompson';s.students[1].name='Marcus Thompson';s.parents[0].name='Alex Thompson'
+ s.school='Lincoln Primary';s.classes[3]='2B';s.students.forEach(c=>{if(c.room==='5B')c.room='2B'});s.students[0].room='4A';s.students[1].room='2B';s.students[0].balance=15000;s.students[1].balance=6500
+ s.menu[0].name='Grilled Chicken Wrap';s.menu[1].name='Bakery Chicken Wrap';s.menu[2].name='Beef Burger';s.menu[3].name='Fresh Juice';s.menu[4].name='Cheese Pizza';s.menu[4].price=1000
+ s.stock=s.stock.map(x=>x.map((_,i)=>i===24?0:30))
+ s.menu[16].name='Oatmeal with Blueberries';s.menu[11].name='Chicken Biryani with Raita';s.menu[18].name='Garden Salad'
+ s.plans={'0-0':[{d:date,b:0,i:16,q:1},{d:date,b:1,i:11,q:1},{d:date,b:1,i:18,q:1}]};s.alloc={};s.delivery={};s.permissions={prepare:true,stock:true,collect:true};s.audit=[];s.account=0
+ s.log.filter(x=>x.kind==='Opening'&&x.child<2).forEach(x=>x.amount+=x.child===0?10000:6150)
+ s.orders.forEach(o=>o.lines=[{i:o.item,q:1}]);s.baskets={};s.active=0;s.period=0
+ return s
+}
+root.TDC={key,seed,held,available,left,used,act}
+})(globalThis)

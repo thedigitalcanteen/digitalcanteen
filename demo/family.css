@@ -1,0 +1,407 @@
+body[data-layout]{--rail:260px;--bottom:0px}
+body[data-layout=rail]{--rail:78px}
+body[data-layout=bottom]{--rail:0px;--bottom:calc(72px + env(safe-area-inset-bottom))}
+body[data-layout] main:is(main,main.content){box-sizing:border-box!important;margin-left:var(--rail)!important;width:calc(100% - var(--rail))!important;min-width:0!important;padding-bottom:var(--bottom)!important}
+body[data-layout] aside:is(aside,.left-sidebar){height:100dvh!important;box-sizing:border-box!important;width:var(--rail)!important;position:fixed!important;left:0!important;top:0!important;transform:none!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:thin;padding:12px 16px!important}
+body[data-layout] aside .logo img{max-height:min(15vh,124px)!important;width:auto!important;max-width:100%!important;object-fit:contain}
+body[data-layout] aside .logo{margin:0 auto 14px!important}
+body[data-layout] aside :is(.subscription-card,.plan-card){margin-top:auto!important;padding:14px!important}
+body[data-layout] aside li{margin:0 0 4px!important}
+body[data-layout] aside li a{padding:12px!important}
+@media(max-height:820px){body[data-layout] aside :is(.subscription-card,.plan-card) p{display:none}body[data-layout] aside :is(.subscription-card,.plan-card) h3{margin:0 0 6px}body[data-layout] aside li a{padding-block:9px!important}}
+body[data-layout] .mobile-menu-btn,body[data-layout=bottom] aside:is(aside,.left-sidebar),.familyNav{display:none!important}
+body[data-layout=rail] aside:is(aside,.left-sidebar){padding:15px 9px!important;display:block!important;background:white}
+body[data-layout=rail] aside :is(.subscription-card,.plan-card),body[data-layout=rail] aside li a span{display:none!important}
+body[data-layout=rail] aside li a:has(.navGlyph){font-size:0!important;gap:0!important;justify-content:center;min-height:48px}
+body[data-layout=rail] aside .logo-icon{width:55px!important}
+body[data-layout=bottom] .familyNav{display:flex!important;position:fixed;inset:auto 0 0;height:var(--bottom);background:white;z-index:9990;box-shadow:0 -1px 10px #382c1710;border-top:1px solid #eee8dd;align-items:center;justify-content:space-evenly;padding-bottom:env(safe-area-inset-bottom)}
+.familyNav a{font:500 11px/1.4 system-ui;text-align:center;color:#655f54;flex:1;max-width:148px;text-decoration:none}
+.familyNav svg{box-sizing:content-box;display:block;margin:0 auto 3px;padding:5px 14px;border-radius:22px}
+.familyNav [aria-current],.familyNav a:hover{font-weight:700;color:#7b5515}
+.familyNav [aria-current] svg,.familyNav a:hover svg{background:#ffefc9}
+.familyAccount{margin:auto;border:none;border-radius:20px;padding:22px;width:min(390px,94vw);font:16px system-ui}
+.familyAccount::backdrop{background:#201b1366}
+.familyAccount a{display:block;padding:17px 0;color:#755412;border-bottom:1px solid #eee;text-decoration:none}
+.familyAccount button{float:right;font-size:24px;cursor:pointer;background:none;border:0}
+body[data-layout] #quickMeals .qmUpcoming{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;background:#fff3d7;border:1px solid #f0dcab;border-radius:12px;margin-bottom:13px;color:#614516;gap:6px}
+.qmUpcoming span{font-size:12px}
+#viewCart,#closeCart{display:none}
+body[data-layout] #quickMeals .qmSide{max-height:calc(100dvh - var(--bottom) - 28px)}
+body[data-layout] main>header:not(.quickDesktop header){padding-left:16px!important;max-width:100%;box-sizing:border-box}
+body[data-layout] .dashboard-container{min-width:0;max-width:100%;box-sizing:border-box}
+body[data-layout] :is(#topup,#card) input,body[data-layout] :is(#topup,#card) select{max-width:100%}
+body[data-layout] .tdmodal{box-sizing:border-box}
+@media(max-width:1199px){
+body[data-layout] #quickMeals{padding:18px!important}
+body[data-layout] #quickMeals .qmHeading{padding-right:118px}
+body[data-layout] #quickMeals .qmContext{margin:16px 0;gap:20px}
+body[data-layout] #quickMeals .qmDate{font-size:16px}
+body[data-layout].quickDesktop main>header{top:15px!important;right:15px!important}
+body[data-layout] #quickMeals .qmLayout{grid-template-columns:minmax(0,1fr) clamp(295px,35vw,366px)}
+body[data-layout] #quickMeals .qmBreaks{padding:0 7px}
+body[data-layout] #quickMeals .qmBreaks button{font-size:12px;flex:auto}
+body[data-layout] #quickMeals .qmCategories{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 0;margin:6px 0 10px}
+body[data-layout] #quickMeals .qmCategories button{white-space:nowrap;padding:9px 12px}
+body[data-layout] #quickMeals .qmItem{grid-template-columns:60px 1fr auto}
+body[data-layout] #quickMeals .qmItem img{height:62px}
+body[data-layout] #quickMeals .qmItem h3{font-size:14px}
+body[data-layout] #quickMeals .qmBody{padding:12px}
+body[data-layout] #quickMeals .qmLine button{min-width:30px;height:34px}
+body[data-layout] #quickMeals .qmLine{gap:4px;font-size:12px}
+body[data-layout] #quickMeals .qmPast{grid-template-columns:48px 1fr}
+body[data-layout] #quickMeals .qmPast img{width:48px;height:56px}
+body[data-layout] #quickMeals .qmItem button{padding:10px 7px}
+body[data-layout] .wallet-box{box-sizing:border-box;width:min(95%,560px)!important}
+}
+@media(max-width:759px){
+body[data-layout] #quickMeals{padding:14px 14px 92px!important}
+body.quickDesktop[data-layout] main>header{display:none!important}
+body[data-layout] #quickMeals .qmHeading{padding:0}
+#quickMeals .qmHeading h1{font-size:21px}
+body[data-layout] #quickMeals .qmWallet a{font-size:12px;padding:10px 7px}
+body[data-layout] #quickMeals .qmWallet .balance-pill{background:none;color:#352b14}
+body[data-layout] #quickMeals .qmContext{gap:10px;align-items:center;margin:12px 0}
+body[data-layout] #quickMeals #qmChild select{width:100%;padding:0 5px;font-size:13px;height:42px}
+#quickMeals .qmContext label{max-width:52%;flex:1}
+body[data-layout] #quickMeals .qmDate{font-size:13px;margin:12px 0 0;max-width:46%}
+#quickMeals .qmDate svg{display:none}
+body[data-layout] #quickMeals .qmLayout{display:block}
+body[data-layout] #quickMeals .qmSide{position:static;max-height:none;overflow:visible;padding:0}
+#quickMeals:not(.inCart) .qmCart,#quickMeals.inCart .qmMenu,#quickMeals.inCart #viewCart{display:none!important}
+body[data-layout] #quickMeals:not(.inCart) #viewCart:not([hidden]){display:flex;justify-content:space-between;align-items:center;position:fixed;bottom:calc(var(--bottom) + 9px);left:14px;width:calc(100% - 28px);height:52px;background:#edc86d;color:#292116;box-shadow:0 0 0 10px #faf8f4;font-weight:700;z-index:100}
+#quickMeals #viewCart span:first-child{background:#382b12;color:white;padding:3px 9px;border-radius:8px}
+body[data-layout] #quickMeals.inCart #closeCart{display:block;border:none;background:none;color:#805710;padding:12px 0}
+body[data-layout] #quickMeals .qmUpcoming{font-size:13px;padding:12px}
+body[data-layout] #quickMeals .qmPanel{padding:10px}
+body[data-layout] #quickMeals .qmItem strong{font-size:12px}
+body[data-layout] #quickMeals .qmItem button{font-size:12px}
+body[data-layout] #quickMeals .qmBreaks small{width:100%;text-align:center;padding:2px 0 6px}
+body[data-layout] #quickMeals .qmBreaks button{padding:11px 2px}
+body[data-layout] .dashboard-container{padding:12px!important;width:100%!important}
+body[data-layout] main:not(:has(#quickMeals)){overflow-x:clip!important}
+body[data-layout] :is(.payment-section,.wallet-box,.settings-card,.table-container,.table-wrapper,.child-alertcard,.settings-container,.card-container,.tab-content){max-width:100%!important;min-width:0!important;box-sizing:border-box}
+body[data-layout] :is(.payment-section,.wallet-box,.settings-card,.child-alertcard){padding:14px!important}
+body[data-layout] :is(.payment-section .stats-grid,.row-inputs,.settings-grid){grid-template-columns:1fr!important;flex-wrap:wrap}
+body[data-layout] :is(.table-container,.table-wrapper,#billing,.tab-content,.tabs,.payment-section){overflow-x:auto!important}
+body[data-layout] .tdrow{flex-wrap:wrap}
+body[data-layout] .tdpick{max-width:100%}
+body[data-layout] :is(header .search-bar,header .search-container){display:none!important}
+}
+body[data-layout] #quickMeals .qmWallet .balance-pill{height:auto!important;min-height:0!important;width:auto!important;min-width:0!important;line-height:1.4;white-space:nowrap}
+body[data-layout] #quickMeals .qmCategories button{flex:1 0 max-content!important;width:auto!important;min-width:max-content!important}
+body[data-layout] .familyBrand{display:none}
+body[data-layout] :is(#card,#topup) .stat-card.ATMCard{cursor:pointer}
+body[data-layout] .tdmodal .tdbtn{min-height:42px}
+body[data-layout] aside .logo-icon img{object-fit:contain}
+@media(max-width:1199px){
+body[data-layout] #quickMeals .qmCategories{justify-content:start;gap:6px}
+body[data-layout] #quickMeals .qmItem{grid-template-columns:66px 1fr auto;column-gap:9px;row-gap:2px;padding:10px 2px}
+body[data-layout] #quickMeals .qmItem strong{grid-column:2;grid-row:2;text-align:left;align-self:start}
+body[data-layout] #quickMeals .qmItem>div{grid-column:2;grid-row:1;align-self:end}
+body[data-layout] #quickMeals .qmItem button{grid-column:3;grid-row:1/3}
+body[data-layout] #quickMeals .qmItem button:enabled{font-size:0;border-radius:50%;height:42px;width:42px;padding:0}
+body[data-layout] #quickMeals .qmItem button:enabled:before{content:'+';font-size:23px;font-weight:500}
+body[data-layout] #quickMeals .qmItem button:disabled{max-width:66px;white-space:normal}
+body[data-layout] #quickMeals .qmTools select{min-width:105px;width:33%}
+body[data-layout] #quickMeals .qmUpcoming{flex-wrap:wrap}
+}
+@media(max-width:759px){
+body[data-layout] main>header{display:none!important}
+body[data-layout] .familyBrand{display:flex;height:55px;background:white;align-items:center;gap:12px;padding:5px 15px;border-bottom:1px solid #eee8dc;font-size:13px;color:#5a4b31;font-weight:600}
+.familyBrand img{height:44px;display:block}
+.familyBrand button{margin-left:auto;background:#fff0ce;border:none;border-radius:50%;height:38px;width:38px;display:grid;place-items:center;color:#705112}
+body[data-layout] #quickMeals .qmDate{margin-top:6px;font-size:12px}
+body[data-layout] #quickMeals .qmContext{margin:9px 0}
+body[data-layout] #quickMeals .qmHeading{min-height:40px}
+body[data-layout] #quickMeals .qmHeading h1{font-size:19px}
+body[data-layout] #quickMeals .qmWallet a{font-size:12px;padding:9px 6px}
+body[data-layout] #quickMeals .qmBreaks{margin-bottom:10px}
+body[data-layout] #quickMeals .qmBreaks button{padding:9px 2px}
+body[data-layout] #quickMeals .qmItem{min-height:82px}
+body[data-layout] #quickMeals .qmItem small{margin:2px 0}
+body[data-layout] #quickMeals .qmDate small:empty{display:none}
+body[data-layout] #quickMeals .qmTools input{min-width:0}
+body[data-layout] .payment-section{padding:12px!important}
+body[data-layout] #topup .stats-grid{display:grid!important;gap:8px!important}
+body[data-layout] :is(#topup,#card) .ATMCard{width:100%!important}
+body[data-layout] main .tab-btn{min-height:43px;border-radius:10px}
+body[data-layout] main .tab-btn.active{background:#ffedbd!important;color:#674508!important}
+body[data-layout] main .category-section:has(#quickDay) .tabs{display:flex;flex-wrap:wrap;height:auto!important}
+body[data-layout] main .category-section:has(#quickDay) .menusearchbar{width:100%!important;display:flex!important;margin:5px!important}
+body[data-layout] main .menu-grid .menu-card{display:grid!important;grid-template-columns:66px 1fr;gap:6px 12px;padding:12px!important}
+body[data-layout] main .menu-grid .menu-card img{grid-row:1/4;width:66px!important;height:66px!important;object-fit:cover}
+body[data-layout] main .menu-grid .menu-card :is(h3,p,.price){margin:0!important}
+body[data-layout] main .menu-grid .menu-card a{grid-column:1/-1}
+body[data-layout] :is(.table-scroll,.table-responsive,.table-card,.table-container,.table-wrapper,.table-section){overflow-x:auto!important;max-width:100%}
+body[data-layout] main table{display:block;overflow-x:auto;max-width:100%}
+body[data-layout] main .wallet-box{margin:12px auto!important}
+body[data-layout] main:has(.wallet-box) .page-subtitle,body[data-layout] main:has(.wallet-box) .page-title{display:none}
+}
+@media(max-width:365px){body[data-layout] #quickMeals{padding-inline:9px!important}body[data-layout] #quickMeals .qmHeading h1{font-size:16px}body[data-layout] #quickMeals .qmWallet a{font-size:11px}}
+body[data-layout=rail] aside .logo-icon a img[src$="canteen_logo.png"]{width:46px!important;height:54px!important;max-height:54px!important}
+body[data-layout=rail] aside .logo-icon,body[data-layout=rail] aside .logo{height:auto!important;min-height:0!important}
+body[data-layout=rail] aside li a{width:100%!important}
+body[data-layout] #quickMeals .qmRecent{scroll-margin-top:12px}
+#recentLink{display:none}
+@media(max-width:759px){
+#quickMeals #recentLink{display:block;float:right;color:#805710;background:none;border:0;padding:4px;font-size:13px;font-weight:600}
+body[data-layout] .atm-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+body[data-layout] main .page-title{font-size:22px!important}
+body[data-layout] .payment-section .stat-card{max-width:100%!important}
+body[data-layout] .payment-section .row-inputs{display:grid;grid-template-columns:1fr 1fr!important}
+}
+@media(min-width:760px) and (max-width:1199px){
+body[data-layout=bottom] .qmHeading h1:before{content:"";display:inline-block;background:url(images/canteen_logo.png) no-repeat center/contain;width:45px;height:46px;margin-right:12px;vertical-align:middle}
+}
+@media(max-height:740px){body[data-layout=full] aside :is(.subscription-card,.plan-card){padding:7px!important}body[data-layout=full] aside :is(.subscription-card,.plan-card) h3{display:none}body[data-layout=full] aside .logo-icon img[src$="canteen_logo.png"]{height:80px!important}}
+body[data-layout=rail] aside .plan-card{display:block!important;padding:0!important;background:none!important;margin:8px 0!important;width:100%!important}
+body[data-layout=rail] aside .plan-card :is(h3,p){display:none!important}
+body[data-layout=rail] aside .plan-card .update-btn{font-size:11px!important;display:block!important;padding:10px 2px!important;color:#644711!important;background:#fff2ce!important;width:100%!important;text-align:center;white-space:normal!important}
+body:not([data-layout]) aside .plan-card{visibility:hidden}
+body[data-layout=full] aside .plan-card{display:block!important;background:#363431;color:#fff;border-radius:14px;flex:none}
+body[data-layout=full] aside .plan-card h3{display:block!important;font-size:17px;margin:0 0 8px}
+body[data-layout=full] aside .plan-card .update-btn{display:block;background:#e4c36e;color:#33290f;text-align:center;padding:9px;border-radius:9px}
+body[data-layout=full] aside .logo img[src$="canteen_logo.png"]{height:min(100px,14vh)!important;width:auto!important}
+body[data-layout=rail] aside .plan-card .update-btn{font-size:0!important}
+body[data-layout=rail] aside .plan-card .update-btn:after{content:'Basic Plan';font-size:11px}
+body[data-layout] #quickMeals .qmWallet a.balance-pill{color:#382709!important;background:#ebcb7f!important;font-size:16px!important;font-weight:700}
+#preferences{padding:32px;max-width:1160px;margin:auto;color:#302d27}
+#preferences *{box-sizing:border-box}
+#preferences small{letter-spacing:1.5px;font-weight:700;color:#906717}
+#preferences h1{font-size:28px;margin:5px 0 22px;font-weight:700}
+#preferences h2{font-size:19px;font-weight:650;margin:0 0 14px}
+.prefGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:20px;align-items:start}
+#preferences section{padding:22px;background:white;border:1px solid #ebe6dc;border-radius:16px}
+#preferences p{font-size:13px;color:#686259;margin:8px 0}
+#preferences label{font-size:14px;font-weight:550;margin:0;display:block}
+#preferences .prefContact,#preferences .prefLine,.prefSave{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.prefContact{background:#faf8f4;border-radius:12px;padding:14px;margin-bottom:10px}
+.prefContact label{flex:1;min-width:min(180px,100%)}
+#preferences input:not([type=checkbox]){width:100%;padding:10px;font:inherit;font-size:16px;border:1px solid #dfd9ce;border-radius:8px;min-width:0;background:white}
+.prefContact input{margin-top:6px}
+.prefContact span{background:#e2f4e7;color:#236536;font-size:12px;padding:6px 10px;border-radius:15px;white-space:nowrap}
+.prefContact span.pending{background:#fff2cc;color:#73520c}
+#preferences .prefLine{padding:16px 0;border-bottom:1px solid #eee}
+#preferences input[type=checkbox]{position:static;opacity:1;width:20px;height:20px;accent-color:#b68d28;appearance:auto}
+#preferences .prefLimit{margin-top:20px}
+.prefLimit span{display:flex;align-items:center;gap:10px;margin-top:7px}
+.prefSave{justify-content:flex-end;margin-top:18px}
+.prefSave button{padding:12px 22px;border:0;border-radius:10px;background:#e3c064;font-weight:650;cursor:pointer;transition:.3s}
+.prefSave button:hover{background:#d1ac48;transform:translateY(-2px)}
+#weekly .schedule-card{padding:16px 22px!important;margin:0 0 12px!important;min-height:0!important;border-radius:16px!important;overflow:visible!important}
+#weekly .schedule-card .card-header{display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0!important;padding:0!important;flex-wrap:wrap}
+#weekly .card-header h2{font-size:20px!important;margin:0!important;padding:0!important;line-height:1.25}
+#weekly .card-header h2:after{display:none!important}
+#weekly .daySummary{font-size:13px!important;margin:4px 0 0!important}
+#weekly .card-header-actions,#weekly .dayExtra>div{display:flex;align-items:center;gap:8px!important;flex-wrap:wrap}
+#weekly .dayExtra summary{display:none}
+#weekly .dayExtra:not([open])>div{display:none}
+#weekly .card-header-actions :is(.btn,.toggle-btn){font-size:12px!important;padding:9px 13px!important;min-height:40px;margin:0!important}
+#weekly .meal-list:not([hidden]){display:flex!important;flex-direction:column;gap:7px!important;margin:12px 0 0!important;padding:0!important}
+#weekly .meal-list .meal-item{padding:9px 14px!important;min-height:66px;margin:0!important;gap:12px!important}
+#weekly .meal-item .meal-icon-wrapper{width:46px!important;height:46px!important;flex:none}
+#weekly .meal-item .meal-name{font-size:15px!important;margin:0!important}
+#weekly .meal-item .meal-type{font-size:11px!important;margin:0!important}
+#weekly .meal-list .add-meal-btn{padding:10px!important;font-size:14px!important;min-height:42px;margin:0!important}
+@media(max-width:899px){
+#weekly .schedule-card{position:relative;padding:14px!important}
+#weekly .schedule-card:has(.dayExtra[open]){z-index:5}
+#weekly .card-header h2{font-size:17px!important}
+#weekly .daySummary{font-size:12px!important}
+#weekly .dayExtra summary{display:grid;place-items:center;width:42px;height:40px;border:1px solid #eee;border-radius:9px;cursor:pointer}
+#weekly .dayExtra summary::-webkit-details-marker{display:none}
+#weekly .dayExtra>div{position:absolute;right:12px;top:58px;padding:10px;background:white;box-shadow:0 6px 25px #0002;border-radius:10px;z-index:9}
+#weekly .schedule-card .card-header-actions{position:static!important;width:auto!important;gap:6px!important}
+#weekly .schedule-card .card-header-actions :is(.btn,.toggle-btn){padding:8px!important;font-size:12px!important;order:0!important}
+#weekly .meal-list .meal-item{gap:7px!important;padding:9px!important}
+#weekly .meal-item .meal-icon-wrapper{width:36px!important;height:36px!important}
+#weekly .meal-actions{flex:none;display:flex;align-items:center}
+#weekly .meal-actions>*{min-width:32px;min-height:40px;display:grid;place-items:center}
+}
+@media(max-width:759px){
+#preferences{padding:16px}
+#preferences section{padding:15px}
+body[data-layout] #quickMeals .qmWallet a.balance-pill{font-size:14px!important;background:#ffedbc!important}
+#weekly .schedule-card:has(.dayExtra) .card-header>div:first-child{width:calc(100% - 44px)}
+#weekly .dayExtra summary{position:absolute;right:10px;top:12px}
+#weekly .schedule-card:has(.dayExtra) .card-header-actions{width:100%!important;justify-content:space-between}
+#weekly .dayExtra{width:0}
+#weekly .schedule-card .card-header .btn{flex:0 1 auto!important}
+#weekly .schedule-card .card-header-actions .toggle-btn{flex:0 1 auto!important;margin-left:auto!important}
+#weekly .schedule-card .card-header-actions{margin-left:auto}
+#weekly .daySummary .tdbadge{font-size:10px!important}
+#weekly .page-header h1{font-size:20px!important}
+}
+@media(max-width:374px){body[data-layout] #quickMeals .qmWallet a.balance-pill{font-size:12px!important}}
+body[data-layout] #preferences{width:100%!important;box-sizing:border-box}
+#preferences form{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+#preferences:has(.prefLimit) .prefGrid{grid-template-columns:1fr 1fr}
+#preferences:not(:has(.prefLimit)){max-width:780px}
+@media(max-width:1120px){#preferences:has(.prefLimit) .prefGrid{grid-template-columns:1fr}}
+@media(max-width:899px){
+body #weekly .meal-list .meal-item{display:grid!important;grid-template-columns:34px minmax(0,1fr) auto;align-items:center!important;text-align:left!important;gap:6px!important;padding:8px!important}
+body #weekly .meal-list .meal-item>*{margin:0!important;width:auto!important;text-align:left!important;min-width:0!important}
+body #weekly .meal-item .meal-type{font-size:10px!important;letter-spacing:0!important;line-height:1.5;white-space:normal}
+body #weekly .meal-item .meal-name{font-size:14px!important;line-height:1.3}
+body #weekly .meal-item .meal-actions{gap:0!important}
+body #weekly .meal-item .meal-actions>*{min-width:34px!important;padding:4px!important}
+}
+body[data-layout] main .category-section .menu-grid.planMeals{display:block!important;width:100%!important;margin:14px 0!important}
+body[data-layout] main .menu-grid.planMeals .menu-card{display:grid!important;grid-template-columns:88px minmax(0,1fr) auto auto!important;grid-template-rows:auto auto;align-items:center;gap:4px 16px!important;padding:13px 6px!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;border-radius:10px;box-sizing:border-box;transition:all .3s ease}
+body[data-layout] .planMeals .menu-card:not(:hover){border:1px solid transparent!important;border-top-color:#ebe6df!important;box-shadow:none!important}
+body[data-layout] main .menu-grid.planMeals .menu-card img{grid-area:1/1/3/2!important;width:88px!important;height:72px!important;border-radius:9px!important;object-fit:cover;margin:0!important}
+body[data-layout] main .menu-grid.planMeals .menu-card h3{grid-area:1/2/2/3!important;font-size:16px!important;font-weight:650;align-self:end}
+body[data-layout] main .menu-grid.planMeals .menu-card p{grid-area:2/2/3/3!important;color:#397458;font-size:13px!important;align-self:start}
+body[data-layout] main .menu-grid.planMeals .menu-card :is(p,h3,.price){width:auto!important;text-align:left!important;margin:0!important;padding:0!important;line-height:1.3!important}
+body[data-layout] main .menu-grid.planMeals .menu-card .price{grid-area:1/3/3/4!important;font-size:14px!important;white-space:nowrap}
+body[data-layout] main .menu-grid.planMeals .menu-card .btn-add-order{grid-area:1/4/3/5!important;display:grid!important;place-items:center;background:#fff3d8;color:#795816;border:1px solid #e9c686;width:auto!important;padding:10px 12px!important;border-radius:9px;margin:0!important;text-transform:none!important;font-size:13px}
+body[data-layout] main .menu-grid.planMeals .menu-card .btn-add-order:hover{background:#c9a758;color:white}
+.planJump{display:none}
+@media(max-width:1199px){
+body[data-layout] main .menu-grid.planMeals .menu-card{grid-template-columns:64px minmax(0,1fr) auto!important;grid-template-rows:auto auto auto;gap:2px 9px!important;padding:10px 3px!important}
+body[data-layout] main .menu-grid.planMeals .menu-card img{grid-area:1/1/4/2!important;width:64px!important;height:62px!important}
+body[data-layout] main .menu-grid.planMeals .menu-card h3{font-size:14px!important}
+body[data-layout] main .menu-grid.planMeals .menu-card p{font-size:12px!important}
+body[data-layout] main .menu-grid.planMeals .menu-card .price{grid-area:3/2/4/3!important;font-size:13px!important}
+body[data-layout] main .menu-grid.planMeals .menu-card .btn-add-order{grid-area:1/3/4/4!important;padding:0!important;width:42px!important;height:42px!important;border-radius:50%;font-size:0!important}
+body[data-layout] main .menu-grid.planMeals .menu-card:not(.unavailable) .btn-add-order:before{content:'+';font:23px Inter,sans-serif}
+body[data-layout] main .menu-grid.planMeals .unavailable .btn-add-order{display:none!important}
+}
+@media(max-width:1024px){
+body[data-layout] .planJump:not([hidden]){display:flex;justify-content:space-between;align-items:center;background:#edc86d;color:#292116;position:fixed;bottom:calc(var(--bottom) + 8px);left:calc(var(--rail) + 14px);right:14px;border:0;border-radius:12px;box-shadow:0 3px 12px #49350730;min-height:48px;padding:9px 15px;font-size:14px;font-weight:650;z-index:100}
+body[data-layout] main:has(.planMeals) .category-section{padding:12px!important}
+body[data-layout] main:has(.planMeals) .category-content{padding:0!important}
+body[data-layout] main:has(.planMeals) .category-section .tabs{flex-wrap:wrap!important;display:flex!important}
+body[data-layout] main:has(.planMeals) .category-section .tabs .tab{flex:1!important;padding:10px 4px!important}
+body[data-layout] main:has(.planMeals) .category-section .tabs .menusearchbar{flex-basis:100%!important;min-width:90%!important;margin:6px!important}
+body[data-layout] main:has(.planMeals) .orderDates>div{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px}
+body[data-layout] main:has(.planMeals) .orderDates :is(label,select){min-width:0!important;width:100%!important;font-size:12px!important}
+body[data-layout] main:has(.planMeals) .category-header{display:block!important;margin-bottom:0!important}
+body[data-layout] main:has(.planMeals) .dropmenubox{display:flex!important;flex-wrap:nowrap!important;gap:6px!important}
+body[data-layout] main:has(.planMeals) .dropmenubox .form-group{flex:1;min-width:0!important;margin:0!important}
+body[data-layout] main:has(.planMeals) .dropmenubox select{font-size:12px!important;padding:10px 5px!important;width:100%!important}
+}
+body[data-layout] main .category-section:has(.planMeals) .menusearchbar svg{width:18px!important;height:18px!important;flex:0 0 18px!important;position:static!important;transform:none!important}
+body[data-layout] main .category-section:has(.planMeals) .menusearchbar{align-items:center!important;padding:0 12px!important;gap:7px!important}
+body[data-layout] main .category-section:has(.planMeals) .menusearchbar input{width:100%!important;min-width:0!important;padding:6px!important}
+body[data-layout] .category-section:has(.planMeals) .orderDates{margin:12px 0!important;padding:12px!important}
+@media(min-width:1025px){
+body[data-layout] .category-section:has(.planMeals) .category-icons{display:flex!important;gap:7px!important;flex-wrap:wrap!important;margin:12px 0!important}
+body[data-layout] .category-section:has(.planMeals) .category-item{display:flex!important;flex:1 0 auto;justify-content:center;align-items:center;padding:8px 12px!important;border-radius:24px!important;height:40px!important;width:auto!important;min-height:0!important}
+body[data-layout] .category-section:has(.planMeals) .category-item span:not(:last-child),body[data-layout] .category-section:has(.planMeals) .category-item br{display:none!important}
+body[data-layout] .category-section:has(.planMeals) .category-item span{margin:0!important;font-size:13px!important}
+body[data-layout] .category-section:has(.planMeals) .category-header{margin:0!important}
+}
+@media(max-width:759px){body[data-layout] main .dashboard-container:has(.planMeals){margin-top:0!important}}
+#headerCart,#menuTop{position:fixed;z-index:9000;background:#fff4d6;color:#584019;border:1px solid #d9bd72;border-radius:50%;width:42px;height:42px;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 7px #50370218;transition:.25s}
+#headerCart{top:22px;right:156px}
+#headerCart:hover,#menuTop:hover{background:#efcf76;transform:translateY(-2px)}
+#headerCart span{position:absolute;right:-4px;top:-6px;min-width:19px;padding:1px 4px;border-radius:16px;background:#352c20;color:white;font:600 12px/17px system-ui}
+#menuTop{bottom:calc(var(--bottom) + 75px);right:16px;font:22px system-ui}
+#menuTop[hidden],#headerCart span[hidden],#quickMeals .showMore[hidden],#quickMeals.planPicker #recentLink{display:none!important}
+#quickMeals .showMore,.backMenu{display:block;width:100%;padding:12px;background:#fff8e7;border:1px solid #ddc27c;border-radius:10px;color:#76500e;font-weight:600;cursor:pointer;margin:12px 0}
+body[data-layout] #quickMeals .qmHeading{padding-right:145px}
+#quickMeals.planPicker{--edge:#ebe6dd;--gold:#c9a758;--brown:#795816;--ink:#302d28;--muted:#706e68;padding:0!important;background:transparent!important;box-shadow:none!important}
+#quickMeals.planPicker .qmPanel{margin-bottom:0}
+#quickMeals.planPicker .qmItem{height:auto!important;width:100%!important}
+#quickMeals.planPicker .qmItem img{min-width:0}
+#quickMeals.planPicker .qmItem button{cursor:pointer}
+#activeCart{position:fixed;inset:0 0 0 auto;margin:0;padding:28px 22px;width:min(425px,100vw);height:100dvh;max-width:100%;max-height:100dvh;box-sizing:border-box;background:white;color:#322c22;border:0;overflow:auto;font:15px/1.5 Inter,system-ui;animation:openCart .22s ease-out}
+@keyframes openCart{from{transform:translateX(45px);opacity:.5}}
+#activeCart::backdrop{background:#221a1166}
+#activeCart h2{font-size:22px;font-weight:700}
+#activeCart h3{font-size:18px;font-weight:650}
+#activeCart p{margin:16px 0}
+#activeCart button{padding:8px 12px;border-radius:9px;border:1px solid #e6dcc7;background:#fff9ec;cursor:pointer;color:#432f0e}
+#activeCart .exit{float:right;font:22px/1 system-ui}
+#activeCart .cartRow{display:flex;gap:9px;align-items:center;border-bottom:1px solid #eee;padding:14px 0}
+#activeCart .cartRow div{flex:1}
+#activeCart .cartAction{display:block;width:100%;margin:10px 0;font-weight:600;padding:13px}
+#activeCart .cartAction:last-child{background:#e5c16a}
+#activeCart button:disabled{opacity:.45;cursor:default}
+body #weekly .page-header .page-title h1{font-size:23px!important;line-height:1.25;margin:0!important}
+body #weekly .page-header{margin:12px 0 18px!important;padding:0!important}
+body #weekly .page-header p{font-size:14px;margin:5px 0}
+@media(min-width:1025px){.backMenu{display:none}}
+@media(min-width:760px){#menuTop{display:none}}
+@media(max-width:1199px){#headerCart{right:127px;top:15px}body[data-layout] #quickMeals .qmHeading{padding-right:120px}}
+@media(max-width:1024px){
+body[data-layout] .summaryblock{padding:0!important;max-height:none!important}
+body[data-layout] .summaryblock .upcoming-list{padding:10px!important}
+body[data-layout] .summaryblock .tdnote{font-size:13px;padding:9px;margin:6px 0}
+body[data-layout] .summaryblock .tdnote strong{font-size:14px!important}
+body[data-layout] .summaryblock #orderItems .meal-card{display:flex!important;align-items:center;padding:9px!important;gap:9px;margin:6px 0!important;min-height:0!important}
+body[data-layout] #orderItems .meal-card img{height:42px!important;width:42px!important;margin:0!important;object-fit:cover}
+body[data-layout] #orderItems .meal-info{display:grid!important;grid-template-columns:1fr auto;gap:5px;align-items:center;flex:1}
+body[data-layout] #orderItems .meal-meta{grid-column:1/-1}
+body[data-layout] #orderItems .meal-info :is(.meal-day,.meal-cal,.meal-desc,.meal-footer){font-size:13px!important;margin:0!important;padding:0!important}
+body[data-layout] #orderItems .meal-footer{grid-area:2/2}
+body[data-layout] .summaryblock .card,body[data-layout] #orderItems details{padding:10px!important;margin:8px 0!important}
+body[data-layout] .summaryblock .card div{margin-block:4px!important;padding-block:0!important;font-size:14px}
+body[data-layout] .summaryblock .orderButton{padding:12px!important;margin:8px 0!important;font-size:14px!important}
+}
+@media(max-width:759px){
+body[data-layout] #quickMeals .qmHeading{padding-right:0}
+#headerCart{top:9px;right:66px;width:38px;height:38px}
+body #weekly .page-header .page-title h1{font-size:19px!important}
+body #weekly .page-header .action-buttons{display:flex!important;gap:8px!important;justify-content:flex-start!important}
+body #weekly .page-header .action-buttons :is(a,button).btn{flex:0 0 auto!important;width:auto!important;min-height:36px!important;padding:7px 12px!important;font-size:12px!important}
+#activeCart{width:100vw}
+}
+@media(max-width:1024px){
+body[data-layout] .summaryblock .upcoming-list{gap:5px!important;display:flex!important;flex-direction:column!important}
+body[data-layout] .summaryblock .upcoming-list>*{flex:none!important;width:100%!important;margin-block:3px!important}
+body[data-layout] .summaryblock .section-header{padding:6px 10px!important}
+body[data-layout] .summaryblock .section-header h2{font-size:16px!important;line-height:22px!important}
+body[data-layout] .summaryblock #orderItems details{padding:4px!important;margin:0!important}
+body[data-layout] .summaryblock #orderItems details summary{display:list-item!important;padding:7px!important;line-height:19px!important;font-size:14px!important}
+body[data-layout] .summaryblock #orderItems summary b{display:inline!important;float:right!important;width:auto!important}
+body[data-layout] .summaryblock .card div{margin-block:1px!important;line-height:20px!important;min-height:0!important}
+body[data-layout] .summaryblock .card p{margin:0!important;line-height:22px!important}
+body[data-layout] .summaryblock .card .text-2xl{font-size:19px!important}
+}
+@media(max-width:759px){body #headerCart{position:absolute}}
+
+/* 0.5.7: reserve the cart's space within the active header. */
+body[data-layout] main>.familyBrand,body[data-layout]:not(.quickDesktop) main>header{
+ position:sticky!important;top:0!important;z-index:950!important;box-sizing:border-box;flex-shrink:0}
+body[data-layout] main>.familyBrand{gap:8px;padding-inline:10px;min-height:58px;height:auto;line-height:1.2}
+body[data-layout] main>.familyBrand:has(#headerCart) button:last-child{margin-left:0;flex-shrink:0}
+body[data-layout] main>header :is(.topbarset,.search-bar,.search-container),body.quickDesktop .portalTitle{display:none!important}
+body[data-layout] .portalTitle{font:600 19px/1.25 system-ui;color:white;margin-right:auto}
+body[data-layout]:not(.quickDesktop) main>header{min-height:68px;height:auto!important;padding-block:10px!important;background:#333!important}
+body[data-layout] #headerCart{position:static;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 11px;width:auto;height:40px;margin-left:auto;flex:none;border-radius:11px;font:600 14px system-ui}
+body[data-layout] #headerCart span{position:static}
+body[data-layout] #headerCart svg{width:19px}
+body[data-layout] #quickMeals.planPicker .showMore{margin-bottom:0}
+body[data-layout] .backMenu{margin:0 0 10px}
+@media(max-width:1024px){
+ body[data-layout] .right-column:has(.summaryblock){margin-top:0!important;padding-top:0!important}
+ body[data-layout] #quickMeals.planPicker{margin-bottom:0!important}
+}
+@media(max-width:370px){body[data-layout] #headerCart{padding:0 7px;gap:4px;font-size:12px}}
+body[data-layout]:not(.quickDesktop) main:has(>.familyBrand){overflow:clip!important;height:auto!important;min-height:100dvh}
+body[data-layout]:not(.quickDesktop) main>header{flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;justify-content:space-between!important}
+body[data-layout]:not(.quickDesktop) main>header .header-right{margin:0!important;width:auto!important;flex-direction:row!important;align-items:center!important}
+body[data-layout] #quickMeals.planPicker{padding:0!important}
+@media(max-width:1024px){
+ body[data-layout] .dashboard-layout:has(.planPicker){row-gap:0!important}
+ body[data-layout] .dashboard-layout:has(.planPicker) .backMenu{margin-top:5px!important}
+}
+@media(min-width:1025px){
+ body[data-layout] .dashboard-layout:has(.planPicker) .summaryblock{top:82px!important;max-height:calc(100dvh - 98px)!important}
+}
+@media(min-width:760px){
+ body[data-layout]:not(.quickDesktop) main>header{display:flex!important;gap:12px!important}
+ body[data-layout]:not(.quickDesktop) main>header .header-right{display:flex!important;gap:12px!important}
+}
+/* Only main reserves space for the navigation rail. */
+html body[data-layout] main > :is(header,.dashboard-container){margin-inline:0!important}
+body[data-layout] #headerCart span:not([hidden]){background:#c42635;color:white;font-weight:700;min-width:20px;text-align:center;line-height:20px;border-radius:99px}
+body[data-layout] .wrapper:has(>main){margin-left:0!important;width:100%!important;min-width:0}
+body[data-layout] .wrapper>main>header{margin:0!important;width:100%!important}
+body[data-layout] .wrapper>main{padding:0!important;display:flex!important;flex-wrap:wrap;align-content:flex-start;gap:18px}
+body[data-layout] .wrapper>main>:is(header,.familyBrand){flex:0 0 100%;box-sizing:border-box}
+body[data-layout] .wrapper>main>.content-left{min-width:0;margin-left:20px}
+body[data-layout] .wrapper>main>.content-right{margin-right:20px}
+@media(max-width:1024px){body[data-layout] .wrapper>main>:not(header,.familyBrand,script,style){flex:0 0 calc(100% - 32px)!important;max-width:calc(100% - 32px);margin:0 16px!important;box-sizing:border-box}}

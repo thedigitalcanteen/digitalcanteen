@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="jquery.min.js"></script>
 	<link rel="stylesheet" href="Parents/css/style.css">
 
 
@@ -37,7 +45,7 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="quick.css"><link rel="stylesheet" href="family.css"><script defer src="family.js"></script></head>
 
 <style>
     @media (max-width: 992px) {
@@ -1287,7 +1295,7 @@ $(document).ready(function(){
 <aside>
     <div class="logo">
         <div class="logo-icon">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Parents/images/canteen_logo.png">
             </a>
         </div>
@@ -1305,35 +1313,9 @@ $(document).ready(function(){
             <li><a href="parentssettingalert.html" class="">Settings</a></li>
             <!-- <li><a href="parentsbilling.html" class="">Order & Billing History</a></li> -->
         </ul>
-    </nav>
+    </nav><div class="plan-card"><h3>Basic Plan</h3><p>Explore our subscription options.</p><a class="update-btn" href="parentspackages.html">Update Plan</a></div></aside>
 
-        <!-- <div style="margin-top: 10px;">
-        <h3 class="text-xs font-bold text-[#D4AF37] uppercase tracking-wider mb-6">PRICE RANGE (AED)</h3>
-        <div class="px-2">
-            <input type="range" id="priceRange" min="10" max="100" value="50" step="10" class="mb-2">
-            <div class="flex justify-between text-[10px] text-gray-400 font-bold">
-                <span>10 AED</span>
-                <span id="priceValue">50 AED</span>
-            </div>
-        </div>
-    </div> -->
-    
-    <div class="plan-card">
-        <h3>Basic Plan</h3>
-        <p>Choose the plan that fits your needs and subscribe in just a few clicks. Simple pricing, no hassle.</p>
-        <a class="update-btn" href="parentspackages.html">Update Plan</a>
-    </div>
-</aside>
 
-<script>
-const rangeInput = document.getElementById("priceRange");
-const priceValue = document.getElementById("priceValue");
-
-// Update value while sliding
-rangeInput.addEventListener("input", function() {
-    priceValue.textContent = this.value+'AED';
-});
-</script>
 <style>
     .update-btn{display: block;text-align: center;}
     aside{padding: 20px;}
@@ -1479,36 +1461,7 @@ rangeInput.addEventListener("input", function() {
     .notification-popup .notification-box{width: 100%;}
 }
 </style>
-<script>
-$(document).ready(function(){
 
-    // Function to show notification
-    function showNotification(message){
-        $("#notificationMessage").html(message);
-        $("#notificationPopup").fadeIn();
-    }
-
-    // Close notification on close button or any action button
-    $(".close-notification, .noti-btn").click(function(){
-        $("#notificationPopup").fadeOut();
-    });
-
-    // Trigger notification when clicking bell icon
-    $("#NotificationBtn").click(function(e){
-        e.preventDefault();
-
-        const message = `
-            <p >Orders placed today must be submitted at least <span>30 minutes</span> before break time.</p>
-            <div class="LateOrder">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-                Late orders will be delayed to text next session.
-            </div>
-        `;
-        showNotification(message);
-    });
-
-});
-</script>
         <div class="dashboard-container">
             
             <div class="dashboard-layout">
@@ -1577,7 +1530,7 @@ $(document).ready(function(){
                                 </div>
                                 <div class="category-icons">
                                     <div class="category-item active" data-category="all">
-                                        <span>All <br>Item</span>
+                                        <span>All items</span>
                                     </div>
                                     <div class="category-item" data-category="bakery">
                                         <img src="https://img.icons8.com/emoji/48/cupcake-emoji.png" alt="Bakery Icon">
@@ -1604,7 +1557,7 @@ $(document).ready(function(){
                                 <div class="menu-grid">
                                     <!-- Menu Item 1 -->
                                     <div class="menu-card" data-break="morning" data-category="bakery">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Bakery Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1613,7 +1566,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 2 -->
                                     <div class="menu-card" data-break="morning" data-category="chicken">
-                                        <img src="images/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Grilled Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1622,7 +1575,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 3 -->
                                     <div class="menu-card" data-break="morning" data-category="burger">
-                                        <img src="images/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Burger Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1630,7 +1583,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Burger" data-price="100" data-img="images/3.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="morning" data-category="beverage Wrap">
-                                        <img src="images/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>beverage Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1638,7 +1591,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="beverage Wrap" data-price="100" data-img="images/1.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="morning" data-category="pizza">
-                                        <img src="images/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Pizza Piper</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1649,7 +1602,7 @@ $(document).ready(function(){
                                     <!-- afternoon -->
 
                                     <div class="menu-card" data-break="afternoon" data-category="chicken">
-                                        <img src="images/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Grilled Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1658,7 +1611,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 2 -->
                                     <div class="menu-card" data-break="afternoon" data-category="bakery">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Bakery Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1667,7 +1620,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 3 -->
                                     <div class="menu-card" data-break="afternoon" data-category="beverage">
-                                        <img src="images/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Beverage Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1675,7 +1628,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Beverage Wrap" data-price="100" data-img="images/3.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="afternoon" data-category="burger">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Beef Burger</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1683,7 +1636,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Beef Burger" data-price="100" data-img="images/2.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="afternoon" data-category="pizza">
-                                        <img src="images/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Pizza Hut</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1691,7 +1644,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Pizza Hut" data-price="100" data-img="images/4.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="morning" data-category="bakery">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Bakery Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1723,7 +1676,7 @@ $(document).ready(function(){
                         </div>
                         <div class="upcoming-list">
                             <div class="meal-card highlight">
-                                <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables" class="meal-img">
+                                <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables" class="meal-img">
                                 <div class="meal-info">
                                     <div class="meal-meta">
                                         <span class="meal-day">Bakery Chicken Wrap</span>
@@ -1779,14 +1732,12 @@ $(document).ready(function(){
                 </div>
             </div>
         </div>
-        <footer>
-    Design and Develop By RSI Concepts
-</footer>    </main>
+            </main>
 
     <div class="order-popup">
         <div class="popup-content">
             <span class="close-popup-div"></span>
-            <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+            <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
             <div class="order-meta-popup">
                 <span id="popup-date"></span>
                 <span id="popup-time"></span>
@@ -1822,7 +1773,7 @@ $(document).ready(function(){
         </div>
 
     </div>
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 <style>
     
@@ -2007,362 +1958,17 @@ input:checked + .slider {
 }
 </style>
 
-<script>
-    window.addEventListener("DOMContentLoaded", () => {
-    // Get all bar fills
-    const bars = document.querySelectorAll(".chart-bar-fill");
 
-    bars.forEach(bar => {
-        // Read the target height from inline style
-        const targetHeight = bar.style.height;
-        // Set height to 0 first (optional if not already in CSS)
-        bar.style.height = "0%";
 
-        // Trigger animation with a slight delay for stagger effect
-        setTimeout(() => {
-            bar.style.height = targetHeight;
-        }, 2000);
-    });
-});
 
-</script>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
 
-    const breakTabs = document.querySelectorAll(".tab");
-    const categoryItems = document.querySelectorAll(".category-item");
-    const menuCards = document.querySelectorAll(".menu-card");
 
-    let selectedBreak = "morning";
-    let selectedCategory = "all";
 
-    function filterMenu() {
-        menuCards.forEach(card => {
-            const cardBreak = card.getAttribute("data-break");
-            const cardCategory = card.getAttribute("data-category");
 
-            const breakMatch = cardBreak === selectedBreak;
-            const categoryMatch = selectedCategory === "all" || cardCategory === selectedCategory;
 
-            if (breakMatch && categoryMatch) {
-                card.style.display = "block";
-            } else {
-                card.style.display = "none";
-            }
-        });
-    }
 
-    // Break tab click
-    breakTabs.forEach(tab => {
-        tab.addEventListener("click", function () {
-            breakTabs.forEach(t => t.classList.remove("active"));
-            this.classList.add("active");
 
-            selectedBreak = this.getAttribute("data-break");
-            filterMenu();
-        });
-    });
-
-    // Category click
-    categoryItems.forEach(item => {
-        item.addEventListener("click", function () {
-            categoryItems.forEach(i => i.classList.remove("active"));
-            this.classList.add("active");
-
-            selectedCategory = this.getAttribute("data-category");
-            filterMenu();
-        });
-    });
-
-    filterMenu(); // Initial load
-});
-</script>
-
-<script>
-
-</script>
-<script>
-$(document).ready(function(){
-
-    $('.clicktopopup').click(function(e){
-        e.preventDefault();
-
-        let card = $(this).closest('.order-card');
-
-        let title = card.find('h3').text();
-        let desc  = card.find('p').text();
-        let price = card.find('.price').text();
-
-        // ✅ Get spans
-        let date = card.find('.order-meta span').eq(0).text();
-        let time = card.find('.order-meta span').eq(1).text();
-
-        // Set popup data
-        $('#popup-title').text(title);
-        $('#popup-desc').text(desc);
-        $('#popup-price').text(price);
-
-        // ✅ Set spans in popup
-        $('#popup-date').text(date);
-        $('#popup-time').text(time);
-
-        $('.order-popup').fadeIn();
-    });
-
-    $('.close-popup-div').click(function(){
-        $('.order-popup').fadeOut();
-    });
-
-    $('.order-popup').click(function(e){
-        if(e.target === this){
-            $(this).fadeOut();
-        }
-    });
-
-    $('.confirm-order').click(function(){
-        // alert("Order Confirmed!");
-        window.location.href = "parentscart.html";
-    });
-
-});
-</script>
-<script>
-$(document).ready(function(){
-
-    // ✅ By default, check the first child
-    let firstChild = $('.child-card').first();
-    let firstCheckbox = firstChild.find('input[type="checkbox"]');
-    firstCheckbox.prop('checked', true).trigger('change');
-    firstChild.addClass('selected'); // Highlight first card
-
-    // Toggle checkbox when clicking on the card
-    $('.child-card').click(function(e){
-
-        // ❌ Ignore clicks on checkbox / label / checkmark
-        if($(e.target).is('input, label, .checkmark')) return;
-
-        let checkbox = $(this).find('input[type="checkbox"]');
-
-        // Only one child allowed
-        if(!checkbox.prop('checked')) {
-            // Uncheck all other checkboxes
-            $('.child-card input[type="checkbox"]').not(checkbox).prop('checked', false).closest('.child-card').removeClass('selected');
-        }
-
-        // Toggle current
-        checkbox.prop('checked', !checkbox.prop('checked')).trigger('change');
-
-        // Highlight
-        $(this).toggleClass('selected', checkbox.prop('checked'));
-    });
-
-});
-</script>
-
-<script>
-$(document).ready(function(){
-
-    // Toggle change
-    $('.toggle-container input').change(function(){
-
-        if($(this).is(':checked')){
-            // ON → Blacklist
-            $('#popupMessage').text("Are you sure you want to blacklist this meal?");
-            $('.confirm-btn').text("Yes, Blacklist");
-            $('.blacklist-popup').fadeIn();
-        } else {
-            // OFF → Allow
-            $('#popupMessage').text("Are you sure you want to allow this meal?");
-            $('.confirm-btn').text("Yes, Allow");
-            $('.blacklist-popup').fadeIn(); // show popup for confirmation
-        }
-
-    });
-
-    // Close popup (X)
-    $('.close-popup').click(function(){
-        $('.blacklist-popup').fadeOut();
-    });
-
-    // Click outside
-    $('.blacklist-popup').click(function(e){
-        if(e.target === this){
-            $(this).fadeOut();
-        }
-    });
-
-    // Confirm button
-    $('.confirm-btn').click(function(){
-        // alert("Action confirmed!");
-        $('.blacklist-popup').fadeOut();
-    });
-
-});
-
-
-
-// $(document).ready(function(){
-
-//     var $rightCol = $('.summaryblock');
-//     var $container = $('.dashboard-layout');
-
-//     var offsetTop = $rightCol.offset().top;
-//     var containerBottom = $container.offset().top + $container.outerHeight();
-
-//     $(window).on('scroll', function(){
-
-//         var scrollTop = $(window).scrollTop();
-//         var rightHeight = $rightCol.outerHeight();
-
-//         // 🔹 Start sticky after reaching top
-//         if(scrollTop > offsetTop - 20){
-
-//             // 🔹 Stop at bottom of container
-//             if(scrollTop + rightHeight + 20 > containerBottom){
-
-//                 $rightCol.removeClass('sticky-fixed').addClass('sticky-bottom');
-
-//             } else {
-
-//                 $rightCol.removeClass('sticky-bottom').addClass('sticky-fixed');
-//             }
-
-//         } else {
-//             $rightCol.removeClass('sticky-fixed sticky-bottom');
-//         }
-
-//     });
-
-// });
-
- $(document).ready(function(){
-
-    // Filter menu items by select dropdown
-    $("#categoryFilter").change(function(){
-        let selectedCategory = $(this).val();
-
-        $(".menu-card").each(function(){
-            let itemCategory = $(this).data("category");
-
-            if(selectedCategory === "all" || itemCategory === selectedCategory){
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
-        });
-    });
-
-    // Optional: If you want to filter using category icons
-    $(".category-item").click(function(){
-        $(".category-item").removeClass("active");
-        $(this).addClass("active");
-
-        let selectedCategory = $(this).data("category");
-
-        $(".menu-card").each(function(){
-            let itemCategory = $(this).data("category");
-
-            if(selectedCategory === "all" || itemCategory === selectedCategory){
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
-        });
-    });
-
-});
-</script>
-
-<script>
-$(document).ready(function(){
-
-    let cart = {};
-    let serviceFee = 0.50;
-    let packaging = 1.00;
-
-    $(".btn-add-order").click(function(e){
-        e.preventDefault();
-
-        let name = $(this).data("name");
-        let price = parseFloat($(this).data("price"));
-        let img = $(this).data("img");
-
-        // ✅ Only one item (no duplicate)
-        if(!cart[name]){
-            cart[name] = {
-                price: price,
-                img: img,
-                qty: 1
-            };
-        }
-
-        renderCart();
-    });
-
-    // ✅ SCROLL ONLY ON <= 992px
-    if($(window).width() <= 992){
-        $(document).on("click", ".btn-add-order", function(e){
-            e.preventDefault();
-
-            // your existing cart logic will run here too if needed
-
-            // ✅ SCROLL TO SUMMARY
-            $("html, body").animate({
-                scrollTop: $(".summaryblock").offset().top - 20
-            }, 500);
-        });
-    }
-
-    function renderCart(){
-
-        let html = "";
-        let subtotal = 100.50;
-
-        $.each(cart, function(name, item){
-
-            subtotal += item.price;
-
-            html += `
-                <div class="meal-card highlight">
-                    <img src="${item.img}" class="meal-img">
-                    
-                    <div class="meal-info">
-                        <div class="meal-meta">
-                            <span class="meal-day">${name}</span>
-                        </div>
-
-                        <div class="meal-desc">X1</div>
-
-                        <div class="meal-footer">
-                            <span class="meal-cal">
-                                <i class="fa-solid fa-bowl-food"></i> AED ${item.price.toFixed(2)}
-                            </span>
-
-                            <span class="remove-item" data-name="${name}" style="cursor:pointer;color:red;">✖</span>
-                        </div>
-                    </div>
-                </div>
-            `;
-        });
-
-        $("#orderItems").html(html);
-
-        $("#subtotal").text(subtotal.toFixed(2) + " AED");
-
-        let total = subtotal + serviceFee + packaging;
-        $("#totalAmount").text(total.toFixed(2) + " AED");
-    }
-
-    // REMOVE ITEM
-    $(document).on("click", ".remove-item", function(){
-        let name = $(this).data("name");
-        delete cart[name];
-        renderCart();
-    });
-
-});
-</script>
 
 
     <style>
@@ -2567,254 +2173,6 @@ $(document).ready(function(){
 }
     </style>
 
-<script>
-$(document).ready(function(){
 
-    const $container = $('.recent-order-grid');
 
-    function scrollSlider(direction){
-        let cardWidth = $('.order-card').outerWidth(true);
 
-        if(direction === 'right'){
-            $container.animate({
-                scrollLeft: $container.scrollLeft() + cardWidth+18
-            }, 300);
-        } else {
-            $container.animate({
-                scrollLeft: $container.scrollLeft() - cardWidth-18
-            }, 300);
-        }
-    }
-
-    $('.right-arrow').click(function(){
-        scrollSlider('right');
-    });
-
-    $('.left-arrow').click(function(){
-        scrollSlider('left');
-    });
-
-});
-</script>
-<script>
-$(document).ready(function(){
-
-    // 🔹 FILTER FUNCTION
-    function filterMenu(category){
-
-        if(category === "all"){
-            $(".menu-card").show();
-        } else {
-            $(".menu-card").hide();
-            $('.menu-card[data-category="'+category+'"]').show();
-        }
-    }
-
-    // 🔹 ICON CLICK (DESKTOP)
-    $('.category-item').click(function(){
-
-        $('.category-item').removeClass('active');
-        $(this).addClass('active');
-
-        let category = $(this).data('category');
-
-        // sync dropdown
-        $('#categorySelect').val(category);
-
-        filterMenu(category);
-    });
-
-    // 🔹 DROPDOWN CHANGE (MOBILE)
-    $('#categorySelect').change(function(){
-
-        let category = $(this).val();
-
-        $('.category-item').removeClass('active');
-        $('.category-item[data-category="'+category+'"]').addClass('active');
-
-        filterMenu(category);
-    });
-
-    // 🔹 DEFAULT LOAD
-    filterMenu("all");
-
-});
-</script>
-<script>
-$(document).ready(function(){
-
-    // 🔹 OPEN POPUP
-    $('#openSearch').click(function(){
-        $('#searchPopup').fadeIn();
-        $('#popupSearchInput').focus();
-    });
-
-    // 🔹 CLOSE POPUP
-    $('.close-search').click(function(){
-        $('#searchPopup').fadeOut();
-    });
-
-    // 🔹 CLOSE OUTSIDE
-    $(document).click(function(e){
-        if(!$(e.target).closest('.search-popup-content, #openSearch').length){
-            $('#searchPopup').fadeOut();
-        }
-    });
-
-    // 🔹 LIVE SEARCH
-    $('#popupSearchInput').on('keyup', function(){
-
-        let value = $(this).val().toLowerCase();
-        let resultsHTML = "";
-
-        $(".menu-card").each(function(){
-
-            let text = $(this).find("h3").text().toLowerCase();
-
-            if(text.includes(value)){
-                resultsHTML += `
-                    <div class="search-item">
-                        ${$(this).find("h3").text()}
-                    </div>
-                `;
-            }
-
-        });
-
-        $(".search-results").html(resultsHTML || "<p>No results found</p>");
-    });
-
-});
-</script>
-<script>
-$(document).ready(function(){
-
-    let currentPage = 1;
-    const itemsPerPage = 6;
-
-    let currentCategory = "all";
-    let currentBreak = "morning";
-
-    function filterItems(){
-
-        $(".menu-card").removeClass("filtered").hide();
-
-        $(".menu-card").each(function(){
-
-            const cat = $(this).data("category");
-            const brk = $(this).data("break");
-
-            if(
-                (currentCategory === "all" || cat === currentCategory) &&
-                (currentBreak === "all" || brk === currentBreak)
-            ){
-                $(this).addClass("filtered");
-            }
-
-        });
-
-        currentPage = 1;
-        showPage(1);
-    }
-
-    function showPage(page){
-
-        const $items = $(".menu-card.filtered");
-        const totalItems = $items.length;
-
-        const start = (page - 1) * itemsPerPage;
-        const end = start + itemsPerPage;
-
-        $(".menu-card.filtered").hide();
-        $items.slice(start, end).show();
-
-        updatePagination(totalItems, page);
-
-        // INFO
-        $(".count-text").text(totalItems);
-
-        let startItem = totalItems === 0 ? 0 : start + 1;
-        let endItem = Math.min(end, totalItems);
-
-        $(".showing-range").text(startItem + "-" + endItem);
-    }
-
-    function updatePagination(totalItems, currentPage){
-
-        const totalPages = Math.ceil(totalItems / itemsPerPage);
-        const $container = $(".pagination-controls");
-
-        $container.find(".page-num").remove();
-
-        for(let i = 1; i <= totalPages; i++){
-            const active = i === currentPage ? "active" : "";
-            $('<div class="page-num '+active+'">'+i+'</div>')
-                .insertBefore(".next-btn");
-        }
-
-        $(".prev-btn").prop("disabled", currentPage === 1);
-        $(".next-btn").prop("disabled", currentPage === totalPages || totalPages === 0);
-    }
-
-    // ✅ PAGE CLICK
-    $(document).on("click",".page-num",function(){
-        currentPage = parseInt($(this).text());
-        showPage(currentPage);
-    });
-
-    // ✅ NEXT FIXED
-    $(document).on("click",".next-btn",function(){
-        const totalPages = Math.ceil($(".menu-card.filtered").length / itemsPerPage);
-
-        if(currentPage < totalPages){
-            currentPage++;
-            showPage(currentPage);
-        }
-    });
-
-    // ✅ PREV FIXED
-    $(document).on("click",".prev-btn",function(){
-        if(currentPage > 1){
-            currentPage--;
-            showPage(currentPage);
-        }
-    });
-
-    // FILTERS
-    $(".category-item").click(function(){
-        $(".category-item").removeClass("active");
-        $(this).addClass("active");
-
-        currentCategory = $(this).data("category");
-        $("#categorySelect").val(currentCategory);
-
-        filterItems();
-    });
-
-    $("#categorySelect").change(function(){
-        currentCategory = $(this).val();
-
-        $(".category-item").removeClass("active");
-        $('.category-item[data-category="'+currentCategory+'"]').addClass("active");
-
-        filterItems();
-    });
-
-    $("#categoryFilter").change(function(){
-        currentCategory = $(this).val();
-        filterItems();
-    });
-
-    $(".tab").click(function(){
-        $(".tab").removeClass("active");
-        $(this).addClass("active");
-
-        currentBreak = $(this).data("break");
-        filterItems();
-    });
-
-    // INIT
-    filterItems();
-
-});
-</script>

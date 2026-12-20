@@ -1,12 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Executive Head Office Dashboard</title>
+    <title>TDC Super Admin Dashboard</title>
     
         <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="jquery.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
         <!-- SheetJS for Excel export -->
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1190,13 +1198,13 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script></head>
 <body>
 
     <aside>
     <div class="logo">
         <div class="logo-icon">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Parents/images/canteen_logo.png">
             </a>
         </div>
@@ -1240,7 +1248,7 @@
     <main>
         <header>
     <div class="header-title">
-        <h1>Executive Head Office Dashboard</h1>
+        <h1>TDC Super Admin Dashboard</h1>
         <p>Real-time oversight across all school canteen networks.</p>
     </div>
     <div class="header-actions">
@@ -1468,12 +1476,12 @@
         </section>
 
         <footer>
-    <span>Design and Develop By RSI Concepts</span>
+    
 </footer>
 
     </main>
 
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 <style>
     .btn-gold {
@@ -1499,7 +1507,7 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-    const counters = document.querySelectorAll(".stat-value");
+    const counters = [];
 
     counters.forEach(counter => {
         const target = +counter.getAttribute("data-target");

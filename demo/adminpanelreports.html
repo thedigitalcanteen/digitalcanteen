@@ -1,12 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Executive Head Office Dashboard</title>
+    <title>TDC Super Admin Dashboard</title>
     
         <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="jquery.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
         <!-- SheetJS for Excel export -->
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1168,13 +1176,13 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script></head>
 <body>
 
     <aside>
     <div class="logo">
         <div class="logo-icon">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Parents/images/canteen_logo.png">
             </a>
         </div>
@@ -1348,11 +1356,11 @@
     </main>
 
     <footer>
-    <span>Design and Develop By RSI Concepts</span>
+    
 </footer>
 
 
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 <style>
 .searchbox {
@@ -1361,198 +1369,6 @@
     align-self: center;
 }
 </style>
-<script>
-$(document).ready(function() {
-    $('.kpi-value').each(function() {
-        const $this = $(this);
-        const countTo = parseInt($this.attr('data-count'), 10);
-        const currency = $this.attr('data-currency') || ''; // check if currency exists
 
-        $({ countNum: 0 }).animate({ countNum: countTo }, {
-            duration: 2000,
-            easing: 'swing',
-            step: function() {
-                const displayNum = Math.floor(this.countNum).toLocaleString();
-                $this.text(currency ? currency + " " + displayNum : displayNum);
-            },
-            complete: function() {
-                const displayNum = countTo.toLocaleString();
-                $this.text(currency ? currency + " " + displayNum : displayNum);
-            }
-        });
-    });
-});
-</script>
-<script>
-$(document).ready(function() {
-    const tableSelector = $('table'); // your performance table
 
-    // --------------------------
-    // 1️⃣ Generate Report
-    // --------------------------
-    $('#generateReport').click(function() {
-        // Example: Summarize total quantity and revenue
-        let totalQty = 0;
-        let totalRevenue = 0;
 
-        tableSelector.find('tbody tr').each(function() {
-            const qty = parseInt($(this).find('td:eq(1)').text().replace(/,/g, '')) || 0;
-            const rev = parseFloat($(this).find('td:eq(2)').text().replace(/,/g, '')) || 0;
-            totalQty += qty;
-            totalRevenue += rev;
-        });
-
-        alert(`Report Generated!\n\nTotal Quantity Sold: ${totalQty.toLocaleString()}\nTotal Revenue: AED ${totalRevenue.toLocaleString()}`);
-        // Optional: Call a chart render function here
-        // renderChart(totalQty, totalRevenue);
-    });
-
-    // --------------------------
-    // 2️⃣ Export Excel
-    // --------------------------
-    $('#exportExcel').click(function() {
-        const wb = XLSX.utils.book_new();
-        const ws_data = [];
-
-        // Get headers
-        const headers = [];
-        tableSelector.find('thead th').each(function() {
-            headers.push($(this).text().trim());
-        });
-        ws_data.push(headers);
-
-        // Get rows
-        tableSelector.find('tbody tr').each(function() {
-            const row = [];
-            $(this).find('td').each(function() {
-                row.push($(this).text().trim());
-            });
-            ws_data.push(row);
-        });
-
-        const ws = XLSX.utils.aoa_to_sheet(ws_data);
-        XLSX.utils.book_append_sheet(wb, ws, "Performance Report");
-        XLSX.writeFile(wb, "performance_report.xlsx");
-    });
-
-    // --------------------------
-    // 3️⃣ Export PDF
-    // --------------------------
-    $('#exportPDF').click(function() {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
-
-        doc.setFontSize(14);
-        doc.text("Performance Breakdown Report", 14, 15);
-
-        const startX = 14;
-        let startY = 25;
-        const rowHeight = 8;
-        const colWidths = [80, 40, 50]; // width for each column
-
-        // Draw headers
-        tableSelector.find('thead th').each(function(i) {
-            doc.text($(this).text().trim(), startX + colWidths.slice(0, i).reduce((a,b) => a+b, 0), startY);
-        });
-
-        // Draw table rows
-        startY += rowHeight;
-        tableSelector.find('tbody tr').each(function() {
-            $(this).find('td').each(function(i) {
-                doc.text($(this).text().trim(), startX + colWidths.slice(0, i).reduce((a,b) => a+b, 0), startY);
-            });
-            startY += rowHeight;
-        });
-
-        doc.save("performance_report.pdf");
-    });
-});
-</script>
-<script>
-$(document).ready(function() {
-    const table = $('table'); // Your table
-    const rows = table.find('tbody tr');
-    const rowsPerPage = 4;
-    let currentPage = 1;
-    const totalRows = rows.length;
-    const totalPages = Math.ceil(totalRows / rowsPerPage);
-
-    // Function to display a page
-    function showPage(page) {
-        currentPage = page;
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-
-        rows.hide().slice(start, end).show(); // Show only current page rows
-
-        // Update pagination info
-        $('#paginationInfo').text(`Showing ${start + 1} to ${Math.min(end, totalRows)} of ${totalRows} results`);
-
-        // Build pagination buttons
-        let buttons = '';
-
-        // Previous button
-        buttons += `<button class="page-btn" data-page="${Math.max(currentPage - 1, 1)}"><i class="fa-solid fa-chevron-left"></i></button>`;
-
-        // Page numbers
-        for (let i = 1; i <= totalPages; i++) {
-            buttons += `<button class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
-        }
-
-        // Next button
-        buttons += `<button class="page-btn" data-page="${Math.min(currentPage + 1, totalPages)}"><i class="fa-solid fa-chevron-right"></i></button>`;
-
-        $('#paginationControls').html(buttons);
-    }
-
-    // Initial load
-    showPage(1);
-
-    // Handle page click
-    $(document).on('click', '.page-btn', function() {
-        const page = parseInt($(this).data('page'));
-        showPage(page);
-    });
-});
-</script>
-<script>
-$(document).ready(function() {
-    const table = $('table');
-    const rows = table.find('tbody tr');
-
-    // Function to filter table
-    function filterTable() {
-        const query = $('.search-wrapper input').val().toLowerCase().trim();
-        rows.each(function() {
-            const text = $(this).text().toLowerCase();
-            $(this).toggle(text.indexOf(query) > -1);
-        });
-        // Optional: update pagination info if pagination is used
-        updatePaginationAfterSearch();
-    }
-
-    // Trigger search on Enter key
-    $('.search-wrapper input').on('keypress', function(e) {
-        if (e.which === 13) { // Enter key
-            filterTable();
-        }
-    });
-
-    // Trigger search on clicking the search icon
-    $('.search-wrapper .searchbox').on('click', function() {
-        filterTable();
-    });
-
-    // If you have pagination, you can add this function to update after search
-    function updatePaginationAfterSearch() {
-        const visibleRows = rows.filter(':visible').length;
-        $('#paginationInfo').text(`Showing 1 to ${visibleRows} of ${visibleRows} results`);
-        // Optionally, hide pagination controls if fewer rows
-        if (visibleRows <= 5) {
-            $('#paginationControls').hide();
-        } else {
-            $('#paginationControls').show();
-        }
-    }
-});
-</script>

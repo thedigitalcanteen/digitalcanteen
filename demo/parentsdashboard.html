@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="jquery.min.js"></script>
 	<link rel="stylesheet" href="Parents/css/style.css">
 
 
@@ -37,58 +45,7 @@
 }
 </style>
 
-
-
-<!-- Mobile Upcoming Meals alignment fix -->
-<style>
-@media (max-width: 992px) {
-    .right-column > .stat-card.upcoming-meals-card {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        flex-wrap: nowrap !important;
-        gap: 12px !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-    }
-
-    .right-column > .stat-card.upcoming-meals-card .icon-top {
-        display: none !important;
-    }
-
-    .right-column > .stat-card.upcoming-meals-card .stat-label,
-    .right-column > .stat-card.upcoming-meals-card .stat-value,
-    .right-column > .stat-card.upcoming-meals-card .stat-subtext {
-        margin-top: 0 !important;
-        margin-bottom: 0 !important;
-        line-height: 1.2 !important;
-        white-space: nowrap !important;
-        flex: 0 0 auto !important;
-    }
-
-    .right-column > .stat-card.upcoming-meals-card .stat-label {
-        text-align: left !important;
-    }
-
-    .right-column > .stat-card.upcoming-meals-card .stat-value {
-        text-align: center !important;
-    }
-
-    .right-column > .stat-card.upcoming-meals-card .stat-subtext {
-        text-align: right !important;
-    }
-}
-
-@media (max-width: 380px) {
-    .right-column > .stat-card.upcoming-meals-card {
-        gap: 8px !important;
-        padding-left: 18px !important;
-        padding-right: 18px !important;
-    }
-}
-</style>
-
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="quick.css"><link rel="stylesheet" href="family.css"><script defer src="family.js"></script><style>body:not(.quickDesktop) .dashboard-container{visibility:hidden}</style></head>
 
 <style>
     @media (max-width: 992px) {
@@ -1318,7 +1275,7 @@ $(document).ready(function(){
 <aside>
     <div class="logo">
         <div class="logo-icon">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Parents/images/canteen_logo.png">
             </a>
         </div>
@@ -1332,36 +1289,18 @@ $(document).ready(function(){
             <li><a href="parentsorderhistory.html" class="">Order & Billing History</a></li>
             <!-- <li><a href="parentsschoolmenu.html" class="">School Menus</a></li> -->
             <li><a href="parentpre-order.html" class="">Schedule Your Order</a></li>
-            <li><a href="parentspaythecard.html" class="">TopUp & Cards</a></li>
+            <li><a href="parentspaythecard.html" class="">Top-Up & Cards</a></li>
             <li><a href="parentssettingalert.html" class="">Settings</a></li>
             <!-- <li><a href="parentsbilling.html" class="">Order & Billing History</a></li> -->
         </ul>
-    </nav>
-
-        <!-- <div style="margin-top: 10px;">
-        <h3 class="text-xs font-bold text-[#D4AF37] uppercase tracking-wider mb-6">PRICE RANGE (AED)</h3>
-        <div class="px-2">
-            <input type="range" id="priceRange" min="10" max="100" value="50" step="10" class="mb-2">
-            <div class="flex justify-between text-[10px] text-gray-400 font-bold">
-                <span>10 AED</span>
-                <span id="priceValue">50 AED</span>
-            </div>
-        </div>
-    </div> -->
-    
-    <div class="plan-card">
-        <h3>Basic Plan</h3>
-        <p>Choose the plan that fits your needs and subscribe in just a few clicks. Simple pricing, no hassle.</p>
-        <a class="update-btn" href="parentspackages.html">Update Plan</a>
-    </div>
-</aside>
+    </nav><div class="plan-card"><h3>Basic Plan</h3><p>Explore our subscription options.</p><a class="update-btn" href="parentspackages.html">Update Plan</a></div></aside>
 
 <script>
 const rangeInput = document.getElementById("priceRange");
 const priceValue = document.getElementById("priceValue");
 
 // Update value while sliding
-rangeInput.addEventListener("input", function() {
+rangeInput?.addEventListener("input", function() {
     priceValue.textContent = this.value+'AED';
 });
 </script>
@@ -1552,7 +1491,7 @@ $(document).ready(function(){
                         <span>AED 150.00</span>
                     </div>
                     <div class="newtopup">
-                        <a href="parentspaythecard.html?Topup=1" class="btn-grey">Top-Up</a>
+                        <a href="parentsaddfund.html" class="btn-grey">Top-Up</a>
                         <a href="parentsaddfund.html" class="btn-gold">Add Funds</a>
                     </div>
                 </div>
@@ -1591,7 +1530,6 @@ $(document).ready(function(){
                     <div class="children-grid">
                         <div class="child-card">
                             <div class="child-info">
-                                
                                 <div class="child-details">
                                     <h4>Sophie Thompson</h4>
                                     <p>Grade 4 • Lincoln Primary</p>
@@ -1609,7 +1547,6 @@ $(document).ready(function(){
                         </div>
                         <div class="child-card">
                             <div class="child-info">
-                                
                                 <div class="child-details">
                                     <h4>Marcus Thompson</h4>
                                     <p>Grade 2 • Lincoln Primary</p>
@@ -1760,7 +1697,7 @@ $(document).ready(function(){
                                 <div class="menu-grid">
                                     <!-- Menu Item 1 -->
                                     <div class="menu-card" data-break="morning" data-category="bakery">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Bakery Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1775,7 +1712,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 2 -->
                                     <div class="menu-card" data-break="morning" data-category="chicken">
-                                        <img src="images/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Grilled Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1790,7 +1727,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 3 -->
                                     <div class="menu-card" data-break="morning" data-category="burger">
-                                        <img src="images/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Burger Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1804,7 +1741,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Burger" data-price="100" data-img="images/3.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="morning" data-category="beverage">
-                                        <img src="images/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>beverage Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1818,7 +1755,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="beverage Wrap" data-price="100" data-img="images/1.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="morning" data-category="pizza">
-                                        <img src="images/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Pizza Piper</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1835,7 +1772,7 @@ $(document).ready(function(){
                                     <!-- afternoon -->
 
                                     <div class="menu-card" data-break="afternoon" data-category="chicken">
-                                        <img src="images/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/1.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Grilled Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1850,7 +1787,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 2 -->
                                     <div class="menu-card" data-break="afternoon" data-category="bakery">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Bakery Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1865,7 +1802,7 @@ $(document).ready(function(){
                                     </div>
                                     <!-- Menu Item 3 -->
                                     <div class="menu-card" data-break="afternoon" data-category="beverage">
-                                        <img src="images/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/3.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Beverage Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1879,7 +1816,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Beverage Wrap" data-price="100" data-img="images/3.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="afternoon" data-category="burger">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Beef Burger</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1893,7 +1830,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Beef Burger" data-price="100" data-img="images/2.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="afternoon" data-category="pizza">
-                                        <img src="images/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/4.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Pizza Hut</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1907,7 +1844,7 @@ $(document).ready(function(){
                                         <a href="javascript:;" class="btn-add-order" data-name="Pizza Hut" data-price="100" data-img="images/4.jpg">Add to Cart</a>
                                     </div>
                                     <div class="menu-card" data-break="morning" data-category="bakery">
-                                        <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+                                        <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
                                         <h3>Bakery Chicken Wrap</h3>
                                         <p>Fresh seasonal fruits layered with...</p>
                                         <div class="price">AED 100.00</div>
@@ -1938,7 +1875,7 @@ $(document).ready(function(){
                 </div>
 
                 <div class="right-column">
-                    <div class="stat-card upcoming-meals-card" style="margin-bottom: 20px;">
+                    <div class="stat-card" style="margin-bottom: 20px;">
                         <div class="icon-top"><i class="fa-regular fa-calendar"></i></div>
                         <span class="stat-label">Upcoming Meals</span>
                         <div class="stat-value">6</div>
@@ -1985,7 +1922,7 @@ $(document).ready(function(){
                         <div class="upcoming-list">
                             
                             <div class="meal-card highlight">
-                                <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables" class="meal-img">
+                                <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables" class="meal-img">
                                 <div class="meal-info">
                                     <div class="meal-meta">
                                         <span class="meal-day">Bakery Chicken Wrap</span>
@@ -2035,14 +1972,12 @@ $(document).ready(function(){
                 </div>
             </div>
         </div>
-        <footer>
-    Design and Develop By RSI Concepts
-</footer>    </main>
+            </main>
 
     <div class="order-popup">
         <div class="popup-content">
             <span class="close-popup-div"></span>
-            <img src="images/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
+            <img src="images/menu/2.jpg" alt="A delicious grilled chicken wrap with fresh vegetables">
             <div class="order-meta-popup">
                 <span id="popup-date"></span>
                 <span id="popup-time"></span>
@@ -2078,7 +2013,7 @@ $(document).ready(function(){
         </div>
 
     </div>
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="quick.js"></script><script src="linked.js"></script></body>
 </html>
 <style>
     
@@ -2335,38 +2270,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
-<script>
-$(document).ready(function(){
 
-    $('.Full_box').hide();
-
-    $('.checkbox-container input').on('change', function(){
-
-        // Uncheck others (single select)
-        $('.checkbox-container input').not(this).prop('checked', false);
-
-        // Remove highlight
-        $('.child-card').removeClass('selected');
-
-        let isChecked = $(this).is(':checked');
-
-        if(isChecked){
-            $(this).closest('.child-card').addClass('selected');
-        }
-
-        // ✅ Always animate (slide up then down)
-        $('.Full_box').stop(true, true).slideUp(150, function(){
-
-            if($('.checkbox-container input:checked').length > 0){
-                $('.Full_box').slideDown(200);
-            }
-
-        });
-
-    });
-
-});
-</script>
 <script>
 $(document).ready(function(){
 
@@ -2412,38 +2316,7 @@ $(document).ready(function(){
 
 });
 </script>
-<script>
-$(document).ready(function(){
 
-    // ✅ By default, check the first child
-    let firstChild = $('.child-card').first();
-    let firstCheckbox = firstChild.find('input[type="checkbox"]');
-    firstCheckbox.prop('checked', true).trigger('change');
-    firstChild.addClass('selected'); // Highlight first card
-
-    // Toggle checkbox when clicking on the card
-    $('.child-card').click(function(e){
-
-        // ❌ Ignore clicks on checkbox / label / checkmark
-        if($(e.target).is('input, label, .checkmark')) return;
-
-        let checkbox = $(this).find('input[type="checkbox"]');
-
-        // Only one child allowed
-        if(!checkbox.prop('checked')) {
-            // Uncheck all other checkboxes
-            $('.child-card input[type="checkbox"]').not(checkbox).prop('checked', false).closest('.child-card').removeClass('selected');
-        }
-
-        // Toggle current
-        checkbox.prop('checked', !checkbox.prop('checked')).trigger('change');
-
-        // Highlight
-        $(this).toggleClass('selected', checkbox.prop('checked'));
-    });
-
-});
-</script>
 
 <script>
 $(document).ready(function(){
@@ -2489,37 +2362,7 @@ $(document).ready(function(){
 
 $(document).ready(function(){
 
-    var $rightCol = $('.summaryblock');
-    var $container = $('.dashboard-layout');
-
-    var offsetTop = $rightCol.offset().top;
-    var containerBottom = $container.offset().top + $container.outerHeight();
-
-    $(window).on('scroll', function(){
-
-        var scrollTop = $(window).scrollTop();
-        var rightHeight = $rightCol.outerHeight();
-
-        // 🔹 Start sticky after reaching top
-        if(scrollTop > offsetTop - 20){
-
-            // 🔹 Stop at bottom of container
-            if(scrollTop + rightHeight + 20 > containerBottom){
-
-                $rightCol.removeClass('sticky-fixed').addClass('sticky-bottom');
-
-            } else {
-
-                $rightCol.removeClass('sticky-bottom').addClass('sticky-fixed');
-            }
-
-        } else {
-            $rightCol.removeClass('sticky-fixed sticky-bottom');
-        }
-
     });
-
-});
 </script>
 
     <style>

@@ -1,0 +1,1493 @@
+(()=>{
+'use strict'
+if(window.tdcLinked)return;window.tdcLinked=true;
+const page=location.pathname.split('/').pop().replace('.html',''),$=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+const key=TDC.key,read=()=>JSON.parse(localStorage.getItem(key))||TDC.seed()
+let s=read()
+const save=()=>localStorage.setItem(key,JSON.stringify(s))
+if(!localStorage.getItem(key))save()
+const student=page.startsWith('student'),prefix=student?'student':'parents',cash=n=>'AED '+(n/100).toFixed(2)
+const set=(el,t)=>{if(el)el.textContent=t}, child=()=>s.students[s.active],br=()=>s.breaks[s.period],today=()=>s.orders.filter(o=>o.day===s.day).reverse()
+const lines=()=>s.baskets[s.active+'-'+s.period]||[], sum=a=>a.reduce((v,l)=>v+l.q*s.menu[l.i].price,0)
+const describe=o=>o.lines.map(l=>l.q+' × '+s.menu[l.i].name).join(', ')
+const txt=(selector,t)=>set($(selector),t)
+const handle=(el,fn)=>{if(el)el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();fn()}}
+function advance(){
+ const t=['09:00','09:45','11:30','12:15'].find(x=>x>s.time)
+ if(!t)return alert('All breaks complete. Reset on the demo selector to replay.')
+ TDC.act(s,{type:'advance',time:t});if(t==='09:45')s.period=1;sessionStorage.removeItem('tdc:break:'+s.day)
+ save();location.reload()
+}
+function summary(){
+ const a=lines(),sub=sum(a),fee=sub?br().fee:0
+ txt('#subtotal',cash(sub));txt('#totalAmount',cash(sub+fee))
+ const r=$('#subtotal')?.parentElement
+ if(r){set(r.nextElementSibling?.lastElementChild,cash(fee));if(r.nextElementSibling?.nextElementSibling)r.nextElementSibling.nextElementSibling.style.display='none'}
+ all('div,span').filter(x=>!x.children.length&&/^Today,/.test(x.textContent.trim())).forEach(x=>set(x,'Today, '+br().service))
+ txt('.balance-pill span:last-child',cash(TDC.available(s,s.active)))
+ txt('.summaryblock h2','Order Summary · '+child().name.split(' ')[0])
+ const items=$('#orderItems')
+ if(items){
+ items.innerHTML=a.map(l=>'<div class="meal-card highlight"><img class="meal-img" src="'+img(l.i)+'"><div class="meal-info"><span class="meal-day">'+s.menu[l.i].name+'</span><div class="meal-desc">× '+l.q+' · '+cash(l.q*s.menu[l.i].price)+'</div></div><button aria-label="Remove item" data-del="'+l.i+'">×</button></div>').join('')
+ all('[data-del]').forEach(x=>handle(x,()=>{a.splice(a.findIndex(l=>l.i===+x.dataset.del),1);save();summary()}))
+ }
+ all('.menu-card').forEach(card=>{
+ const i=mid(card),b=+(card.dataset.break==='afternoon'),m=s.menu[i],n=TDC.left(s,b,i),q=b===s.period?(a.find(l=>l.i===i)?.q||0):0
+ set(card.querySelector('.price'),cash(m.price));set(card.querySelector('h3'),m.name)
+ set(card.querySelector('p'),n+' available · '+s.breaks[b].name)
+ const add=card.querySelector('.btn-add-order')
+ if(!manager)disabledMeal(card,add,s.time>=s.breaks[b].cut?'Ordering Closed':n<=0?'Sold Out':'')
+ if(!manager)set(add,s.time>=s.breaks[b].cut?'Closed':n===0?'Sold out':q?'Add to Cart ('+q+')':'Add to Cart')
+ })
+}
+const mid=card=>({bakery:1,chicken:0,burger:2,beverage:3,pizza:4}[card.dataset.category]??0)
+const img=i=>'images/'+([1,2,3,1,4][i]||2)+'.jpg'
+const manager=['canteenmanagerdashboard','schoolcanteenmenudashboard'].includes(page)
+function updateChild(){
+ all('.child-card').forEach((card,i)=>{
+ const x=card.querySelector('input'),selected=i===s.active
+ if(!x)return
+ x.checked=selected
+ card.classList.toggle('selected',selected)
+ card.setAttribute('aria-pressed',selected)
+ set(card.querySelector('h4'),s.students[i].name)
+ set(card.querySelector('.child-details p'),'Grade '+s.students[i].room+' · '+s.school)
+ })
+ $('.savedWeeks')?.remove()
+ const count=Object.entries(s.plans).filter(([k,v])=>k.startsWith(s.active+'-')&&v.length).length
+ if(count)$('.welcome-text')?.insertAdjacentHTML('beforeend','<a class="savedWeeks" style="color:#885e0d" href="'+scheduled+'">'+count+' week(s) saved for later · Review schedule</a>')
+
+ const mine=today().filter(o=>o.child===s.active)
+ all('.stat-label').forEach(x=>{
+ const el=x.parentElement.querySelector('.stat-value')
+ if(/Upcoming/.test(x.textContent))set(el,s.orders.filter(o=>o.day>=s.day&&o.child===s.active&&['Reserved','Paid','Queued','Preparing','Ready','Dispatched'].includes(o.status)).length)
+ if(/Wallet/.test(x.textContent))set(el,cash(child().balance))
+ if(/Daily Spend/.test(x.textContent)){set(x,'Reserved');set(el,cash(TDC.held(s,s.active)));set(x.parentElement.querySelector('.stat-subtext'),'Today')}
+ })
+
+ all('.summaryblock .upcoming-list > .meal-card').forEach(x=>x.remove())
+ if(student){txt('.welcome-text h1','Good Morning, '+child().name.split(' ')[0]);txt('.welcome-text p',child().name+' · Grade '+child().room)}
+ all('.order-card').forEach((card,i)=>{
+ const o=s.orders.filter(x=>x.child===s.active).reverse()[i];card.hidden=!o;if(!o)return
+ set(card.querySelector('h3'),describe(o));set(card.querySelector('.price'),cash(o.total))
+ set(card.querySelector('.order-meta span'),o.day);const st=card.querySelector('.order-meta span:last-child');if(st)st.innerHTML=badge(state(o))
+ card.querySelector('.clicktopopup')?.classList.remove('clicktopopup')
+ handle(card.querySelector('.btn-reorder'),()=>{if(s.time>=s.breaks[o.b].cut)return alert('This break has closed. Choose an open break from the menu.');s.period=o.b;s.baskets[s.active+'-'+s.period]=structuredClone(o.lines);save();location.href=prefix+'cart.html'})
+ })
+ summary()
+}
+function menu(){
+ updateChild()
+ all('.child-card').forEach((card,i)=>{
+ card.tabIndex=0;card.role='button';card.querySelector('input').tabIndex=-1
+ const choose=()=>{
+ if(s.active===i)return
+ const model=structuredClone(s);model.active=i
+ try{write(model,false)}catch(error){return alert(error.message)}
+ updateChild()
+ for(const el of all('.summaryblock,.recent-order-grid'))fadeContent(el)
+ }
+ card.onclick=e=>{if(!e.target.matches('input'))e.preventDefault();choose();queueMicrotask(()=>card.querySelector('input').checked=s.active===i)}
+ card.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose()}}
+ })
+ document.addEventListener('click',e=>{
+ const x=e.target.closest('.btn-add-order,.orderButton,.tab[data-break],.clicktopopup')
+ if(!x)return
+ if(x.matches('.tab')){s.period=+(x.dataset.break==='afternoon');save();summary();return}
+ e.stopImmediatePropagation();e.preventDefault()
+ if(x.matches('.orderButton')){if(!lines().length)return alert('Select an item first.');location.href=prefix+'cart.html';return}
+ const card=x.closest('.menu-card');if(!card)return
+ const i=mid(card),b=+(card.dataset.break==='afternoon')
+ if(manager){
+ if(!s.permissions.stock||inactive('Canteen Manager'))return alert('Stock editing is disabled.')
+ const val=prompt('Digital allocation for '+s.menu[i].name+' · '+s.breaks[b].name,s.stock[b][i])
+ if(val===null)return
+ try{if(!/^\d+$/.test(val))throw Error('Enter a whole quantity.');TDC.act(s,{type:'stock',item:i,b,n:+val});save();summary()}catch(err){alert(err.message)}return
+ }
+ if(s.time>=s.breaks[b].cut)return alert('Ordering has closed for this break.')
+ s.period=b;const a=s.baskets[s.active+'-'+b]||=[],l=a.find(v=>v.i===i)
+ if((l?.q||0)>=TDC.left(s,b,i))return alert('No more available for this break.')
+ if(l)l.q++;else a.push({i,q:1})
+ save();summary()
+ },true)
+ if(s.period===1)$('.tab[data-break="afternoon"]')?.click()
+ summary()
+}
+function cart(){
+ const original=$('.card-cart'),container=original.parentElement,model=original.cloneNode(true)
+ const count=container.previousElementSibling?.querySelector('span')
+ const a=lines()
+ function draw(){
+ all('.card-cart').forEach(x=>x.remove())
+ set(count,a.reduce((t,l)=>t+l.q,0)+' items')
+ set(container.previousElementSibling?.querySelector('h3'),child().name+' · '+br().name)
+ for(const l of a.slice().reverse()){
+ const row=model.cloneNode(true),m=s.menu[l.i],q=x=>row.querySelector(x)
+ set(q('h4'),m.name);set(q('p'),cash(m.price)+' each');q('.flex-1 .flex')?.remove()
+ q('img').src=img(l.i);q('img').alt=m.name;set(q('.qty'),l.q);set(q('.item-total'),cash(l.q*m.price))
+ for(const [sel,label,n] of [['.plus','+',1],['.minus','−',-1],['.removeitem','×',-l.q]]){
+ const x=q(sel);set(x,label);handle(x,()=>{if(l.q+n>TDC.left(s,s.period,l.i)&&n>0)return alert('No more available.')
+ l.q+=n;if(l.q<=0)a.splice(a.indexOf(l),1);save();draw()})
+ }
+ container.prepend(row)
+ }
+ if($('.empty-cart-msg'))$('.empty-cart-msg').style.display='block'
+ summary()
+ }
+ draw()
+ const wallet=$('a[href="'+prefix+'thankyou.html"]')
+ all('a').filter(x=>x.textContent.trim()==='Pay By Card').forEach(x=>handle(x,()=>alert('Use Pay By Wallet for this simulation.')))
+ handle(wallet,()=>{
+ const fresh=read()
+ if(!a.length)return alert('Select an item first.');if(JSON.stringify(fresh)!==JSON.stringify(s)){alert('The school data changed. Please review your basket again.');location.reload();return}
+ if(!a.length||s.time>=br().cut)return alert('Choose a meal for an open break.')
+ if(a.some(l=>l.q>TDC.left(s,s.period,l.i)))return alert('An item is no longer available. Edit your order.')
+ const total=sum(a)+br().fee
+ try{Ops.checkStudent(s,s.active,student);Ops.limit(s,s.active,s.day,total)}catch(err){return alert(err.message)}
+ if(total>TDC.available(s,s.active))return alert('Insufficient available balance.')
+ const o={id:'T'+(++s.serial),child:s.active,b:s.period,item:a[0].i,lines:structuredClone(a),day:s.day,total,status:'Reserved',note:$('textarea')?.value||''}
+ o.newOrder=true;s.orders.push(o);s.log.push({id:o.id,child:o.child,kind:'Reserved',at:s.day+' '+s.time,amount:total});s.last=o.id;a.length=0;save();location.href=wallet.href
+ })
+}
+function stageLabel(o){return Ops.stage(s,o)}
+function navTabs(labels,selected,paths){
+ return '<nav class="knav">'+labels.map((x,i)=>'<a '+(x===selected?'aria-current="page"':'')+' href="'+paths[i]+'.html">'+x+'</a>').join('')+'</nav>'
+}
+function configureSchool(){
+ const grid=$('.stats-grid')
+ if(!grid)return
+ const el=document.createElement('details')
+ el.className='tdnote'
+ el.innerHTML='<summary style="cursor:pointer;font-weight:bold">School settings · '+(s.schoolDelivery?'Classroom delivery':'Fast Lane pickup')+'</summary>'+box('<label>Meal distribution '+picker('schoolMethod',opt(0,'Fast Lane pickup',+!!s.schoolDelivery)+opt(1,'Classroom delivery',+!!s.schoolDelivery))+'</label><button class="tdbtn">Save setting</button>')+'Applies to the current and future breaks. A break keeps its original method once handover has started.'
+ grid.before(el)
+ el.querySelector('button').onclick=()=>mutate({type:'configureDelivery',on:!!+$('#schoolMethod').value})
+}
+function kitchenHistory(){
+ const root=$('main.content')||$('main'),params=new URLSearchParams(location.search)
+ const groups=['Completed','Cancelled','Uncollected']
+ let group=groups.includes(params.get('view'))?params.get('view'):groups[0]
+ const dates=[...new Set([s.day,...s.orders.filter(Ops.historyGroup).map(o=>o.day)])].sort().reverse()
+ const date=dates.includes(params.get('day'))?params.get('day'):''
+ const slot=Number(params.get('slot')??-1)
+ txt('.date-time .time',s.time);txt('.date-time .date',s.day)
+ $('.notification-dot')?.remove()
+ root.innerHTML='<h2 class="welcome-title">Order History</h2><div class="knav">'+groups.map(x=>'<button>'+x+'</button>').join('')+'</div>'+box('<input id="lookup" type="search" placeholder="Order, student, ID or class" aria-label="Search history">'+picker('histDay',opt('','All dates',date)+dates.map(d=>opt(d,dayName(d),date)).join(''))+picker('histSlot',opt(-1,'All slots',slot)+s.breaks.map((r,i)=>opt(i,r.name,slot)).join('')))+'<div class="histResults"></div>'
+ function show(){
+ const term=$('#lookup').value.toLowerCase().trim().replace('#',''),d=$('#histDay').value,b=+$('#histSlot').value
+ const rows=s.orders.filter(o=>{
+ const c=s.students[o.child]
+ return Ops.historyGroup(o)===group&&(!d||o.day===d)&&(b===-1||b===o.b)&&[o.id,c.name,c.code,c.room].join(' ').toLowerCase().includes(term)
+ }).reverse().sort((a,b)=>(b.collected||b.day).localeCompare(a.collected||a.day))
+ all('.knav button').forEach((x,i)=>{x.setAttribute('aria-current',group===groups[i]?'page':'false');x.onclick=()=>{group=groups[i];show()}})
+ const body=$('.histResults')
+ body.innerHTML='<p>'+rows.length+' orders'+(group==='Uncollected'?' · Unresolved orders appear after the demo day closes.':'')+'</p>'+(rows.length?'<table><thead><tr><th>Order</th><th>Student</th><th>Class</th><th>Items</th><th>Service date</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(o=>{
+ const c=s.students[o.child]
+ return '<tr><td>#'+o.id+'</td><td>'+esc(c.name)+'<br><small>'+esc(c.code)+'</small></td><td>'+esc(c.room)+'</td><td>'+o.lines.reduce((n,l)=>n+l.q,0)+'</td><td>'+dayName(o.day)+' · '+s.breaks[o.b].name+'</td><td>'+badge(o.status==='Review'?'Uncollected':o.status)+(o.collected?'<br>'+o.collected.slice(11):'')+'</td><td><button class="tdbtn">View Details</button></td></tr>'
+ }).join('')+'</tbody></table>':'<p>No orders match these filters.</p>')
+ body.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+ const o=rows[i],c=s.students[o.child],dialog=document.createElement('dialog')
+ dialog.className='histPop'
+ const logs=s.log.filter(e=>e.id===o.id)
+ dialog.innerHTML='<form method="dialog"><button style="float:right" class="tdbtn">Close</button></form><h2>Order #'+o.id+'</h2><p>'+esc(c.name)+' · '+esc(c.code)+' · '+esc(c.room)+'</p><p>'+dayName(o.day)+' · '+s.breaks[o.b].name+' · '+(o.status==='Delivered'||s.delivery[o.day+'-'+o.b]?'Classroom delivery':'Fast Lane pickup')+'</p><strong>'+esc(describe(o))+'</strong><p>'+esc(o.note)+'</p><p>'+esc(o.cancelReason||o.issue)+'</p><hr>'+logs.map(e=>'<p>'+esc(e.at)+' · '+esc(e.kind)+'</p>').join('')+(o.collected?'<p>Completed at '+esc(o.collected)+'</p>':'')+(group==='Completed'&&!o.issue&&!o.refund?'<button class="tdbtn reportProblem">Report issue</button>':'')
+ document.body.append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ handle(dialog.querySelector('.reportProblem'),()=>{const reason=prompt('Describe the collection or delivery issue');if(reason?.trim()&&mutate({type:'issue',id:o.id,reason:reason.trim()},false)){dialog.close();show()}})
+ dialog.showModal()
+ })
+ }
+ $('#lookup').oninput=$('#histDay').onchange=$('#histSlot').onchange=show;show()
+}
+function kitchen(){
+ if(page==='kitchenhistory')return kitchenHistory()
+ const pages={kitchendashboard:'',kitchenpending:'Scheduled',kitchenorderqueue:'In Queue',kitchenunderprocess:'Preparing',kitchenreadyforpick:'Ready'}
+ if(!(page in pages))return
+ const main=$('main.content')||$('main'),stats=$('.stats-grid'),title=$('.welcome-title')
+ const tools=document.createElement('div'),board=main.querySelector('.orders-container')
+ const dashboard=page==='kitchendashboard',upcoming=page==='kitchenpending'
+ const original=board.cloneNode(true)
+ const params=new URLSearchParams(location.search)
+ let filters=main.querySelector('.filter-bar')
+ if(!dashboard){
+ const nav=document.createElement('div')
+ nav.innerHTML='<h2 class="welcome-title">'+(upcoming?'Upcoming Orders':'Current Orders')+'</h2>'+(upcoming?'':navTabs(['In Queue','Preparing','Ready'],pages[page],['kitchenorderqueue','kitchenunderprocess','kitchenreadyforpick']))
+ if(title)title.remove()
+ main.prepend(nav)
+ filters=document.createElement('div');filters.className='filter-bar'
+ filters.innerHTML='<div class="filter-search"><input type="search" placeholder="Search orders or students"></div><div class="filter-buttons"><button class="btn">All Slots</button><button class="btn">Morning Break</button><button class="btn">Lunch</button></div>'
+ nav.after(filters)
+ }
+ filters.after(tools)
+ filters.querySelector('.filter-search').insertAdjacentHTML('afterend','<div id="workDate"></div>'+btn('Preparation List','prep'))
+  const search=filters?.querySelector('input')
+ let slot=[0,1].includes(Number(params.get('slot')??-1))?Number(params.get('slot')):-1,number=1,batch=[]
+ const controls=filters?[...filters.querySelectorAll('.filter-buttons button')]:[]
+ controls.forEach((button,i)=>handle(button,()=>{
+ slot=i-1;number=1
+ if(location.protocol.startsWith('http')){
+ const url=new URL(location.href)
+ url.searchParams.set('slot',slot)
+ window.history.replaceState(null,'',url)
+ }
+ if(slot>=0)sessionStorage.workbreak=b=slot
+ draw()
+ }))
+ if(search){
+ search.type='search'
+ search.oninput=()=>{query=search.value;number=1;show()}
+ }
+ $('.notification-dot')?.remove()
+ css.textContent+='#orderModal .modal{height:auto!important;max-height:85vh;overflow:auto;margin:auto!important}@media(min-width:1050px){main.content .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}.orders-container{padding-bottom:70px}.orders-container>*{min-width:0}.prep-items,.prep-student,.ready-info{overflow-wrap:anywhere}.Preparingflex{max-height:430px;overflow:auto}.page-btn:disabled{opacity:.5;cursor:default}.ready-card .check-btn{flex-shrink:0;cursor:pointer}.td-empty{color:#848484;font-size:14px;padding:12px 0}.orders-container .action-link[aria-disabled=true]{opacity:.55}.tdrow input[type=search]{flex:1;min-width:160px}'
+ const clock=t=>{const [h,m]=t.split(':');return (+h%12||12)+':'+m+(+h>=12?' PM':' AM')}
+ const minutes=t=>{const [h,m]=t.split(':');return +h*60 + +m}
+ function preparation(){
+ const el=document.createElement('dialog');el.className='prep5'
+ const tabs=['By Food Item','By Classroom','By Individual Order']
+ let view=0,date=d,period=slot===-1?-1:b,html='',caption=''
+ el.innerHTML='<div><div class="tdrow"><h2>Preparation List</h2>'+btn('Full screen','expand')+btn('Close','exit')+'</div>'+box(picker('prepDate',Ops.schoolDays.filter(v=>v>=s.day).map(v=>opt(v,dayName(v),date)).join(''))+picker('prepBreak',opt(-1,'All slots',period)+s.breaks.map((v,i)=>opt(i,v.name,period)).join(''))+'<input type="search" placeholder="Search" aria-label="Search preparation list">'+btn('Print view','paper')+btn('Print all labels','labels'))+box(tabs.map((x,i)=>btn(x,'tab'+i)).join(''))+'<p role="status"></p></div><div class="pane"></div>'
+ document.body.append(el);el.onclose=()=>el.remove()
+ const q=x=>el.querySelector(x),field=q('input')
+ const table=(cols,data)=>'<table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+data.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ const tally=rows=>{
+ const totals=new Map()
+ for(const o of rows)for(const l of o.lines)totals.set(l.i,(totals.get(l.i)||0)+l.q)
+ return table(['Food item','Quantity'],[...totals].map(([i,n])=>[esc(s.menu[i].name),n]).sort((a,b)=>a[0].localeCompare(b[0])))
+ }
+ const count=rows=>rows.length+' orders · '+rows.reduce((n,o)=>n+o.lines.reduce((v,l)=>v+l.q,0),0)+' items'
+ function update(){
+ const term=field.value.trim().toLowerCase().replace('#','')
+ field.placeholder=['Search food','Search class','Student, ID, order or class'][view]
+ tabs.forEach((_,i)=>q('[data-op=tab'+i+']').setAttribute('aria-pressed',i===view))
+ const data=s.orders.filter(o=>active(o)&&o.day===date&&(period===-1||o.b===period)).map(o=>({...o,lines:o.lines.filter((l,i)=>o.refundLine!==i&&(view!==0||s.menu[l.i].name.toLowerCase().includes(term)))})).filter(o=>o.lines.length&&(view===0||(view===1?grades(o).room:[o.id,grades(o).code,grades(o).name,grades(o).room,describe(o)].join(' ')).toLowerCase().includes(term)))
+ caption=period===-1?(Ops.open(s,date,1)?'Preliminary':'Final')+' · All slots · '+count(data)+(term?' · Filtered':''):(Ops.open(s,date,period)?'Preliminary · Open until '+s.breaks[period].cut:'Final · Ordering closed')+' · '+count(data)+(term?' · Filtered':'')
+ set(q('[role=status]'),caption)
+ if(view===0)html=tally(data)
+ if(view===1)html=[...new Set(data.map(o=>grades(o).room))].sort().map((room,i)=>{
+ const r=data.filter(o=>grades(o).room===room)
+ return '<details '+(!i||term?'open':'')+'><summary>Class '+esc(room)+' · '+count(r)+'</summary>'+tally(r)+'</details>'
+ }).join('')
+ if(view===2)html=table(['Order','Student · ID','Class','Break','Meals','Status'],data.map(o=>[esc(o.id),esc(grades(o).name)+' · '+esc(grades(o).code),esc(grades(o).room),s.breaks[o.b].name,esc(describe(o))+(o.note?'<br>'+esc(o.note):''),stageLabel(o)]))
+ if(!data.length)html='<p>No matching orders</p>'
+ q('.pane').innerHTML=html;q('.pane').scrollTop=0
+ q('[data-op=labels]').hidden=period===-1; q('[data-op=paper]').disabled=!data.length
+ }
+ field.oninput=update
+ q('#prepDate').onchange=e=>{date=e.target.value;update()}
+ q('#prepBreak').onchange=e=>{period=+e.target.value;update()}
+ el.onclick=e=>{
+ const cmd=e.target.dataset.op||''
+ if(cmd==='exit')el.close()
+ if(cmd==='expand')set(e.target,el.classList.toggle('full')?'Restore size':'Full screen')
+ if(cmd.startsWith('tab')){view=+cmd.slice(-1);field.value='';update()}
+ if(cmd==='labels')return printKitchen(s.orders.filter(o=>o.day===date&&(period===-1||o.b===period)&&active(o)),date,period,'Meal labels')
+ if(cmd==='paper'){
+ const win=window.open('','_blank')
+ if(!win)return alert('Allow the print window to print this view.')
+ win.document.title='TDC '+tabs[view]+' '+date
+ win.document.head.insertAdjacentHTML('beforeend','<style>@page{size:A4;margin:13mm}body{font:11pt/1.4 Arial;color:#252525}header{border-bottom:3px solid #ba993b;margin-bottom:18px}summary{font-weight:bold;margin-top:16px}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:7px;border-bottom:1px solid #ccc}thead{display:table-header-group}details,tr{break-inside:avoid}</style>')
+ win.document.body.innerHTML='<header>THE DIGITAL CANTEEN · '+esc(s.school)+'<h2>'+tabs[view]+' · '+dayName(date)+' 2027 · '+(period===-1?'All slots':s.breaks[period].name)+'</h2><p>'+caption+' · Generated '+s.day+' '+s.time+'</p></header>'+html
+ win.document.querySelectorAll('details').forEach(x=>x.open=true);win.print()
+ }
+ }
+ update();el.showModal()
+ }
+ function cancelPopup(o){
+ const el=$('#rejectModel'),q=x=>el.querySelector(x)
+ const held=o.status==='Reserved'
+ set(q('h2'),'Cancel and Refund')
+ set(q('.modal-subtitle'),'#'+o.id+' · '+grades(o).name+' · '+cash(o.total)+' · '+(held?'Release reservation':'Simulate full refund')+' · '+(o.method||'wallet'))
+ set(q('label'),'Cancellation reason')
+ const reason=q('select'),notes=q('textarea')
+ reason.innerHTML=['Select a reason','Out of stock','Kitchen closed','Incorrect order','Damaged meal','School instruction','Other'].map(v=>opt(v,v,'Select a reason')).join('')
+ notes.value='';notes.placeholder='Optional details'
+ const close=()=>{el.style.display='none';document.removeEventListener('keydown',escape)}
+ const escape=e=>{if(e.key==='Escape')close()}
+ document.addEventListener('keydown',escape)
+ const apply=q('.btn-confirm');set(apply,'Confirm cancellation');apply.disabled=true
+ reason.onchange=()=>apply.disabled=!reason.selectedIndex
+ set(q('.btn-cancel'),'Go back')
+ q('.btn-cancel').onclick=()=>{close();details(o)}
+ apply.onclick=()=>{
+ if(!reason.selectedIndex)return
+ if(mutate({type:'kitchenCancel',id:o.id,reason:reason.value,notes:notes.value.trim()},false)){close();draw()}
+ }
+ el.style.display='flex'
+ }
+ function details(o){
+ const c=grades(o),br=s.breaks[o.b],modal=$('#orderModal')
+ if(!modal)return alert(o.id+' · '+c.name+' · '+describe(o))
+ const q=x=>modal.querySelector(x)
+ q('.res-div').querySelectorAll('.popup-btn-staff,.staffopenclose,#transferBtn').forEach(el=>el.style.display='none')
+ set(q('h2'),'Order #'+o.id+' · '+stageLabel(o))
+ set(q('p'),c.name+' · ID '+c.code+' · Grade '+c.room+' · '+dayName(o.day)+' · '+br.name+' · '+clock(br.service))
+ q('.order-summary-box').innerHTML='<div style="text-align:left">'+o.lines.map(l=>'<p style="display:flex;align-items:center;gap:10px;margin:5px 0">'+(l.i<5?'<img style="width:48px;height:48px;object-fit:cover;border-radius:8px" alt="" src="'+img(l.i)+'">':'')+l.q+' × '+esc(s.menu[l.i].name)+'</p>').join('')+(o.note?'<p>'+esc(o.note)+'</p>':'')+'</div>'
+ const buttons=modal.querySelectorAll('.popup-btn-primary')
+ const close=()=>{modal.style.display='none';document.removeEventListener('keydown',escape)}
+ const escape=e=>{if(e.key==='Escape')close()}
+ document.addEventListener('keydown',escape)
+ const action=({'In Queue':'prepare',Preparing:'ready',Ready:'collect'})[stage(o)]
+ const classroom=s.delivery[o.day+'-'+o.b]
+ buttons[0].style.display=action?'block':'none'
+ set(buttons[0],action==='prepare'?'Start Preparing Now':action==='ready'?'Mark as Ready':classroom?'Open class dispatch':'Confirm collection')
+ buttons[0].onclick=()=>{close();if(action==='collect'&&classroom){board.querySelector('[data-order="'+o.id+'"] .check-btn')?.click();return}processOrder(action,o.id)}
+ const cancel=q('#openRejectModal')
+ cancel.disabled=false;cancel.style.display=o.refund?'none':'block';set(cancel,'Cancel and Refund')
+ cancel.onclick=()=>{close();cancelPopup(o)}
+  buttons[buttons.length-1].onclick=close
+ modal.onclick=e=>{if(e.target===modal)close()}
+ modal.style.display='flex'
+ }
+ const future=Ops.schoolDays.filter(x=>x>s.day)
+ const requested=params.get('day')
+ let d=upcoming?(future.includes(requested)?requested:future.find(x=>s.orders.some(o=>o.day===x&&o.status==='Reserved'))||future[0]):s.day,b=slot>=0?slot:s.period,query=''
+ if(!d){filters.remove();board.remove();set(tools,'No future school days remain in this demo.');return}
+ const active=o=>!['Cancelled','Refunded'].includes(o.status)
+ const rows=()=>s.orders.filter(o=>o.day===d&&o.b===b&&active(o)).reverse()
+ const grades=o=>s.students[o.child]
+ const names=['Scheduled','In Queue','Preparing','Ready']
+ const stage=stageLabel
+ function show(){
+ const a=s.orders.filter(o=>o.day===d&&(slot===-1||slot===o.b)&&active(o)).reverse(),mode=s.delivery[d+'-'+b],q=query.toLowerCase().replace('#','')
+ const visible=a.filter(o=>[o.id,grades(o).name,grades(o).code,grades(o).room,describe(o)].join(' ').toLowerCase().includes(q))
+ const finished=a.filter(o=>['Delivered','Collected'].includes(o.status)).length
+ const group=name=>visible.filter(o=>stage(o)===name)
+ const pendingStat=main.querySelector('.pendingcolor')
+ if(pendingStat){
+ pendingStat.style.cursor='pointer';pendingStat.title='View pending orders'
+ pendingStat.onclick=()=>location.href='kitchenorderqueue.html?slot='+slot
+ }
+ all('.stats-grid .stat-label').forEach((el,i)=>set(el,[dashboard&&slot===-1&&d===s.day?'Today’s orders':'Selected orders',d>s.day?'Scheduled':'Pending',mode?'Ready for delivery':'Ready for pickup'][i]))
+ all('.stats-grid .stat-value').forEach((el,i)=>set(el,[a.length,...['In Queue','Ready'].map(n=>a.filter(o=>stage(o)===n).length)][i]))
+ all('.stats-grid .stat-info').forEach((el,i)=>{
+ if(i===0){el.innerHTML='<a style="text-decoration:underline" href="kitchenhistory.html?day='+d+'&slot='+slot+'">'+finished+' completed ↗</a>'}
+ else set(el,i===1?'Awaiting preparation':slot===-1?'All slots':'Service at '+s.breaks[b].service)
+ })
+  board.replaceChildren(...Array.from(original.cloneNode(true).childNodes))
+ if(search)search.value=query
+ controls.forEach((button,i)=>{button.classList.toggle('btn-primary',slot===i-1);button.classList.toggle('btn-outline',slot!==i-1);button.setAttribute('aria-pressed',slot===i-1)})
+ board.querySelector('.dot.orange')?.closest('.column-header')?.insertAdjacentHTML('beforeend','<button class="action-link" id="readyBatch">Mark All as Ready</button>')
+ const bulk=$('#readyBatch')
+ if(bulk){bulk.disabled=!group('Preparing').length;bulk.onclick=()=>{
+ const selected=group('Preparing')
+ if(!selected.length||!confirm('Mark '+selected.length+' matching orders ready for '+dayName(d)+' · '+(slot===-1?'All slots':s.breaks[b].name)+'? Handover remains separate.'))return
+ if(mutate({type:'readyBatch',ids:selected.map(o=>o.id)},false))draw()
+ }}
+ const queued=group('In Queue'),pending=group('Scheduled')
+ batch=queued
+ const waiting=upcoming
+ const left=waiting?pending:queued
+ const setCount=(color,n)=>{
+ const badge=main.querySelector('.column-title .dot.'+color)?.parentElement.querySelector('.count-badge')
+ if(badge)set(badge,n)
+ }
+ setCount('yellow',left.length);setCount('orange',group('Preparing').length);setCount('green',group('Ready').length)
+ const link=board.querySelector('a.action-link')
+ if(link){
+ if(waiting)link.style.display='none'
+ else{link.setAttribute('aria-disabled',!queued.length);handle(link,()=>{if(queued.length)processOrder('startall')})}
+ }
+ if(waiting){
+ const label=board.querySelector('.dot.yellow').parentElement
+ for(const node of label.childNodes)if(node.nodeType===3&&node.textContent.trim())set(node,'Scheduled Orders ')
+ }
+ const populate=(selector,records,render)=>{
+ const templates=[...board.querySelectorAll(selector)]
+ if(!templates.length)return
+ const first=templates[0],marker=document.createComment('orders')
+ first.before(marker);templates.forEach(t=>t.remove())
+ if(!records.length){
+ const empty=document.createElement('p');empty.className='td-empty';set(empty,query?'No matching orders':'No orders in this stage');marker.before(empty)
+ }
+ for(const o of records){
+ const card=first.cloneNode(true)
+ card.dataset.order=o.id
+ render(card,x=>card.querySelector(x),o,grades(o),s.breaks[o.b])
+ marker.before(card)
+ }
+ }
+ const pagination=board.querySelector('.pagination-container'),limit=6
+ number=Math.min(number,Math.max(1,Math.ceil(left.length/limit)))
+ const start=(number-1)*limit
+ if(pagination){
+ set(pagination.querySelector('.showing-range'),(left.length?start+1:0)+'–'+Math.min(start+limit,left.length))
+ set(pagination.querySelector('.count-text'),left.length)
+ const current=pagination.querySelector('.page-numbers')
+ if(current){set(current,number);current.classList.add('active')}
+ const prev=pagination.querySelector('.prev-btn'),next=pagination.querySelector('.next-btn')
+ if(prev){prev.disabled=number===1;handle(prev,()=>{number--;show();board.scrollIntoView()})}
+ if(next){next.disabled=start+limit>=left.length;handle(next,()=>{number++;show();board.scrollIntoView()})}
+ }
+ populate('.queue-card',pagination?left.slice(start,start+limit):left,(card,q,o,c,br)=>{
+ set(q('.order-id-badge'),'#'+o.id);set(q('b'),clock(br.service))
+ if(s.delivery[d+'-'+o.b])set(q('.pickup-time-label span'),'Delivery Time')
+ set(q('h4'),c.name);set(q('.student-info p'),'Grade '+c.room+' · '+br.name)
+ const n=o.lines.reduce((v,l)=>v+l.q,0)
+ const count=q('.item-count')
+ if(count){const icon=count.firstElementChild;set(count,' '+n+(n===1?' Item':' Items'));if(icon)count.prepend(icon)}
+ handle(q('.view-details-btn'),()=>details(o))
+ })
+ populate('.preparing-card',group('Preparing'),(card,q,o,c,br)=>{
+ 
+ set(q('.prep-order-id'),'#'+o.id)
+ const time=q('.time-left'),icon=time?.firstElementChild
+ set(time,' '+br.name+' · '+clock(br.service))
+ if(icon)time.prepend(icon)
+ set(q('.prep-student'),c.name);set(q('.prep-items'),describe(o))
+ handle(q('.btn-ready'),()=>details(o))
+ card.style.cursor='pointer';card.onclick=()=>details(o)
+ })
+ populate('.ready-card',group('Ready'),(card,q,o,c,br)=>{
+ const label=q('h5'),id=document.createElement('span')
+ set(label,c.name+' ');set(id,'#'+o.id);label.append(id)
+ const at=s.log.findLast(l=>l.id===o.id&&l.kind==='Ready')?.at.slice(-5)
+ const delivery=s.delivery[d+'-'+o.b]
+ set(q('.ready-info p'),(at?'Ready since '+clock(at):'Ready')+' • '+(delivery?'Class '+c.room:br.name))
+ const info=q('.ready-info');info.style.cursor='pointer';info.onclick=()=>details(o)
+ const check=q('.check-btn')
+ check.role='button';check.tabIndex=0;check.ariaLabel=(delivery?'Open class dispatch for ':'Confirm pickup for ')+c.name
+ check.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();check.click()}}
+ handle(check,()=>{
+ if(!delivery)return processOrder('collect',o.id)
+ slot=b=o.b;draw()
+ const panel=[...tools.querySelectorAll('details')].find(x=>x.textContent.startsWith(c.room+' ·'))
+ if(panel){panel.open=true;panel.scrollIntoView({block:'center'})}
+ })
+ })
+ if(page==='kitchenunderprocess'){
+ const groups=[...board.querySelectorAll('.orders-innerbox')]
+ if(groups.length){
+ const cards=[...board.querySelectorAll('.preparing-card')]
+ groups.slice(1).forEach(x=>x.remove())
+ for(let i=3;i<cards.length;i+=3){
+ const line=groups[0].cloneNode(false)
+ line.append(...cards.slice(i,i+3));groups[0].parentElement.append(line)
+ }
+ }
+ }
+ const readyTitle=main.querySelector('.dot.green')?.parentElement
+ if(readyTitle){
+ const deliveryOnly=group('Ready').length?group('Ready').every(o=>s.delivery[d+'-'+o.b]):mode
+ for(const node of readyTitle.childNodes)if(node.nodeType===3&&node.textContent.trim())set(node,deliveryOnly?'Ready for Delivery ':'Ready for Pickup ')
+ }
+ }
+ function showNav(){
+ all('.knav a, .nav-item a[href*="kitchenorderqueue.html"], .nav-item a[href*="kitchendashboard.html"], .nav-item a[href*="kitchenpending.html"], .nav-item a[href*="kitchenhistory.html"]').forEach(a=>{a.href=a.href.split('?')[0]+'?slot='+slot})
+ }
+ function draw(){
+ txt('.date-time .time',s.time);txt('.date-time .date',s.day)
+ const orders=rows(),mode=s.delivery[d+'-'+b],br=s.breaks[b]
+ const latest=s.orders.filter(o=>o.newOrder).filter(o=>active(o)&&o.day>=s.day&&names.includes(stage(o))&&!sessionStorage['seen'+o.id]).reverse()
+ const notice=latest[0]
+ $('#workDate').innerHTML=upcoming?picker('tdDate',future.map(v=>opt(v,dayName(v),d)).join('')):'<b>'+dayName(d)+'</b>'
+ const changes=s.orders.filter(o=>o.day===d&&o.kitchenChange&&!o.acknowledged)
+ tools.innerHTML=(changes.length?'<details open class="tdnote"><summary>Check '+changes.length+' changes after preparation began</summary>'+changes.map(o=>box('#'+o.id+' · '+s.breaks[o.b].name+' · '+esc(o.kitchenChange)+' → '+(active(o)?'Updated · '+esc(describe(o)):'Cancelled')+btn('Acknowledge','ack:'+o.id))).join('')+'</details>':'')+
+ (notice?'<div class="tdnote">'+box('<b>'+latest.length+' new · #'+notice.id+'</b>'+esc(grades(notice).name)+' · '+dayName(notice.day)+' · '+s.breaks[notice.b].name+' · '+stageLabel(notice)+btn('View order','find:'+notice.id)+btn('Dismiss','dismiss:'+notice.id))+'</div>':'')
+ if(mode&&d===s.day&&(dashboard||page==='kitchenreadyforpick')){
+ for(const room of s.classes){
+ const a=orders.filter(o=>s.students[o.child].room===room&&['Ready','Dispatched'].includes(stage(o)))
+ if(!a.length)continue
+ const ready=a.filter(o=>stage(o)==='Ready'),sent=a.filter(o=>o.status==='Dispatched')
+ tools.insertAdjacentHTML('beforeend','<details class="tdnote"><summary>'+room+' · '+br.name+' · '+ready.length+' ready · '+sent.length+' dispatched</summary>'+ (ready.length?btn('Dispatch '+ready.length,'dispatch:'+room):'')+sent.map(o=>box('#'+o.id+' · '+esc(s.students[o.child].name)+' · '+describe(o)+picker('ex'+o.id,'<option>Delivered</option><option>Absent</option><option>Missing</option>'))).join('')+(sent.length?btn('Confirm class delivery','deliver:'+room):'')+'</details>')
+ }
+ }
+ if($('#tdDate'))$('#tdDate').onchange=e=>{d=e.target.value;number=1;query='';draw()}
+ showNav()
+  show()
+ }
+ $('.tksbox')?.remove()
+ const incoming=new URLSearchParams(location.search).get('order')
+ if(incoming)query=incoming
+ draw()
+ main.addEventListener('click',e=>{
+ const [cmd,id]=(e.target.closest('[data-op]')?.dataset.op||'').split(':')
+ if(cmd)processOrder(cmd,id)
+ })
+ function processOrder(cmd,id){
+ const o=s.orders.find(x=>x.id===id)
+ if(cmd==='ack')return config(x=>x.orders.find(r=>r.id===id).acknowledged=true,'Kitchen acknowledged '+id)
+ if(cmd==='prep')return preparation()
+ 
+ if(cmd==='clear'){query='';historyReset();return draw()}
+ if(cmd==='dismiss'){sessionStorage['seen'+id]='1';return draw()}
+ if(cmd==='find'){
+ if(o.day!==d||!dashboard){location.href=(o.day>s.day?'kitchenpending':'kitchendashboard')+'.html?order='+o.id+'&day='+o.day+'&slot='+o.b;return}
+ slot=b=o.b;number=1;query=id;draw();board.scrollIntoView({block:'nearest'});return
+ }
+  if(cmd==='dispatch')return mutate({type:'dispatch',room:id,b})
+ if(cmd==='deliver'){
+ const exceptions={}
+ rows().filter(o=>grades(o).room===id&&o.status==='Dispatched').forEach(o=>exceptions[o.id]=$('#ex'+o.id).value)
+ if(confirm('Confirm class distribution for '+id+'?'))mutate({type:'deliver',room:id,exceptions,b})
+ return
+ }
+ try{
+ const copy=structuredClone(s)
+ {
+ if(!s.permissions[cmd==='collect'?'collect':'prepare'])throw Error('Permission disabled.')
+ if(cmd==='startall'){
+
+ if(!confirm('Start '+batch.length+' queued orders for '+dayName(d)+' · '+(slot===-1?'All slots':s.breaks[b].name)+' matching the current filters?'))return
+ batch.forEach(r=>TDC.act(copy,{type:'prepare',id:r.id}))
+ }else{
+ let code
+ if(cmd==='collect'){
+ if(s.time<s.breaks[o.b].service)throw Error('Pickup opens at '+clock(s.breaks[o.b].service)+'. The meal remains ready.')
+ code=prompt('Verify student ID for '+grades(o).name)
+ if(code===null)return
+ if(code!==grades(o).code)throw Error('Student ID does not match.')
+ if(!confirm('Hand over '+describe(o)+'?'))return
+ }
+ TDC.act(copy,{type:cmd,id,student:code})
+ }
+ }
+ write(copy,false);draw()
+ }catch(err){alert(err.message)}
+ }
+ function historyReset(){window.history.replaceState(null,'',location.pathname)}
+}
+function history(){
+ const orders=s.orders.filter(x=>x.child===s.active).reverse(),body=$('#billing tbody')||$('tbody')
+ if(body)body.innerHTML=orders.map(o=>'<tr><td>'+o.day+'</td><td class="invoice-ref">#'+o.id+'</td><td>'+child().name+'</td><td class="amount-cell">'+cash(o.total)+'</td><td>'+o.status+'</td><td>'+describe(o)+'</td></tr>').join('')
+ all('#billing .value').forEach((x,i)=>set(x,[cash(TDC.held(s,s.active)),cash(child().balance),cash(TDC.available(s,s.active))][i]||'—'))
+ all('#billing .label').forEach((x,i)=>set(x,['Reserved','Wallet','Available'][i]||''))
+ all('#billing .subtext,#billing .quick-pay-btn,#billing .pagination-footer').forEach(x=>x.remove())
+ if($('#billing')){all('.tab-content').forEach(x=>x.style.display=x.id==='billing'?'block':'none');all('[data-tab]').forEach(x=>{x.classList.toggle('active',x.dataset.tab==='billing');handle(x,()=>{all('.tab-content').forEach(t=>t.style.display=t.id===x.dataset.tab?'block':'none')})})}
+}
+function school(){
+ const a=today(),paid=a.filter(o=>['Paid','Queued','Preparing','Ready','Collected','Delivered','Dispatched','Review','Absent','Missing'].includes(o.status))
+ const numbers=[cash(paid.reduce((n,o)=>n+o.total-(o.refund||0)-s.breaks[o.b].fee,0)),a.filter(o=>stageLabel(o)==='In Queue').length,a.filter(o=>stageLabel(o)==='Preparing').length]
+ const popular=s.menu.map((m,i)=>({i,...m,n:paid.reduce((v,o)=>v+o.lines.filter((l,j)=>l.i===i&&j!==o.refundLine).reduce((u,l)=>u+l.q,0),0)})).sort((a,b)=>b.n-a.n)
+ all('.item-name').forEach((x,i)=>{const m=popular[i];if(!m)return
+ set(x,m.n?m.name:'—');set(all('.item-stats')[i],m.n+' sold today');set(all('.item-price')[i],m.n?cash(m.price):'—')
+ if(all('.item-img')[i])all('.item-img')[i].src=img(m.i)})
+ txt('.panel-subtitle','Food sales over the last 7 days')
+ const days=Array.from({length:7},(_,i)=>new Date(Date.parse(s.day)+(i-6)*86400000).toISOString().slice(0,10))
+ const sales=days.map(d=>s.orders.filter(o=>o.day===d&&['Paid','Queued','Preparing','Ready','Collected','Delivered','Dispatched','Review','Absent','Missing'].includes(o.status)).reduce((v,o)=>v+o.total-(o.refund||0)-s.breaks[o.b].fee,0))
+ function bars(){all('.chart-bar-wrapper').forEach((x,i)=>{
+ const bar=x.querySelector('.chart-bar');bar.style.height=100*sales[i]/Math.max(...sales,1)+'%';bar.classList.toggle('active',i===6);bar.title=cash(sales[i])
+ set(x.querySelector('.chart-label'),days[i].slice(5));x.querySelector('.tooltip')?.remove()})}
+ bars();setTimeout(bars,500)
+ const paint=()=>all('.stat-value').forEach((x,i)=>set(x,numbers[i]))
+ paint();setTimeout(paint,2000)
+ if($('tbody'))$('tbody').innerHTML=a.slice(0,8).map(o=>'<tr><td class="order-id">#'+o.id+'</td><td>'+s.students[o.child].name+' · '+s.students[o.child].room+'</td><td><span class="status-badge">'+o.status+'</span></td><td>'+(o.collected?.slice(11)||s.breaks[o.b].service)+'</td><td>'+cash(o.total)+'</td></tr>').join('')
+}
+function run(){
+ if(integrations())return
+ if(page==='demo'){
+ handle($('#nextday'),()=>mutate({type:'nextDay'}));if(s.time!=='07:30'||s.offset)$('#simclock').parentElement.open=true
+ const t=['09:00','09:45','11:30','12:15'].find(x=>x>s.time)
+ txt('#simclock',s.day+' · '+s.time);txt('#simadvance',t?'Advance to '+t:'Day complete')
+ handle($('#simadvance'),advance);handle($('#simreset'),()=>{if(confirm('Restore fictional orders and balances?')){localStorage.removeItem(key);Object.keys(sessionStorage).filter(k=>/^(workday|workbreak|seenT[0-9]+)$/.test(k)).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('tdc:break:2027-01-11');location.reload()}})
+ }
+ if($('.menu-card')&& (manager||$('.orderButton')))menu()
+ if(page===prefix+'cart')cart()
+ if(page===prefix+'thankyou'){
+ const o=s.orders.find(x=>x.id===s.last)
+ if(o)txt('.welcome-text p','#'+o.id+' · '+s.students[o.child].name+' · '+cash(o.total)+' · '+o.status+' · Cut-off '+s.breaks[o.b].cut)
+ }
+ if(page===prefix+'orderhistory'){history();familyHistory()}
+ if(page.startsWith('kitchen')){kitchen()}
+ if(page==='schoolmanagerdashboard'){school();configureSchool()}
+ if(manager)all('.confirm-order').forEach(x=>x.remove())
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+window.addEventListener('storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return location.reload();const fresh=read();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else alert('The selected child or saved orders changed in another tab. Reload before continuing.')})
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';')
+const btn=(text,cmd)=>'<button type="button" class="tdbtn" data-op="'+esc(cmd)+'">'+esc(text)+'</button>'
+const box=html=>'<div class="tdrow">'+html+'</div>'
+const opt=(v,t,sel)=>'<option value="'+esc(v)+'" '+(v===sel?'selected':'')+'>'+esc(t)+'</option>'
+const dayName=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
+const picker=(id,items)=>'<select class="tdpick" id="'+id+'">'+items+'</select>'
+const studentPick=()=>student?esc(child().name):picker('tdchild',s.students.slice(0,2).map((x,i)=>opt(i,x.name,s.active)).join(''))
+const scheduled=student?'studentpre-order.html':'parentpre-order.html'
+const inactive=role=>!s.staff.some(x=>x.role===role&&!x.disabled)
+const css=document.createElement('style')
+css.textContent='.tdrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;line-height:1.5;font-size:14px}.tdbtn,.tdpick{font:inherit;font-size:14px;border:1px solid #ddceaf;border-radius:8px;padding:9px 13px;background:white;color:#342e20;cursor:pointer;max-width:100%}.tdbtn{background:#d3af58;color:#231f15;font-weight:600}.tdbtn:hover{background:#e7c97b}.tdpick:focus,.tdbtn:focus{outline:2px solid #856321}.tdnote{padding:12px 14px;background:#fff7e5;color:#604b19;border-radius:10px;margin:10px 0}.tdissue{color:#a63224;font-weight:bold}.tdscroll{overflow:auto;max-height:500px}.tdrow label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#weekly .tdrow{padding:12px 18px}#weekly .tdrow select{flex:1;min-width:130px}#weekly .schedule-card{display:block}.tdrow input{border:1px solid #ccc;padding:8px;border-radius:6px;max-width:100%}@media print{aside,header,.tdbtn,nav{display:none!important}.tdscroll{max-height:none}main{margin:0!important}}'
+css.textContent+=`.pill5{display:inline-block;border-radius:7px;font-size:12px;line-height:1.45;padding:3px 7px;font-weight:600;text-transform:none;letter-spacing:normal;background:#eef0f2;color:#485360;white-space:normal}
+.pill5.green{color:#166339;background:#e1f6e9}.pill5.red{color:#992627;background:#ffe7e5}.pill5.amber{color:#844803;background:#fff0cd}.pill5.blue{color:#165889;background:#e3f2ff}
+.menu-card.unavailable img{opacity:.42;filter:grayscale(.4)}.menu-card.unavailable .btn-add-order{pointer-events:none;background:#eee!important;color:#555!important}
+.orderDates{padding:15px 18px;background:#fffaf0;border:1px solid #e6d8b3;border-radius:14px;margin:16px 0;color:#453716}.orderDates>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.orderDates label{display:block;font-weight:650;font-size:14px}.orderDates select{display:block;margin:6px 0;width:100%!important;min-width:0!important;padding:10px;border-radius:9px;border:1px solid #bc9e47!important;background:white;font-weight:500;color:#222}.orderDates small{display:block;margin-top:6px}
+#orderItems details{margin:12px 0;border:1px solid #ddd;border-radius:12px;overflow:hidden}#orderItems details.activeDate{border:2px solid #c5a345}#orderItems details.activeDate summary{background:#fff6dc}#orderItems details summary{padding:13px;cursor:pointer;font-size:15px}#orderItems summary b{float:right}#orderItems summary small{display:block;color:#715d27}#orderItems details .meal-card{margin:5px;border:0;border-radius:8px}#orderItems h4{font-size:13px;margin:10px;color:#795f23;font-weight:bold}
+#calendar .calendar-container{overflow:auto}#calendar #calendarGrid{min-width:875px;grid-template-columns:repeat(7,minmax(0,1fr))}#calendar .calendar-day{overflow-wrap:anywhere;min-height:105px;padding:10px}#calendar .calendar-day.inWeek{background:#fffaf0;box-shadow:inset 0 3px #c8ac53}#calendar .calMeal{display:block;margin:4px 0;font-size:12px}#calendar .day-actions{display:block!important}#calendar button:disabled{opacity:.35}
+dialog.prep5{margin:auto;padding:0;border:none;border-radius:16px;width:min(1060px,96vw);max-width:100vw;height:86vh;max-height:100dvh;overflow:hidden;color:#282828;background:white}dialog.prep5[open]{display:flex;flex-direction:column}dialog.prep5::backdrop{background:#0006}dialog.prep5.full{width:100vw;height:100dvh;border-radius:0}.prep5>div{padding:12px 22px}.prep5 .pane{overflow:auto;flex:1;padding-top:0}.prep5 table{width:100%;border-collapse:collapse;font-size:15px}.prep5 th,.prep5 td{padding:11px;text-align:left;border-bottom:1px solid #eee}.prep5 th{background:#f6f3e9;position:sticky;top:0}.prep5 summary{cursor:pointer;font-weight:bold;padding:14px 0}.prep5 [aria-pressed=false],.prep5 .quiet{background:white}.prep5 .tdrow{padding:5px 0}.prep5 h2{font-weight:bold;font-size:22px;margin-right:auto}.prep5 button{min-height:40px}.prep5 details{border-bottom:1px solid #ddd}#rejectModel .modal{height:auto!important;max-height:90vh;overflow:auto}#orderModal #openRejectModal{color:#a5322d;cursor:pointer}.tdrow .tdbtn:disabled{opacity:.5}
+@media(max-width:600px){.orderDates>div{grid-template-columns:1fr}.prep5>div{padding:7px}.prep5 .tdbtn{padding:6px;font-size:12px}#orderItems summary b{float:none;display:block}}
+`
+if(page.startsWith('kitchen'))css.textContent+=`.knav{display:flex;gap:22px;border-bottom:1px solid #ddd;margin-bottom:20px;flex-wrap:wrap}.knav a,.knav button{padding:12px 4px;color:#555;font-weight:600;cursor:pointer;background:none;border:0;border-bottom:3px solid transparent;text-decoration:none}.knav [aria-current=page]{color:#222;border-color:#c9ab50}
+main.content .filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}main.content .filter-search{flex:1;min-width:200px}main.content .filter-search input{width:100%}main.content .filter-bar .tdbtn{background:white;color:#745718;border-color:#caaa53}#workDate{font-size:14px;color:#655b43}#readyBatch{cursor:pointer;background:none;border:0;color:#957321;font-size:14px;font-weight:600}#readyBatch:disabled{cursor:default;opacity:.5}.column-header:has(#readyBatch){gap:8px;flex-wrap:wrap}
+.histResults{overflow:auto;background:white;border-radius:14px;padding:18px;margin-bottom:80px}.histResults table{width:100%;font-size:14px;border-collapse:collapse}.histResults :is(td,th){text-align:left;padding:14px 8px;border-bottom:1px solid #eee}.histResults th{background:#fff9eb}.histResults p{padding:10px 0}.histPop{width:min(92vw,500px);border:none;border-radius:14px;padding:24px;margin:auto;line-height:1.6}.histPop::backdrop{background:#0006}.histPop p{margin:8px 0}.histPop h2{font-size:22px;font-weight:700}.histPop hr{margin:16px 0}
+`
+document.head.append(css)
+const state=o=>o.status==='Reserved'&&o.prep?o.prep:({Reserved:'Confirmed',Paid:'Confirmed',Queued:'In Queue',Preparing:'Processing',Collected:'Completed',Delivered:'Completed',Refunded:'Refunded'})[o.status]||o.status
+function badge(label){
+ const tone=/Confirmed|Ready/.test(label)?'green':/Saved/.test(label)?'amber':/Processing|Preparing|Queue|Dispatch/.test(label)?'blue':/Required|Sold|Cancelled|Missing|Insufficient/.test(label)?'red':'grey'
+ return '<span class="pill5 '+tone+'">'+esc(label)+'</span>'
+}
+function disabledMeal(card,a,label){
+ card.classList.toggle('unavailable',!!label)
+ if(label){card.querySelector('p').innerHTML=badge(label);a.setAttribute('aria-disabled','true');a.tabIndex=-1;a.removeAttribute('href');set(a,label)}
+}
+
+const write=(data,reload=true)=>{
+ if(localStorage.getItem(key)!==JSON.stringify(s))throw Error('Data changed in another tab. Reload this page.')
+ localStorage.setItem(key,JSON.stringify(data));s=data;window.refreshBadge?.(s);if(reload)location.reload()
+}
+function mutate(action,reload=true){try{write(Ops.apply(s,{...action,student}),reload);return true}catch(e){alert(e.message);return false}}
+function config(fn,reason){
+ const copy=structuredClone(s);fn(copy);copy.audit.push(s.day+' '+s.time+' · '+reason);write(copy)
+}
+const review=o=>esc(o.verdict||o.issue||'')
+const actionFor=o=>o.status==='Reserved'?btn('Cancel','cancel:'+o.id):Ops.paid(o)&&!o.issue?btn('Report issue','issue:'+o.id):review(o)
+const fadeContent=el=>{if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.64},{opacity:1}],{duration:300,easing:'ease-out'})}
+function plan(weekly,quick=false){
+ const originalStyle=css.textContent
+ const fromCalendar=new URLSearchParams(location.search).get('view')==='calendar'
+ const view=fromCalendar?'&view=calendar':''
+
+ css.textContent+='@media(min-width:1200px){.category-header:has(#quickWeek){display:flex!important;align-items:center;gap:10px;flex-wrap:nowrap!important}.dropmenubox:has(#quickWeek){display:grid!important;grid-template-columns:1.25fr 1.1fr 1fr 1.1fr;gap:5px!important;flex:1;min-width:0}.dropmenubox:has(#quickWeek) .form-group{width:100%!important;min-width:0;margin:0!important}.dropmenubox:has(#quickWeek) select{width:100%!important;min-width:0!important;font-size:13px!important;padding:12px 20px 12px 9px!important;background-position:right 5px center!important}}.menu-grid .menu-card{display:flex;flex-direction:column}.menu-grid .menu-card .price{margin-top:auto}.menu-grid .menu-card .btn-add-order{text-align:center}.meal-actions button svg{width:16px;height:16px;fill:currentColor}'
+ const params=new URLSearchParams(location.search),menuPage=student?'studentmenuorder.html':'parentmenuorder.html'
+ const weeks=[0,1,2],days=w=>Ops.schoolDays.slice(w*5,w*5+5),weekOf=d=>Math.floor(Ops.schoolDays.indexOf(d)/5)
+ const weekLabel=w=>'Jan '+(11+w*7)+' – Jan '+(17+w*7)
+ let w=weeks.includes(parseInt(params.get('week')))?+params.get('week'):location.hash==='#next'?1:weekOf(s.day)
+ const id=()=>s.active+'-'+w,linesFor=()=>structuredClone(s.plans[id()]||[]).map(x=>({q:1,...x}))
+ const url=(d='',b=0,edit='')=>menuPage+'?week='+w+'&day='+d+'&break='+b+'&edit='+edit
+ const back=d=>scheduled+'?week='+w+'&day='+d+(weekly?'':view)
+ const fee=a=>[...new Map(a.map(l=>[l.d+l.b,s.breaks[l.b].fee])).values()].reduce((n,v)=>n+v,0)
+ const dates=days(w),focus=dates.includes(params.get('day'))?params.get('day'):dates.find(d=>d>=s.day)||dates[0]
+ const labels=['Break 1 - Morning','Break 2 - Afternoon']
+ const pics=['🌯','🌯','🍔','🧃','🍕','🍊','🥐','🌯','🍎','🥛','🥪','🍛','🍝','🌯','🥛','🍌','🥣','🍕','🥗','🍔','🌽','🍇','🥭','🥞','🥪']
+ const picture=(el,i)=>{
+ el.alt=s.menu[i].name
+ el.src=i<5&&i!==3?img(i):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="#fcf8ef"/><text x="60" y="64" text-anchor="middle" font-size="55">'+pics[i]+'</text></svg>')
+ }
+ css.textContent+='.planbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 22px;font-size:14px}.planbar strong{margin-right:auto}.planbar button,.meal-actions button,#orderItems button{cursor:pointer}.planbar button{padding:9px 14px;border-radius:8px;border:1px solid #dedede}.planbar .primary{background:#c9ae52;color:#191609;border:1px solid #c9ae52}.meal-actions button{background:none;border:none;font-size:19px;padding:6px}.meal-actions button:last-child{color:#b73524}#weekly .meal-icon-wrapper img{object-fit:cover;border-radius:50%;width:100%;height:100%}#weekly .meal-list[hidden]{display:none!important}#weekly .card-header h2{cursor:pointer}.summaryblock .meal-card{margin-bottom:8px}#orderItems button{padding:4px 10px;border:1px solid #ddd;border-radius:6px}.summaryblock .orderButton{cursor:pointer}.summaryblock .card .flex{display:flex;justify-content:space-between}.summaryblock .card .text-right{text-align:right}.summaryblock .card{padding:22px}.summaryblock .card .flex{margin-bottom:12px}.summaryblock #totalAmount{color:#a48526;font-weight:bold;font-size:21px}@media(max-width:700px){#weekly .card-header,#weekly .card-header-actions,#weekly .page-header{flex-wrap:wrap;gap:10px}#weekly .schedule-card{padding:16px}#weekly .meal-item{padding:10px;gap:8px}#weekly .meal-icon-wrapper{flex-shrink:0;width:36px;height:36px}#weekly .meal-actions{display:flex;gap:2px}#weekly .meal-name{font-size:15px}#weekly .tabs{display:flex;overflow:auto;gap:16px}#weekly .tab{white-space:nowrap}}'
+ const modal=(title,html)=>{
+ const el=document.createElement('dialog')
+ el.className='tdmodal'
+ el.innerHTML='<button type="button" style="float:right;font-size:22px" aria-label="Close">×</button><h2>'+title+'</h2><p>'+esc(child().name)+'</p>'+html
+ document.body.append(el);el.querySelector('button').onclick=()=>el.close()
+ el.onclose=()=>el.remove();el.showModal();return el
+ }
+ css.textContent+='.tdmodal{margin:auto;width:min(540px,94vw);max-height:86vh;overflow:auto;color:#292929;border:0;border-radius:18px;padding:26px;background:white;line-height:1.6;box-shadow:0 14px 60px #0002}.tdmodal::backdrop{background:#17171770}.tdmodal h2{font-size:23px;font-weight:700}.tdmodal section{padding:12px 0;border-bottom:1px solid #eee}.tdmodal label{display:block;padding:5px 0}.tdmodal button,summary{cursor:pointer}.tdmodal input{accent-color:#b58b23}.tdmodal select{padding:9px;border:1px solid #ddd;border-radius:8px}.tdmodal .tdbtn{margin:12px 6px 0 0}.tdmodal button:disabled{opacity:.45}.tdmodal small{display:block;color:#745c23}.tdmodal .tdissue{font-size:14px}.tdmodal footer{position:static!important}.card-header-actions{flex-wrap:wrap}#orderItems summary{padding:9px 0;font-weight:600;font-size:14px}'
+ const cost=a=>sum(a)+fee(a)
+ const problems=l=>!Ops.open(s,l.d,l.b)?'Closed':Ops.left(s,l.d,l.b,l.i)<l.q?'Insufficient stock':''
+ const byDate=a=>[...new Set(a.map(l=>l.d))].sort()
+ const detail=a=>a.map(l=>'<div>'+s.breaks[l.b].name+' · '+l.q+' × '+esc(s.menu[l.i].name)+' <span class="tdissue">'+problems(l)+'</span></div>').join('')
+ function checkout(a,finish,method){
+ if(!a.length)return alert('Add a meal first.')
+ const dates=byDate(a)
+ const el=modal('Review & Pay',dates.map(d=>{
+ const rows=a.filter(l=>l.d===d)
+ return '<section><label><input type="checkbox" checked value="'+d+'"> <b>'+dayName(d)+' · '+cash(cost(rows))+'</b></label>'+detail(rows)+'<small>Includes '+cash(fee(rows))+' in service fees</small></section>'
+ }).join('')+'<section id="amount"></section><p class="tdissue" role="alert"></p><small>Demo only. Funds are reserved now and charged at each break’s cut-off.</small>'+btn('Pay by Wallet','wallet')+btn('Pay by Card','card'))
+ if(method){
+  for(const elButton of el.querySelectorAll('.tdbtn')){
+   if(elButton.dataset.op!==method)elButton.remove()
+   else elButton.textContent=method==='card'?'Confirm card payment':'Confirm wallet payment'
+  }
+  const check=el.querySelector('input')
+  check.hidden=true
+  el.querySelector('h2').textContent=method==='card'?'Review card payment':'Review wallet payment'
+  el.querySelector('#amount').insertAdjacentHTML('beforebegin','<label>Order note (optional)<textarea rows="2" maxlength="250" style="display:block;width:100%;border:1px solid #dedede;padding:8px"></textarea></label>')
+ }
+ function refresh(){
+ const picked=a.filter(l=>el.querySelector('input[value="'+l.d+'"]').checked)
+ el.querySelector('#amount').innerHTML='<b>Total '+cash(cost(picked))+'</b> · Wallet available '+cash(TDC.available(s,s.active))
+ let error=''
+ for(const button of el.querySelectorAll('.tdbtn[data-op]')){
+ const action={type:'confirm',entries:picked,student,method:button.dataset.op}
+ button.disabled=false
+ try{Ops.apply(s,action)}catch(e){button.disabled=true;error=e.message}
+ button.onclick=()=>finish({...action,note:el.querySelector('textarea')?.value})
+ }
+ const warning=el.querySelector('[role=alert]')
+ set(warning,error)
+ if(error.includes('Insufficient available balance')){
+ const more=document.createElement('button');more.className='tdbtn';more.textContent='Top-Up wallet'
+ more.onclick=()=>{
+ const amount=prompt('Top-Up amount in AED (demo)',((cost(picked)-TDC.available(s,s.active))/100).toFixed(2))
+ if(!amount)return
+ if(!/^\d+(\.\d{1,2})?$/.test(amount))return alert('Enter an amount in AED.')
+ if(mutate({type:'fund',amount:Math.round(+amount*100)},false)){refresh();if(quick)window.dispatchEvent(new Event('balancechange'))}
+ }
+ warning.append(' ',more)
+ if(method==='wallet'){
+ const card=document.createElement('button');card.className='tdbtn';card.textContent='Pay by Card'
+ card.onclick=()=>{el.close();checkout(a,finish,'card')};warning.append(card)
+ }
+ }
+ }
+ el.onchange=refresh;refresh()
+ }
+ if(quick)return quickMeals({model:()=>s,write,student,prefix,esc,cash,checkout,modal,picture,dayName,scheduled})
+ function storeDays(model,dates,a){
+ for(const j of weeks){
+ const key=model.active+'-'+j
+ model.plans[key]=[...(model.plans[key]||[]).filter(l=>!dates.includes(l.d)),...a.filter(l=>weekOf(l.d)===j&&dates.includes(l.d))]
+ }
+ }
+ function pay(action,changed=[],allLines=[],done=()=>{}){
+ try{
+ const result=Ops.apply(s,action),paid=byDate(action.entries)
+ storeDays(result,[...new Set([...changed,...paid])],allLines.filter(l=>!paid.includes(l.d)))
+ const ids=result.orders.slice(s.orders.length).map(o=>'#'+o.id)
+ write(result,false);const destination=done()
+ alert('Order confirmed · '+cash(cost(action.entries))+' reserved by '+action.method+'\n'+ids.join(' · '))
+ w=weekOf(paid[0]);location.href=destination||back(paid[0])
+ }catch(e){alert(e.message)}
+ }
+ if(weekly){
+ const originals=[$('#weekly'),$('#calendar')].map(el=>el.cloneNode(true))
+ function switchChild(e){
+ const model=structuredClone(s);model.active=+e.target.value
+ try{write(model,false)}catch(error){e.target.value=s.active;return alert(error.message)}
+ const cal=calendar.classList.contains('active'),pos=scrollY
+ css.textContent=originalStyle
+ for(const el of originals)$('#'+el.id).replaceWith(el)
+ plan(true)
+ if(cal!==fromCalendar)$('.maintabs [data-tab="'+(cal?'calendar':'weekly')+'"]').click()
+ scrollTo({top:pos,behavior:'instant'})
+ fadeContent(cal?$('#calendar'):$('#weekly'))
+ $(cal?'#calChild':'#tdchild')?.focus({preventScroll:true})
+ }
+ const entries=linesFor(),orders=s.orders.filter(o=>o.child===s.active&&dates.includes(o.day)&&!['Cancelled','Refunded'].includes(o.status))
+ const list=[...entries,...orders.flatMap(o=>o.lines.map(l=>({...l,d:o.day,b:o.b,o})))]
+ const send=a=>{if(mutate(a,false))location.href=back(a.d||focus)}
+ const saveEntries=(a,d)=>send({type:'draft',key:id(),entries:a,d})
+ const test={type:'confirm',entries,key:id(),student}
+ let reason=''
+ if(entries.length)try{Ops.apply(s,{...test,method:'card'})}catch(e){reason=e.message}
+ txt('#weekly h1',(w===weekOf(s.day)?'This Week’s':w===weekOf(s.day)+1?'Next Week’s':'Weekly')+' Meal Schedule')
+ txt('#weekly .page-title p',weekLabel(w)+' · '+child().name)
+ const calendar=$('#calendar'),gridCal=$('#calendarGrid')
+ let month=0
+ const statusOf=l=>l.o?state(l.o):problems(l)?'Action Required':'Saved for Later'
+ const qty=rows=>rows.reduce((v,l)=>v+(l.q||1),0)
+ const total=rows=>cost(rows.filter(l=>!l.o))+[...new Set(rows.map(l=>l.o).filter(Boolean))].reduce((v,o)=>v+o.total-(o.refund||0),0)
+ const tones=rows=>[...new Set(rows.map(statusOf))]
+ const mealUrl=(date,b,id='')=>menuPage+'?week='+weekOf(date)+'&day='+date+'&break='+b+'&edit='+id+'&view=calendar'
+ function openMeals(date,rows){
+ const saved=rows.filter(l=>!l.o),j=weekOf(date)
+ const el=modal(new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}),'')
+ el.classList.add('dayMeals')
+ const remove=l=>{
+ if(!confirm('Remove '+s.menu[l.i].name+' from '+dayName(date)+'?'))return
+ const key=s.active+'-'+j
+ let action
+ if(l.o){
+ const rest=l.o.lines.filter(x=>x.i!==l.i).map(x=>({...x,d:date,b:l.b}))
+ action={type:rest.length?'replace':'cancel',id:l.o.id,entries:rest,d:date}
+ }else action={type:'draft',key,entries:s.plans[key].filter(x=>x!==l)}
+ if(mutate(action,false))location.href=scheduled+'?week='+j+'&day='+date+'&view=calendar'
+ }
+ labels.forEach((label,b)=>{
+ const group=rows.filter(l=>l.b===b)
+ if(!group.length)return
+ const part=document.createElement('details');part.open=true
+ part.innerHTML='<summary>'+label+'</summary>'
+ for(const l of group){
+ const name=s.menu[l.i].name,canEdit=Ops.open(s,date,b)&&(!l.o||l.o.status==='Reserved')
+ const line=document.createElement('div');line.className='dayMeal'
+ line.innerHTML='<div><strong>'+l.q+' × '+esc(name)+'</strong>'+badge(statusOf(l))+'</div><b>'+cash(l.q*s.menu[l.i].price)+'</b>'
+ const controls=document.createElement('div')
+ if(canEdit)controls.innerHTML='<a href="'+mealUrl(date,b,l.o?.id)+'" aria-label="Edit '+esc(name)+'">Edit</a>'
+ if(canEdit||!l.o){
+ const del=document.createElement('button');del.textContent='Remove';del.ariaLabel='Remove '+name;del.onclick=()=>remove(l);controls.append(del)
+ }
+ if(controls.childElementCount)line.append(controls)
+ part.append(line)
+ }
+ el.append(part)
+ })
+ const actions=document.createElement('div');actions.className='dayPay'
+ actions.innerHTML='<b>Day total · '+cash(total(rows))+'</b><small>Includes applicable fees</small>'
+ if(Ops.open(s,date,1))actions.innerHTML+='<a class="tdbtn" href="'+mealUrl(date,Ops.open(s,date,0)?0:1)+'">+ Add Meal</a>'
+ if(saved.length){
+ const payBtn=document.createElement('button');payBtn.className='tdbtn';payBtn.textContent='Review & Pay · '+cash(cost(saved))
+ payBtn.onclick=()=>checkout(saved,action=>pay(action,[],[],()=>scheduled+'?week='+j+'&day='+date+'&view=calendar'))
+ actions.append(payBtn)
+ }
+ el.append(actions)
+ }
+ for(const [sel,icon,label] of [['#prevMonth','‹','Previous month'],['#nextMonth','›','Next month']]){
+ set($(sel),icon);$(sel).ariaLabel=label
+ }
+ gridCal.classList.add('scheduleGrid')
+ gridCal.querySelectorAll('.calendar-header').forEach((h,i)=>{
+ const name=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]
+ h.innerHTML='<span>'+name+'</span>';h.dataset.short=name.slice(0,3);h.dataset.tiny=name[0];h.ariaLabel=name
+ })
+ function paintMonth(){
+ const first=new Date(Date.UTC(2027,month,1)),offset=(first.getUTCDay()+6)%7,last=new Date(Date.UTC(2027,month+1,0)).getUTCDate()
+ txt('#calendar .current-month',first.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}))
+ txt('#calendar h3',child().name+' · Meal Calendar')
+ gridCal.querySelectorAll('.calendar-day').forEach(x=>x.remove())
+ const empty=()=>gridCal.insertAdjacentHTML('beforeend','<div class="calendar-day empty-day"></div>')
+ for(let n=0;n<offset;n++)empty()
+ for(let n=1;n<=last;n++){
+ const date=new Date(Date.UTC(2027,month,n)).toISOString().slice(0,10),j=weekOf(date)
+ const saved=(s.plans[s.active+'-'+j]||[]).filter(l=>l.d===date)
+ const placed=s.orders.filter(o=>o.day===date&&o.child===s.active&&!['Cancelled','Refunded'].includes(o.status)).flatMap(o=>o.lines.map(l=>({...l,o,b:o.b,d:date})))
+ const rows=[...saved,...placed].sort((x,y)=>x.b-y.b)
+ const enabled=rows.length||Ops.open(s,date,1),label=rows.length?'View Meals':'Add Meals'
+ const cell=document.createElement(enabled?'button':'div')
+ cell.className='calendar-day'+(dates.includes(date)?' inWeek':'')
+ cell.innerHTML='<span class="dateNo '+(date===s.day?'today':'')+'">'+n+'</span>'
+ if(enabled){
+ cell.ariaLabel=label+' · '+dayName(date)+' · '+qty(rows)+(qty(rows)===1?' meal ':' meals ')+tones(rows).join(', ')
+ cell.onclick=()=>{if(rows.length)openMeals(date,rows);else location.href=mealUrl(date,Ops.open(s,date,0)?0:1)}
+ if(rows.length)cell.innerHTML+='<span class="calDesc">'+rows.slice(0,2).map(l=>'B'+(l.b+1)+' · '+l.q+' × '+esc(s.menu[l.i].name)).join('<br>')+(rows.length>2?'<br>+'+(rows.length-2)+' more':'')+'</span><span class="calDots">'+tones(rows).map(badge).join('')+'</span>'
+ cell.innerHTML+='<span class="calAction">'+label+'</span><span class="calShort">'+(rows.length?qty(rows):'+')+'</span>'
+ }
+ gridCal.append(cell)
+ }
+ for(let n=(offset+last)%7;n&&n<7;n++)empty()
+ }
+ function switchSchedule(cal){
+ for(const panel of [calendar,$('#weekly')]){
+ const active=(panel===calendar)===cal
+ panel.style.display=active?'block':'none';panel.classList.toggle('active',active)
+ const tab=$('.maintabs [data-tab="'+panel.id+'"]')
+ tab.classList.toggle('active',active);tab.setAttribute('aria-selected',active)
+ }
+ if(cal)paintMonth()
+ if(location.protocol.startsWith('http')){
+ const route=new URL(location.href)
+ if(cal)route.searchParams.set('view','calendar');else route.searchParams.delete('view')
+ window.history.replaceState(null,'',route)
+ }
+ }
+ handle($('.maintabs [data-tab="calendar"]'),()=>switchSchedule(true))
+ handle($('.maintabs [data-tab="weekly"]'),()=>switchSchedule(false))
+ handle($('#prevMonth'),()=>{month--;paintMonth()});handle($('#nextMonth'),()=>{month++;paintMonth()})
+ gridCal.insertAdjacentHTML('beforebegin','<p class="calHelp"><span class="compact">Tap + to add meals. Tap a meal count to view that day.</span><span class="wide">Choose a school day to add or review meals.</span></p><div class="planbar calKey">'+['Saved for Later','Confirmed','Action Required','Processing','Ready','Completed'].map(badge).join('')+'</div>')
+ if(!student){
+ calendar.querySelector('h3').after(Object.assign(document.createElement('div'),{className:'calChoose',innerHTML:studentPick().replace('tdchild','calChild')}))
+ $('#calChild').ariaLabel='Choose child';$('#calChild').onchange=switchChild
+ }
+ switchSchedule(fromCalendar)
+ $('#weekly .action-buttons a').href=url()
+ handle($('#weekly .action-buttons button'),()=>csv([['Student','Day','Break','Item','Quantity','Status'],...list.map(l=>[child().name,l.d,labels[l.b],s.menu[l.i].name,l.q,l.o?.status||'Saved for Later'])]))
+ all('#weekly .tabs .tab').forEach((t,j)=>{
+ set(t,weekLabel(j));t.classList.toggle('active',w===j);t.tabIndex=0;t.role='button'
+ t.onclick=()=>location.href=scheduled+'?week='+j
+ t.onkeydown=e=>{if(e.key==='Enter')t.click()}
+ })
+ const bar=document.createElement('div');bar.className='planbar'
+ $('#weekly .tabs').after(bar)
+ bar.innerHTML=studentPick()+'<strong role="status">'+(entries.length?(reason?'<span class="tdissue">Action Required · '+esc(reason)+'</span>':'Saved for Later · '+cash(sum(entries)+fee(entries))+' · No funds or stock reserved'):orders.length?'Confirmed · '+orders.length+' orders':'No meals planned')+'</strong><button id="copyPlan">Copy This Week</button>'+(entries.length?'<button id="confirmPlan" class="primary">Review & Pay</button>':'')
+ if($('#tdchild')){$('#tdchild').ariaLabel='Choose child';$('#tdchild').onchange=switchChild}
+ handle($('#confirmPlan'),()=>checkout(entries,a=>pay(a)))
+ function duplicate(source){
+ const dayOnly=!!source,src=list.filter(l=>(!source||source===l.d)&&(!l.o||l.o.refundLine!==l.o.lines.indexOf(l)))
+ if(!src.length)return alert('There are no meals to copy.')
+ const options=dayOnly?Ops.schoolDays.filter(v=>v!==source&&Ops.open(s,v,1)):weeks.filter(j=>j!==w&&days(j).some(v=>Ops.open(s,v,1)))
+ if(!options.length)return alert('No other open dates in the demo.')
+ const def=options.find(v=>v>(source||w))??options[0]
+ const el=modal(dayOnly?'Copy Day':'Copy This Week','<section>From <b>'+(source?dayName(source):weekLabel(w))+'</b> to '+(dayOnly?'<div style="max-height:130px;overflow:auto">'+options.map(v=>'<label><input type="checkbox" value="'+v+'" '+(v===def?'checked':'')+'> '+dayName(v)+'</label>').join('')+'</div>':'<select>'+options.map(v=>opt(v,weekLabel(v),def)).join('')+'</select>')+'</section><div class="preview"></div><small>Saved for later. No payment or reservation. Existing days are left unchanged.</small>'+btn('Copy & Review','copy'))
+ function preview(){
+ let html='',copy=[]
+ const targets=dayOnly?[...el.querySelectorAll('input:checked')].map(t=>t.value):days(+el.querySelector('select').value)
+ for(const target of targets){
+ const from=source||dates[days(weekOf(target)).indexOf(target)]
+ const rows=src.filter(l=>l.d===from)
+ if(!rows.length)continue
+ const occupied=s.orders.some(o=>o.day===target&&o.child===s.active&&!['Cancelled','Refunded'].includes(o.status))||(s.plans[s.active+'-'+weekOf(target)]||[]).some(l=>l.d===target)
+ const batch=[]
+ for(const {i,q,b} of rows){
+ const old=batch.find(l=>l.b===b&&l.i===i)
+ if(old)old.q+=q;else batch.push({i,q,b,d:target})
+ }
+ const skip=occupied?'Existing meals · skipped':!Ops.open(s,target,1)?'Closed · skipped':''
+ html+='<section><b>'+dayName(from)+' → '+dayName(target)+'</b>'+(skip?'<p>'+skip+'</p>':detail(batch))+'</section>'
+ if(!skip)copy.push(...batch)
+ }
+ el.querySelector('.preview').innerHTML=html+'<section>Estimated total <b>'+cash(cost(copy))+'</b></section>'
+ const go=el.querySelector('.tdbtn');go.disabled=!copy.length
+ go.onclick=()=>{
+ const model=structuredClone(s)
+ storeDays(model,byDate(copy),copy)
+ try{write(model,false);w=weekOf(copy[0].d);location.href=back(copy[0].d)}catch(e){alert(e.message)}
+ }
+ }
+ el.onchange=preview;preview()
+ }
+ handle($('#copyPlan'),()=>duplicate())
+ const cards=all('#weekly .schedule-card')
+ cards.slice(5).forEach(c=>c.remove())
+ cards.slice(0,5).forEach((card,j)=>{
+ const d=dates[j],name=['Monday','Tuesday','Wednesday','Thursday','Friday'][j],find=q=>card.querySelector(q)
+ const rows=list.filter(l=>l.d===d).sort((a,b)=>a.b-b.b),box=find('.meal-list'),row=find('.meal-item'),add=find('.add-meal-btn')
+ const toggle=find('.toggle-btn'),h=find('h2')
+ set(h,name+' - '+Number(d.slice(-2))+' Jan')
+ const issues=rows.filter(l=>!l.o&&problems(l)).length
+ 
+ const meta=document.createElement('div');meta.className='daySummary'
+ meta.innerHTML=rows.length?qty(rows)+(qty(rows)===1?' meal':' meals')+' · '+cash(total(rows))+' '+tones(rows).map(badge).join(' '):Ops.open(s,d,1)?'No meals scheduled':'Ordering closed'
+ const heading=document.createElement('div');h.before(heading);heading.append(h,meta)
+ const header=find('.card-header')
+ box.id='meals-'+d;toggle.setAttribute('aria-controls',box.id)
+ function show(yes){
+ box.hidden=!yes
+ set(toggle,yes?'⌃ Hide Meals':'⌄ View Meals')
+ toggle.setAttribute('aria-expanded',yes)
+ toggle.ariaLabel=(yes?'Hide meals for ':'View meals for ')+name
+ }
+ show(rows.length>0&&(d===focus||issues>0))
+ const edit=find('.card-header-actions a')
+ edit.href=add.href=url(d,Ops.open(s,d,0)?0:1)
+ set(add,'＋ Add another meal')
+ if(!rows.length){
+ set(edit,'＋ Add meal');toggle.remove()
+ header.onclick=e=>{if(!e.target.closest('a,button')&&edit.isConnected)edit.click()}
+ }else{
+ header.onclick=e=>{if(!e.target.closest('a,button')||e.target.closest('.toggle-btn'))show(box.hidden)}
+ }
+ if(idsForDay().length&&!rows.some(l=>!l.o)){
+ const first=idsForDay()[0]
+ edit.href=url(d,first.b,first.id)
+ }
+ function idsForDay(){return orders.filter(o=>o.day===d&&o.status==='Reserved'&&Ops.open(s,d,o.b))}
+ if(!Ops.open(s,d,1)){edit.remove();add.style.display='none'}
+ const cancel=find('.cancel-day'),ids=idsForDay().map(o=>o.id)
+ if(rows.length){
+ const cp=document.createElement('button');cp.className='btn btn-outline btn-sm';set(cp,'Copy Day');cp.onclick=()=>duplicate(d);cancel.before(cp)
+ }
+ if(!ids.length&&!rows.some(l=>!l.o))cancel.remove()
+ else handle(cancel,()=>{if(confirm('Remove saved meals and cancel all open reservations for '+name+'?'))send({type:'cancelDay',ids,d,key:id()})})
+ if(rows.length){
+ const actions=find('.card-header-actions')
+ const extra=document.createElement('details')
+ extra.className='dayExtra'
+ extra.innerHTML='<summary aria-label="More actions for '+name+'">•••</summary><div></div>'
+ const group=extra.lastChild
+ for(const el of [...actions.children])if(el!==edit&&el!==toggle)group.append(el)
+ extra.onclick=e=>{e.stopPropagation();if(e.target.closest('button,a'))extra.open=false}
+ actions.append(extra)
+ const layout=matchMedia('(max-width:899px)');extra.open=!layout.matches;layout.addEventListener('change',()=>extra.open=!layout.matches)
+ }
+ box.replaceChildren(add)
+ for(const l of rows){
+ const item=row.cloneNode(true),q=sel=>item.querySelector(sel),o=l.o
+ picture(q('img'),l.i)
+ const warning=o?'':!Ops.open(s,d,l.b)?'Closed':Ops.left(s,d,l.b,l.i)<l.q?'Insufficient stock':''
+ q('.meal-type').innerHTML=labels[l.b]+' '+badge(o?state(o):warning?'Action Required · '+warning:'Saved for Later')
+ set(q('.meal-name'),(l.q>1?l.q+' × ':'')+s.menu[l.i].name)
+ const actions=q('.meal-actions')
+ actions.innerHTML=''
+ if(!o||o.status==='Reserved'&&Ops.open(s,d,l.b)){
+ const pencil=document.createElement('a');pencil.className='pencilcolor';pencil.href=url(d,l.b,o?.id);pencil.ariaLabel='Edit '+s.menu[l.i].name;set(pencil,'✎');pencil.style.fontSize='21px'
+ if(warning!=='Closed')actions.append(pencil)
+ const trash=document.createElement('button');trash.ariaLabel='Remove '+s.menu[l.i].name;trash.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6l1 2h5v2H3V4h5zm-4 6h14l-1 14H6zm4 2v10h1V10zm5 0v10h1V10z" fill-rule="evenodd"/></svg>';actions.append(trash)
+ trash.onclick=()=>{
+ if(!confirm('Remove '+s.menu[l.i].name+' from '+name+'?'))return
+ if(!o)return saveEntries(entries.filter(v=>v!==l),d)
+ const rest=o.lines.filter(x=>x.i!==l.i).map(x=>({...x,d,b:l.b}))
+ send({type:rest.length?'replace':'cancel',id:o.id,entries:rest,d})
+ }
+ }
+ box.insertBefore(item,add)
+ }
+ })
+ return
+ }
+ const editing=params.get('edit'),order=editing&&s.orders.find(o=>o.id===editing&&o.child===s.active&&o.status==='Reserved')
+ if(editing&&!order){location.replace(back(focus));return}
+ let d=order?.day||params.get('day')||dates.find(x=>Ops.open(s,x,1))||'',b=order?order.b:+(params.get('break')==='1'),category='all',search='',dirty=false
+ const week=$('#quickWeek'),day=$('#quickDay'),filter=$('#categoryFilter'),select=$('#categorySelect')
+ let entries=order?order.lines.map(x=>({...x,d,b})):weeks.flatMap(j=>structuredClone(s.plans[s.active+'-'+j]||[]))
+ const basket=()=>entries.filter(l=>l.d===d)
+ const summaryCard=$('.summaryblock .upcoming-list > .meal-card')
+ const jump=document.createElement('button')
+ jump.className='planJump'
+ document.body.append(jump)
+ const panel=$('.summaryblock')
+ txt('.summaryblock .section-header h2','Scheduled order')
+ let returnY=null
+ const backMenu=document.createElement('button')
+ backMenu.className='backMenu';backMenu.textContent='↑ Back to menu';panel.prepend(backMenu)
+ jump.onclick=()=>{returnY=scrollY;familyScroll(panel.getBoundingClientRect().top+scrollY-76)}
+ backMenu.onclick=()=>familyScroll(returnY??(datesBox.getBoundingClientRect().top+scrollY-76))
+ let visible=false
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;jump.hidden=visible||!cartItems().length}).observe(panel)
+ summaryCard.remove()
+ $('.pagination-container')?.remove()
+ const actions=all('.orderButton'),saveBtn=actions[0],reviewBtn=actions[1]
+ const note=document.createElement('div');note.className='tdnote';note.role='status';$('#orderItems').before(note)
+ set(saveBtn,order?'Update Reservation':'Proceed to Payment')
+ saveBtn.href=reviewBtn.href=back(d)
+ set(reviewBtn,order?'Cancel Changes':'Save for Later')
+ reviewBtn.style.cssText='background:#fff;color:#624d14;border:1px solid #c8ae57'
+ const chosen=()=>days(w).includes(d)
+ const fillDays=()=>{day.innerHTML=opt('','Select Day',d)+days(w).map(v=>opt(v,dayName(v),d)).join('');day.disabled=!!order||week.value===''}
+ week.innerHTML=opt('','Select Week',d||params.has('week')?w:'')+weeks.map(i=>opt(i,weekLabel(i),d||params.has('week')?w:-1)).join('')
+ week.disabled=!!order;fillDays()
+ if(order){
+ const other=s.orders.filter(o=>o.day===d&&o.child===s.active&&o.status==='Reserved'&&Ops.open(s,d,o.b))
+ if(other.length>1){
+ const links=document.createElement('div');links.className='planbar'
+ links.append('Edit reservation')
+ other.forEach(o=>{const a=document.createElement('a');a.href=url(d,o.b,o.id);set(a,s.breaks[o.b].name+' · '+o.id);a.style.textDecoration='underline';links.append(a)})
+ note.before(links)
+ }
+ }
+ if(!order&&chosen()&&!Ops.open(s,d,b)&&Ops.open(s,d,1))b=1
+ const selected=new Set(order?[d]:d?[d]:[])
+ const touched=new Set()
+ const expanded=new Set([d])
+ const datesBox=document.createElement('div')
+ datesBox.className='orderDates'
+ datesBox.innerHTML='<div><label>Select Week</label><label>Select Day</label></div><small>Choose another day to add meals. Earlier selections stay in your cart.</small>'
+ week.setAttribute('aria-label','Select Week');day.setAttribute('aria-label','Select Day')
+ const header=week.closest('.category-header')
+ header.before(datesBox)
+ ;[week,day].forEach((el,i)=>{const old=el.parentElement;datesBox.querySelectorAll('label')[i].append(el);if(old.classList.contains('form-group'))old.remove()})
+  function choose(v){
+ d=v;expanded.clear();expanded.add(d)
+ if(d){selected.add(d);w=weekOf(d);week.value=w}
+ fillDays();b=chosen()&&!Ops.open(s,d,0)?1:0
+ food.reset()
+ render()
+ }
+ week.onchange=()=>{if(!week.value)return;w=+week.value;choose(days(w).find(x=>Ops.open(s,x,1))||days(w)[0])}
+  day.onchange=()=>choose(day.value)
+ const cartItems=()=>entries.filter(l=>selected.has(l.d)).sort((x,y)=>x.d.localeCompare(y.d)||x.b-y.b)
+ function saveLater(){
+ const model=structuredClone(s)
+ storeDays(model,[...touched],entries)
+ try{write(model,false);dirty=false;location.href=back(d||days(w)[0])}catch(e){alert(e.message)}
+ }
+ const menu=$('.category-section')
+ menu.id='quickMeals';menu.classList.add('planPicker')
+ menu.innerHTML='<div class="qmBreaks"><button>Break 1 · Morning</button><button>Break 2 · Afternoon</button><small></small></div><div class="foodHost"></div>'
+ menu.prepend(datesBox)
+ const tabs=all('.qmBreaks button')
+ tabs.forEach((el,j)=>el.onclick=()=>{b=j;food.reset();render()})
+ const food=familyMenu($('.foodHost'),()=>({s,d,b,open:chosen()&&Ops.open(s,d,b),stock:i=>available(i,b),rows:entries.filter(l=>l.d===d&&l.b===b),add:i=>adjust(i,b,1),cash,thumbnail:(el,i)=>{
+ if([0,1,2,4].includes(i)){el.src='images/menu/'+[3,2,1,0,4][i]+'.jpg';el.alt=s.menu[i].name}
+ else picture(el,i)
+ }}))
+ const available=(i,period)=>Ops.left(s,d,period,i)+(order?.lines?.find(l=>l.i===i)?.q||0)
+ function adjust(i,period,n,target=d){
+ if(!Ops.schoolDays.includes(target))return alert('Select a day first.')
+ const l=entries.find(x=>x.d===target&&x.i===i&&x.b===period)
+ const remaining=order?available(i,period):Ops.left(s,target,period,i)
+ if(n>0&&(!Ops.open(s,target,period)||remaining<(l?.q||0)+n))return alert('No more available for this break.')
+ if(l)l.q+=n;else entries.push({d:target,b:period,i,q:n})
+ expanded.add(target);touched.add(target);entries=entries.filter(v=>v.q>0);dirty=true;render()
+ }
+ function render(){
+ tabs.forEach((el,j)=>{el.setAttribute('aria-pressed',j===b);el.disabled=!!order&&j!==order.b||chosen()&&!Ops.open(s,d,j)})
+ txt('.qmBreaks small',chosen()?'Order by '+s.breaks[b].cut:'Choose a day')
+ food.draw()
+ const items=$('#orderItems'),a=cartItems()
+ items.replaceChildren()
+ if(!order)set(saveBtn,'Proceed to Payment · '+cash(cost(a)))
+ for(const date of byDate(a)){
+ const group=document.createElement('details');group.open=expanded.has(date);group.classList.toggle('activeDate',date===d)
+ group.ontoggle=()=>{if(group.isConnected){if(group.open)expanded.add(date);else expanded.delete(date)}}
+ const rows=a.filter(l=>l.d===date)
+ group.innerHTML='<summary><b>'+cash(cost(rows))+'</b>'+dayName(date)+'<small>'+rows.reduce((n,l)=>n+l.q,0)+(rows.reduce((n,l)=>n+l.q,0)===1?' item':' items')+(date===d?' · Selected day':'')+'</small></summary>'
+ items.append(group)
+ let lastBreak
+ for(const l of rows){
+ if(lastBreak!==l.b){lastBreak=l.b;group.insertAdjacentHTML('beforeend','<h4>'+labels[l.b]+'</h4>')}
+ const row=summaryCard.cloneNode(true),q=t=>row.querySelector(t)
+ picture(q('img'),l.i);set(q('.meal-day'),s.menu[l.i].name);set(q('.meal-cal'),cash(l.q*s.menu[l.i].price))
+ const desc=q('.meal-desc');set(desc,'')
+ if(!order&&!problems(l)&&!touched.has(l.d))desc.insertAdjacentHTML('beforeend',badge('Saved for Later')+' ')
+ for(const delta of [-1,1]){
+ const button=document.createElement('button');button.ariaLabel=(delta===1?'Add ':'Remove ')+s.menu[l.i].name;set(button,delta===1?'+':'−')
+ button.onclick=()=>adjust(l.i,l.b,delta,l.d);desc.append(button)
+ if(delta===-1)desc.append(' '+l.q+' ')
+ }
+ if(!order&&problems(l)){desc.insertAdjacentHTML('beforeend',badge('Action Required · '+problems(l)))}
+ group.append(row)
+ }
+ }
+ const sub=sum(a),fees=fee(a)
+ jump.innerHTML='<span>View order · '+a.reduce((n,l)=>n+l.q,0)+'</span><span>'+cash(sub+fees)+' ›</span>';jump.hidden=visible||!a.length
+ txt('#subtotal',cash(sub));txt('#totalAmount',cash(sub+fees))
+ const r=$('#subtotal').parentElement.nextElementSibling;set(r.lastElementChild,cash(fees));if(r.nextElementSibling)r.nextElementSibling.style.display='none'
+ const time=$('.summaryblock .text-right')
+ if(time)set(time,byDate(a).length>1?byDate(a).length+' days':a.length?dayName(a[0].d):'')
+ note.innerHTML=esc(child().name)+'<br><strong style="font-size:17px">'+(chosen()?'Ordering for '+new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}):'Select a day')+'</strong>'+(order?' · Editing '+order.id:dirty?'<br>Unsaved changes':'')
+  txt('.balance-pill span:last-child',cash(TDC.available(s,s.active)))
+ }
+ handle(saveBtn,()=>{
+ if(order){
+ if(!confirm(entries.length?'Update this reservation to '+cash(sum(entries)+fee(entries))+'?':'Cancel this reservation?'))return
+ if(!mutate({type:entries.length?'replace':'cancel',entries,id:order.id},false))return
+ }else return checkout(cartItems(),a=>pay(a,[...touched],entries,()=>dirty=false))
+ dirty=false;location.href=back(d)
+ })
+ handle(reviewBtn,()=>{
+ if(!order)return saveLater()
+ if(dirty&&!confirm('Discard changes?'))return
+ dirty=false;location.href=back(d)
+ })
+ window.addEventListener('refreshmenu',render)
+ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+ render()
+}
+
+function familyHistory(){
+ $('.filters')?.remove()
+ $('#billing .table-controls .filter-btn')?.remove()
+ const search=$('#billing .table-search input')
+ if(search)search.value=''
+ if(search)search.oninput=()=>all('#billing tbody tr').forEach(row=>row.hidden=!row.innerText.toLowerCase().includes(search.value.toLowerCase())&&!row.textContent.toLowerCase().includes(search.value.toLowerCase()))
+ $('#calendar .action-btns button')?.remove()
+
+ const list=s.orders.filter(o=>o.child===s.active).reverse()
+ const body=$('#billing tbody')||$('tbody')
+ if(!body)return
+ Array.from(body.rows).forEach((row,i)=>{
+ const o=list[i];if(!o)return
+ row.cells[0].textContent=dayName(o.day)+' · B'+(o.b+1)
+ row.cells[4].innerHTML=badge(state(o))+(o.refund?' · '+cash(o.refund)+' returned':'')
+ row.cells[5].innerHTML=describe(o)+box(actionFor(o))
+ })
+ $('#billing')?.insertAdjacentHTML('afterbegin',box(studentPick()+'<b>'+cash(TDC.available(s,s.active))+' available</b>'+btn('Wallet activity','ledger')))
+ const cal=$('#calendar')
+ if(cal){
+ const grid=$('#calendarGrid')
+ if(grid)grid.innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<b>'+x+'</b>').join('')+Array.from({length:21},(_,i)=>{const d=Ops.day(i);return '<div class="calendar-day"><div class="day-num">'+d.slice(-2)+'</div>'+list.filter(o=>o.day===d).map(o=>'<small>'+describe(o)+' · '+stageLabel(o)+'</small>').join('<br>')+'</div>'}).join('')
+ txt('#monthYear','January 2027')
+ all('#prevMonth,#nextMonth,#calendar .page-header .action-buttons,#calendar .stat-subtext').forEach(x=>x.remove())
+ all('#calendar .stat-value').forEach((x,i)=>set(x,[cash(list.filter(Ops.paid).reduce((n,o)=>n+o.total-(o.refund||0),0)),list.filter(o=>o.status==='Reserved').length,cash(child().balance)][i]))
+ }
+ function switchTab(name){all('.tab-content').forEach(x=>{x.style.display=x.id===name?'block':'none';x.classList.toggle('active',x.id===name)});all('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===name))}
+ all('[data-tab]').forEach(x=>handle(x,()=>switchTab(x.dataset.tab)))
+ switchTab(location.hash==='#calendar'?'calendar':'billing')
+}
+function fund(){
+ txt('#walletBalance',(child().balance/100).toFixed(2));txt('.wallet-box h2','Top-Up · '+child().name)
+ $('#paymentMethod').innerHTML='<option>Demo payment · no real charge</option>'
+ $('.wallet-box').insertAdjacentHTML('afterbegin',box(studentPick()))
+ handle($('#addFundBtn'),()=>{
+ const v=$('#amountInput').value
+ if(!/^\d+(\.\d{1,2})?$/.test(v))return alert('Enter an amount in AED.')
+ if(mutate({type:'fund',amount:Math.round(+v*100)},false)){
+ txt('#walletBalance',(child().balance/100).toFixed(2));$('#amountInput').value=''
+ $('#successMsg').style.display='block';txt('#successMsg','Demo credit added · '+cash(TDC.available(s,s.active))+' available')
+ }
+ })
+}
+function printKitchen(rows,d,b,report){
+ const win=window.open('','_blank')
+ if(!win)return alert('Allow the print window and try again.')
+ const c=o=>s.students[o.child],mode=s.delivery[d+'-'+b]
+ const sorted=rows.slice().sort((a,b)=>(mode?c(a).room.localeCompare(c(b).room):0)||a.id.localeCompare(b.id))
+ const lines=o=>o.lines.filter((l,j)=>j!==o.refundLine)
+ const meals=o=>lines(o).map(l=>l.q+' × '+esc(s.menu[l.i].name)).join('<br>')
+ const totals=new Map()
+ for(const o of rows)for(const l of lines(o))totals.set(l.i,(totals.get(l.i)||0)+l.q)
+ const count=[...totals.values()].reduce((n,v)=>n+v,0)
+ const header='<header><small>THE DIGITAL CANTEEN   /   '+esc(s.school)+'</small><h1>'+report+' · '+s.breaks[b].name+'</h1><b>'+dayName(d)+' 2027   /   '+s.breaks[b].service+'   /   '+(mode?'Classroom delivery':'Fast Lane pickup')+'</b><p>'+rows.length+' orders   ·   '+count+' items   ·   Generated '+s.day+' '+s.time+(Ops.open(s,d,b)?'   ·   Preliminary — orders still open':'')+'</p></header>'
+ const table=(titles,data)=>'<table><thead><tr>'+titles.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+data.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ let body=''
+ if(report==='Preparation')body=table(['Menu item','Required','Prepared','Checked'],[...totals].sort(([i],[j])=>s.menu[i].name.localeCompare(s.menu[j].name)).map(([i,n])=>[esc(s.menu[i].name),'<b>'+n+'</b>','________','☐']))
+ else if(report==='Distribution')body=table(['Class','Student · ID','Order','Meals','Handover'],sorted.map(o=>[esc(c(o).room),esc(c(o).name)+'<br>'+esc(c(o).code),o.id,meals(o)+(o.note?'<br>'+esc(o.note):''),['Collected','Delivered'].includes(o.status)?o.status:'☐']))
+ else body='<div>'+sorted.map(o=>'<article><small>TDC · '+dayName(d)+' · '+s.breaks[b].name+' · #'+o.id+'</small><h3>'+esc(c(o).name)+' · '+esc(c(o).room)+'</h3>ID '+esc(c(o).code)+'<p>'+meals(o)+'</p>'+esc(o.note)+'</article>').join('')+'</div>'
+ win.document.title='TDC '+report+' '+d
+ win.document.head.insertAdjacentHTML('beforeend','<style>@page{size:A4;margin:14mm;@bottom-right{content:counter(page) " / " counter(pages)}}body{font:11pt/1.35 Arial;color:#252525}header{border-bottom:3px solid #c6a14b;margin-bottom:16px}small{color:#765813;font-weight:bold;letter-spacing:1px}h1,h3,p{margin:6px 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid #ccc;padding:6px}th{background:#f7efd9;border-top:1px solid #a78530}tr,article{break-inside:avoid}div{display:grid;grid-template-columns:1fr 1fr;gap:8px}article{padding:14px;border:1px dashed #888;min-height:38mm}thead{display:table-header-group}</style>')
+ win.document.body.innerHTML=header+body
+ win.print()
+}
+function csv(rows){
+ const blob=new Blob([rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'})
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TDC-'+page+'-'+s.day+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
+}
+function reports(){
+ const admin=page.startsWith('admin'),historyPage=page.endsWith('orderhistory')
+ const filters=$('.filters-card')||$('.filters-grid')
+ const table=$('main table'),body=table.querySelector('tbody')
+ const options=picker('tdDay',opt('','All dates','')+Array.from(new Set(s.orders.map(x=>x.day))).sort().reverse().map(d=>opt(d,dayName(d))).join(''))
+ const room=picker('tdRoom',opt('','All classes','')+s.classes.map(r=>opt(r,r)).join(''))
+ filters.innerHTML=box(options+room+'<input id="tdSearch" placeholder="Order, student or meal">'+(historyPage?'<label><input type="checkbox" id="cases"> Issues only</label>':'')+btn('Download CSV','csv')+btn('Print','print'))+'<div id="tdTotals" class="tdnote"></div>'
+ all('.pagination-container,.pagination-bar,.export-btns,.tabs-container,main .header-actions,main .button-group,main .search-wrapper,.kpi-trend,.pagination-footer').forEach(x=>x.remove())
+ const header=historyPage?['Order','Student','Class','Items','Total','Status','Resolution']:admin?['Item','Units','Food sales']:['Order','Day','Student','Items','Grade','Food sales']
+ table.querySelector('thead tr').innerHTML=header.map(x=>'<th>'+x+'</th>').join('')
+ let data=[]
+ function render(){
+ const q=$('#tdSearch').value.trim().toLowerCase()
+ const rows=s.orders.slice().reverse().filter(o=>{
+ const c=s.students[o.child]
+ return (!$('#tdDay').value||o.day===$('#tdDay').value)&&(!$('#tdRoom').value||c.room===$('#tdRoom').value)&&(!$('#cases')?.checked||o.issue)&&[o.id,c.code,c.name,describe(o)].join(' ').toLowerCase().includes(q)
+ })
+ const paid=rows.filter(Ops.paid),sales=paid.reduce((t,o)=>t+o.total-(o.refund||0)-s.breaks[o.b].fee,0),fees=paid.reduce((v,o)=>v+s.breaks[o.b].fee,0)
+ const items=s.menu.map((m,i)=>({name:m.name,n:paid.reduce((n,o)=>n+o.lines.reduce((a,l,j)=>a+(l.i===i&&j!==o.refundLine?l.q:0),0),0),price:m.price})).filter(m=>m.n).sort((a,b)=>b.n-a.n)
+ txt('#tdTotals',paid.length+' paid orders · Food sales '+cash(sales)+' · Refunds '+cash(rows.reduce((v,o)=>v+(o.refund||0),0))+(admin?' · Net TDC fees '+cash(fees):''))
+ data=historyPage?rows.map(o=>[o.id+' · '+o.day,s.students[o.child].name,s.students[o.child].room,describe(o),cash(o.total),o.status,[o.issue,o.verdict,o.refund?cash(o.refund):''].filter(Boolean).join(' · ')]):admin?items.map(m=>[m.name,m.n,cash(m.n*m.price)]):paid.map(o=>[o.id,o.day,s.students[o.child].name,describe(o),s.students[o.child].room,cash(o.total-(o.refund||0)-s.breaks[o.b].fee)])
+ body.innerHTML=data.map((row,i)=>'<tr>'+row.map((v,j)=>'<td>'+esc(v)+(historyPage&&j===6?actions(rows[i]):'')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="7">No matching records</td></tr>'
+ if(!historyPage&&admin){
+ all('.kpi-value').forEach((x,i)=>{x.removeAttribute('data-count');set(x,[items.reduce((n,m)=>n+m.n,0),cash(sales),cash(fees)][i])});set(all('.kpi-label')[2],'Net service fees')
+ }else if(!historyPage){
+ const cards=all('.chart-card')
+ if(cards[0])cards[0].innerHTML='<h3>Food sales by day</h3>'+[...new Set(paid.map(o=>o.day))].map(d=>box(dayName(d)+' · '+cash(paid.filter(o=>o.day===d).reduce((n,o)=>n+o.total-(o.refund||0)-s.breaks[o.b].fee,0)))).join('')
+ if(cards[1])cards[1].innerHTML='<h3>Most ordered</h3>'+items.slice(0,5).map(m=>box(m.name+' · '+m.n+' units')).join('')
+ }
+ }
+ function actions(o){
+ if(!Ops.paid(o)||o.refund)return ''
+ if(admin)return o.verdict==='Verified'?btn('Refund','refund:'+o.id):''
+ if(!o.issue)return btn('Report','issue:'+o.id)
+ return o.verdict?'':btn('Verify','verify:'+o.id)+btn('Decline','decline:'+o.id)
+ }
+ render();filters.oninput=render;return cmd=>{if(cmd==='csv')csv([header,...data])}
+}
+function users(){
+ const body=$('.data-table tbody'),tabs=$('.card-header .tabs')
+ let role='Student'
+ const roles=['School Manager','Student','Parent','Canteen Manager','Kitchen Staff']
+ $('.page-header .header-actions').innerHTML=box(btn('Add user','adduser')+btn('Export CSV','csv'))
+ $('.sort-by').innerHTML='<input class="tdpick" id="userQuery" placeholder="Name or ID">'
+ all('.pagination,.pagination-container,.pagination-footer').forEach(x=>x.remove())
+ const rows=()=>[...s.students.map((v,i)=>({...v,role:'Student',ref:'students',i})),...s.parents.map((v,i)=>({...v,role:'Parent',ref:'parents',i})),...s.staff.map((v,i)=>({...v,ref:'staff',i}))]
+ function draw(){
+ tabs.innerHTML=roles.map((r,i)=>'<button class="tab '+(role===r?'active':'')+'" data-op="role:'+i+'">'+r+'</button>').join('')
+ body.innerHTML=rows().filter(x=>x.role===role&&(x.name+' '+x.code).toLowerCase().includes($('#userQuery').value.toLowerCase())).map(x=>'<tr><td></td><td>'+esc(x.name)+' · '+x.code+'</td><td>'+x.role+'</td><td>'+(x.disabled?'Inactive':'Active')+'</td><td>'+btn('Edit','rename:'+x.ref+':'+x.i)+btn(x.disabled?'Activate':'Deactivate','toggle:'+x.ref+':'+x.i)+(x.ref==='staff'?btn('Assign role','assign:'+x.i):'')+'</td></tr>').join('')
+ }
+ $('#userQuery').oninput=draw;draw()
+ return (cmd,a,i)=>{
+ if(cmd==='role'){role=roles[a];draw()}
+ if(cmd==='csv')csv([['ID','Name','Role','Status'],...rows().map(x=>[x.code,x.name,x.role,x.disabled?'Inactive':'Active'])])
+ if(cmd==='toggle')config(y=>{y[a][i].disabled=!y[a][i].disabled},'Changed access for '+s[a][i].code)
+ if(cmd==='assign'){
+ const v=prompt('Choose 1 School Manager, 2 Canteen Manager, 3 Kitchen Staff')
+ if(['1','2','3'].includes(v))config(y=>y.staff[a].role=['School Manager','Canteen Manager','Kitchen Staff'][+v-1],'Updated staff role '+s.staff[a].code)
+ }
+ if(['rename','adduser'].includes(cmd)){
+ const name=prompt('Fictional full name',cmd==='rename'?s[a][i].name:'')?.trim()
+ if(!name)return
+ if(!/^[\p{L} .'-]{2,45}$/u.test(name))return alert('Use letters and spaces for a fictional name.')
+ config(y=>{
+ if(cmd==='rename')y[a][i].name=name
+ else if(role==='Student')y.students.push({name,code:String(10401+y.students.length),parent:0,room:y.classes[0],balance:0})
+ else if(role==='Parent')y.parents.push({name,code:'P'+(101+y.parents.length)})
+ else y.staff.push({name,code:'E'+(201+y.staff.length),role})
+ },cmd+' '+name)
+ }
+ }
+}
+function initCart(){
+ const icon=document.createElement('button')
+ icon.id='headerCart'
+ icon.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M1 3h3l3 13h12l3-9H5"/><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg><span></span>'
+ const drawer=document.createElement('dialog')
+ drawer.id='activeCart'
+ document.body.append(drawer)
+ icon.querySelector('span').before('Cart')
+ const mobile=$('.familyBrand'),desktop=$('main > header .header-right')||$('main > header')
+ function placeCart(){
+ const bar=mobile&&getComputedStyle(mobile).display!=='none'?mobile:desktop
+ if(!bar||icon.parentElement===bar)return
+ if(bar===mobile)bar.insertBefore(icon,bar.querySelector('button'))
+ else bar.prepend(icon)
+ }
+ placeCart()
+ addEventListener('resize',placeCart)
+ new MutationObserver(placeCart).observe(document.body,{attributes:true,attributeFilter:['data-layout']})
+ function refresh(data=s){
+ const {items,b,d}=familySlot(data),n=items.reduce((t,l)=>t+l.q,0)
+ icon.lastChild.textContent=n;icon.lastChild.hidden=!n
+ icon.title=icon.ariaLabel='Quick cart · '+data.students[data.active].name+' · '+(d?dayName(d)+' · Break '+(b+1):'Closed')+' · '+n+' items'
+ }
+ window.refreshBadge=refresh
+ const sync=()=>{refresh();if(page.endsWith('dashboard'))window.dispatchEvent(new Event('balancechange'))}
+ function paint(method){
+ const {items,b,d,key}=familySlot(s),amount=sum(items)+(items.length?s.breaks[b].fee:0)
+ const heading=esc(child().name)+(d?' · '+dayName(d)+' · Break '+(b+1):' · Closed')
+ drawer.innerHTML='<button class="exit" aria-label="Close cart">×</button><h2>Quick order cart</h2><p>'+heading+'</p>'
+ drawer.firstChild.onclick=()=>drawer.close()
+ if(!items.length){drawer.insertAdjacentHTML('beforeend','<p>This cart is empty.</p><a href="'+prefix+'dashboard.html">Browse meals →</a>');return}
+ for(const l of items){
+ const el=document.createElement('div');el.className='cartRow'
+ el.innerHTML='<div><b>'+esc(s.menu[l.i].name)+'</b><br>'+cash(s.menu[l.i].price*l.q)+'</div><button aria-label="Remove one">−</button>'+l.q+'<button aria-label="Add one">+</button>'
+ el.querySelectorAll('button').forEach((button,i)=>{
+ button.disabled=!!method||i===1&&l.q>=Ops.left(s,d,b,l.i)
+ button.onclick=()=>{
+ const next=structuredClone(s),lines=next.quickCarts[key]
+ lines.find(v=>v.i===l.i).q+=i?1:-1
+ next.quickCarts[key]=lines.filter(x=>x.q)
+ try{write(next,false);sync();paint()}catch(e){alert(e.message)}
+ }
+ })
+ drawer.append(el)
+ }
+ drawer.insertAdjacentHTML('beforeend','<p>Service fee · '+cash(s.breaks[b].fee)+'</p><h3>Total · '+cash(amount)+'</h3><p>Wallet available · '+cash(TDC.available(s,s.active))+'</p>')
+ function action(text,fn){
+ const button=document.createElement('button');button.className='cartAction';button.textContent=text;button.onclick=fn;drawer.append(button)
+ }
+ if(!method){
+ action('Pay by Wallet',()=>paint('wallet'));action('Pay by Card',()=>paint('card'))
+ return
+ }
+ const request={type:'confirm',entries:items.map(l=>({...l,d,b})),method,student}
+ action('Edit cart',()=>paint())
+ try{Ops.apply(s,request)}catch(e){
+ const error=document.createElement('p');error.textContent=e.message;drawer.append(error)
+ if(e.message.includes('Insufficient available'))action('Top-Up',()=>{
+ const value=prompt('Demo top-up in AED',((amount-TDC.available(s,s.active))/100).toFixed(2))
+ if(value&&/^\d+(\.\d{1,2})?$/.test(value)&&mutate({type:'fund',amount:Math.round(+value*100)},false)){sync();paint(method)}
+ })
+ return
+ }
+ action('Confirm demo '+method+' payment',()=>{
+ try{
+ const next=Ops.apply(s,request);delete next.quickCarts[key];write(next,false)
+ drawer.close();sync();alert('Order confirmed · '+cash(amount)+' reserved.')
+ if(!page.endsWith('menuorder')&&!page.endsWith('dashboard'))location.reload()
+ }catch(e){alert(e.message)}
+ })
+ }
+ icon.onclick=()=>{paint();drawer.showModal()}
+ drawer.addEventListener('click',e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()})
+ refresh()
+}
+
+function integrations(){
+ let action=()=>{}
+ const name=page
+ const isSchedule=['parentpre-order','studentpre-order'].includes(page)
+ if(page.startsWith('kitchen')&&inactive('Kitchen Staff')||page.startsWith('canteenmanager')&&inactive('Canteen Manager')){
+ $('main').innerHTML='<div class="tdnote">No active staff for this role. <a href="demo.html">Return to demo</a></div>';return true
+ }
+ const family=page.startsWith('parent')||student
+ if(family&&(student?s.students[s.active].disabled:s.parents[0].disabled)){
+ $('main').innerHTML='<div class="tdnote">This account is inactive. Contact the School Manager. <a href="demo.html">Return to demo</a></div>';return true
+ }
+ if(family&&typeof familySlot==='function'&&!/(dashboard|cart|pre-order2?|menuorder|preorder-meal-edit|paywallet|payprocesscard)$/.test(page))initCart()
+ if(window.quickMeals){plan(false,true);return true}
+ if(isSchedule||['parentmenuorder','studentmenuorder'].includes(page)){plan(isSchedule);return true}
+ if(page===prefix+'addfund'){fund();txt('#addFundBtn','Top-Up')}
+ if(page===prefix+'paythecard'){
+ const input=$('#topup input[type=number]')
+ const amounts=all('#topup .stat-value')
+ const update=()=>{set(amounts[0],cash(TDC.available(s,s.active)));set(amounts[1],cash(Math.round(Number(input.value)*100)))}
+ txt('#topup h2','Top-Up · '+child().name)
+ txt('#topup h2 + p','Simulated payments only. No real card details required.')
+ all('#card input[type=text],#topup input[type=text]').forEach(x=>{x.disabled=true;x.autocomplete='off'})
+ $('#card').insertAdjacentHTML('afterbegin','<div class="tdnote">Demo cards only · '+esc(child().name)+' · No real card details are collected.</div>')
+ if(input){
+ input.oninput=update;update()
+ const pay=$('#topup .payWalletBtn')
+ set(pay,'Confirm demo top-up')
+ pay?.addEventListener('click',e=>{
+ e.preventDefault();e.stopImmediatePropagation()
+ if(!/^\d+(\.\d{1,2})?$/.test(input.value))return alert('Enter an amount in AED.')
+ if(mutate({type:'fund',amount:Math.round(Number(input.value)*100)},false)){input.value='';update();alert('Demo top-up complete. Available: '+cash(TDC.available(s,s.active)))}
+ },true)
+ }
+ }
+ if(page===prefix+'settingalert'){
+ const panel=$('#preferences'),id=student?'student'+s.active:'parent',prefs=s.alertPrefs?.[id]||{}
+ const alerts=['Meal pickup alerts','Low balance warning','Weekly nutrition report','Email digest']
+ panel.innerHTML=`<small>ACCOUNT PREFERENCES</small><h1>Settings</h1>
+ <form><div class="prefGrid"><section><h2>Notifications</h2>
+ <div class="prefContact"><label>Mobile number<input type="tel" required pattern="[+0-9 ()-]{7,24}" value="${esc(prefs.phone||'+971 (55) 012-3456')}"></label><span>Verified</span></div>
+ ${alerts.map((label,i)=>'<label class="prefLine">'+label+'<input type="checkbox" '+((prefs.flags?.[i]??i!==2)?'checked':'')+'></label>').join('')}
+ <p>Demo only. No messages are sent.</p></section>
+ ${student?'':'<section><h2>Daily spending limits</h2><p>Set a daily limit per child. Enter 0 for no limit.</p>'+s.students.slice(0,2).map(c=>'<label class="prefLimit">'+esc(c.name)+' · '+esc(c.room)+'<span>AED<input required type="number" min="0" step="0.01" value="'+((c.cap||0)/100).toFixed(2)+'"></span></label>').join('')+'</section>'}</div>
+ <div class="prefSave"><output role="status"></output><button>Save settings</button></div></form>`
+ const phone=panel.querySelector('input[type=tel]')
+ const verify=()=>{const ok=phone.value==='+971 (55) 012-3456';const badge=panel.querySelector('.prefContact span');badge.textContent=ok?'✓ Verified':'Unverified';badge.classList.toggle('pending',!ok)}
+ verify();phone.oninput=verify
+ panel.querySelector('form').oninput=()=>set(panel.querySelector('output'),'')
+ panel.querySelector('form').onsubmit=e=>{
+ e.preventDefault()
+ const next=structuredClone(s)
+ next.alertPrefs??={}
+ next.alertPrefs[id]={phone:phone.value,flags:all('#preferences input[type=checkbox]').map(el=>el.checked)}
+ if(!student)all('.prefLimit input').forEach((el,i)=>next.students[i].cap=Math.round(+el.value*100))
+ try{write(next,false);set(panel.querySelector('output'),'Settings saved')}catch(error){alert(error.message)}
+ }
+ }
+ if(page==='parentschildren'){
+ const draw=()=>{$('tbody').innerHTML=s.students.slice(0,2).map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td>'+(i?7:9)+'</td><td>'+x.room+'</td><td>'+(x.cap?cash(x.cap):'No limit')+'</td><td>'+s.school+'</td><td>'+(x.disabled?'Inactive':'Active')+'</td><td>'+btn(s.active===i?'Selected':'Select','select:'+i)+btn('Daily limit','controls:'+i)+'</td></tr>').join('')}
+ draw();$('.pagination-container')?.remove()
+ }
+ if(page==='schoolmanageruser')action=users()
+ if(['schoolmanagerorderhistory','adminpanelorderhistory','adminpanelreports','schoolmanagersalesreport'].includes(page))action=reports()
+ if(page==='adminpaneldashboard'){
+ const paid=today().filter(Ops.paid)
+ const totals=s.menu.map((m,i)=>({i,...m,count:paid.reduce((n,o)=>n+o.lines.reduce((v,l,j)=>v+(l.i===i&&j!==o.refundLine?l.q:0),0),0)})).sort((a,b)=>b.count-a.count)
+ all('.selling-item').forEach((el,i)=>{
+ const m=totals[i];el.querySelector('img').src=img(m.i);el.querySelector('img').alt=m.name
+ set(el.querySelector('.item-name'),m.count?m.name:'—');set(el.querySelector('.item-meta'),m.count+' sold today');set(el.querySelector('.item-price'),cash(m.count*m.price));el.querySelector('.item-change')?.remove()
+ })
+ $('.view-all').href='adminpanelorderhistory.html'
+ $('.bottom-grid tbody').innerHTML=today().slice(0,5).map(o=>'<tr><td>#'+o.id+'</td><td>'+s.school+'</td><td>'+esc(s.students[o.child].name)+'</td><td>'+cash(Ops.paid(o)?o.total-(o.refund||0):0)+'</td><td>'+o.status+'</td></tr>').join('')
+ all('.charts-grid .chart-card').forEach((el,i)=>{
+ el.innerHTML='<h3 class="chart-title">'+(i?'Fulfilment today':'Sales today · '+s.school)+'</h3>'+(i?['Reserved','Queued','Preparing','Ready','Dispatched','Collected','Delivered','Missing','Absent','Refunded'].map(k=>box(k+' · '+today().filter(o=>o.status===k).length)).join(''):s.breaks.map((br,b)=>box(br.name+' · '+cash(paid.filter(o=>o.b===b).reduce((n,o)=>n+o.total-(o.refund||0),0)))).join(''))
+ })
+
+ $('.stats-grid')?.insertAdjacentHTML('beforebegin',box('<a href="adminpanelorderhistory.html">Review school-verified cases →</a>'))
+ all('.stat-value').forEach((x,i)=>{const n=[1,s.students.length,today().length,today().filter(Ops.paid).reduce((v,o)=>v+o.total-(o.refund||0),0)/100][i];x.dataset.target=n;set(x,n)})
+ }
+ if(page==='adminpaneluserrolepermission'){
+ $('main .header-actions')?.remove()
+ $('.table-body').innerHTML=[['Kitchen Staff','Prepare and mark orders ready','prepare'],['Kitchen Staff','Confirm pickup and classroom distribution','collect'],['Canteen Manager','Change TDC stock allocations','stock']].map(([role,label,k])=>'<div class="table-row"><b>'+role+'</b><div class="role-description">'+label+'</div><div>'+(s.permissions[k]?'Enabled':'Disabled')+'</div>'+btn('Change','perm:'+k)+'</div>').join('')+'<div class="tdnote">Simulation only · Recent changes<br>'+s.audit.slice(-5).map(esc).join('<br>')+'</div>'
+ all('main .pagination-container,main .pagination').forEach(x=>x.remove())
+ }
+ if(manager){
+ const header=$('.menu-grid')
+ header?.insertAdjacentHTML('beforebegin','<details><summary>Stock by day and break</summary>'+box(picker('allocDay',Ops.schoolDays.filter(d=>d>=s.day).map(d=>opt(d,dayName(d))).join(''))+picker('allocBreak',s.breaks.map((r,i)=>opt(i,r.name)).join(''))+picker('allocItem',s.menu.map((m,i)=>opt(i,m.name)).join(''))+btn('Edit allocation','alloc'))+'</details>'+box('<a href="kitchendashboard.html">Kitchen operations →</a>'))
+ }
+ if(page==='schoolmanagerdashboard')handle(all('button').find(x=>x.textContent.trim()==='View All History'),()=>location.href='schoolmanagerorderhistory.html')
+ if(page==='schoolmanagerdashboard')$('.stats-grid')?.insertAdjacentHTML('beforebegin',box('<a href="schoolmanagerorderhistory.html">Verify reported orders →</a>'))
+ document.addEventListener('change',e=>{
+ if(e.target.id!=='tdchild')return
+ const model=structuredClone(s);model.active=+e.target.value
+ try{write(model,false)}catch(error){e.target.value=s.active;return alert(error.message)}
+ const row=e.target.closest('.tdrow');row.remove()
+ if(page==='parentsorderhistory'){history();familyHistory();fadeContent($('#billing'))}
+ if(page==='parentsaddfund'){fund();fadeContent($('.wallet-box'))}
+ $('#tdchild')?.focus({preventScroll:true})
+ })
+ document.addEventListener('click',e=>{
+ const op=e.target.closest('[data-op]')?.dataset.op
+ if(!op)return
+ e.preventDefault()
+ const [cmd,id,i]=op.split(':'),o=s.orders.find(x=>x.id===id)
+ try{
+ action(cmd,id,i)
+ if(cmd==='print')window.print()
+ if(cmd==='ledger')alert(s.log.filter(x=>x.child===s.active).slice(-18).reverse().map(l=>l.at+' · '+l.id+' · '+l.kind+' '+(l.amount?cash(l.amount):'')).join('\n'))
+ if(cmd==='cancel'&&confirm('Cancel #'+id+' and release the reservation?'))mutate({type:'cancel',id})
+ if(cmd==='edit'){
+ const n=prompt('Choose a meal number\n'+s.menu.map((x,j)=>(j+1)+' · '+x.name+' · '+cash(x.price+s.breaks[o.b].fee)).join('\n'))
+ if(n&&s.menu[+n-1])mutate({type:'edit',id,i:+n-1})
+ }
+ if(cmd==='issue'){
+ const v=prompt('Issue for #'+id+' · 1 Missing, 2 Incorrect, 3 Damaged, 4 Other')
+ if(['1','2','3','4'].includes(v))mutate({type:'issue',id,reason:['Missing','Incorrect','Damaged','Other'][+v-1]})
+ }
+ if(cmd==='verify'||cmd==='decline')mutate({type:'verify',id,approve:cmd==='verify'})
+ if(cmd==='refund'){
+ const v=prompt('0 · Full order including fee '+cash(o.total)+(o.lines.length>1?'\nOr refund one complete item line without fee:\n'+o.lines.map((l,j)=>(j+1)+' · '+s.menu[l.i].name+' '+cash(l.q*s.menu[l.i].price)).join('\n'):''),'0')
+ if(v!==null&&/^\d+$/.test(v)&&(+v===0||o.lines.length>1&&o.lines[+v-1]))mutate({type:'refund',line:+v-1,id})
+ }
+ if(cmd==='perm')config(y=>y.permissions[id]=!y.permissions[id],'Changed '+id+' permission')
+ if(cmd==='select'){
+ const copy=structuredClone(s);copy.active=+id;write(copy,false)
+ all('[data-op^="select:"]').forEach(el=>{const on=el.dataset.op==='select:'+s.active;el.setAttribute('aria-pressed',on);set(el,on?'Selected':'Select')})
+ }
+ if(cmd==='controls'){
+ const cap=prompt('Daily cap in AED · 0 for no limit',(s.students[id].cap||0)/100)
+ if(cap===null||!/^\d+(\.\d{1,2})?$/.test(cap))return
+ config(y=>y.students[id].cap=Math.round(+cap*100),'Updated spending limit')
+ }
+ if(cmd==='alloc'){
+ const d=$('#allocDay').value,b=+$('#allocBreak').value,i=+$('#allocItem').value
+ const v=prompt(Ops.left(s,d,b,i)+' available. Set total digital allocation',Ops.stock(s,d,b,i))
+ if(v!==null&&/^\d+$/.test(v))mutate({type:'alloc',d,b,i,n:+v})
+ }
+ }catch(err){alert(err.message)}
+ })
+ return isSchedule
+}
+
+document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
+ try{run()}finally{delete document.documentElement.dataset.tdcStart}
+},0))
+})()

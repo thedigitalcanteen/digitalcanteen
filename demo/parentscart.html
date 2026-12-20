@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="jquery.min.js"></script>
 	<link rel="stylesheet" href="Parents/css/style.css">
 
 
@@ -37,7 +45,7 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="family.css"><script defer src="family.js"></script></head>
 
 <style>
     @media (max-width: 992px) {
@@ -736,7 +744,7 @@ $(document).ready(function(){
 <aside>
     <div class="logo">
         <div class="logo-icon">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Parents/images/canteen_logo.png">
             </a>
         </div>
@@ -750,26 +758,18 @@ $(document).ready(function(){
             <li><a href="parentsorderhistory.html" class="">Order & Billing History</a></li>
             <!-- <li><a href="parentsschoolmenu.html" class="">School Menus</a></li> -->
             <li><a href="parentpre-order.html" class="">Schedule Your Order</a></li>
-            <li><a href="parentspaythecard.html" class="">TopUp & Cards</a></li>
+            <li><a href="parentspaythecard.html" class="">Top-Up & Cards</a></li>
             <li><a href="parentssettingalert.html" class="">Settings</a></li>
             <!-- <li><a href="parentsbilling.html" class="">Order & Billing History</a></li> -->
         </ul>
-    </nav>
-
-    
-    <div class="plan-card">
-        <h3>Basic Plan</h3>
-        <p>Choose the plan that fits your needs and subscribe in just a few clicks. Simple pricing, no hassle.</p>
-        <a class="update-btn" href="parentspackages.html">Update Plan</a>
-    </div>
-</aside>
+    </nav><div class="plan-card"><h3>Basic Plan</h3><p>Explore our subscription options.</p><a class="update-btn" href="parentspackages.html">Update Plan</a></div></aside>
 
 <script>
 const rangeInput = document.getElementById("priceRange");
 const priceValue = document.getElementById("priceValue");
 
 // Update value while sliding
-rangeInput.addEventListener("input", function() {
+rangeInput?.addEventListener("input", function() {
     priceValue.textContent = this.value+'AED';
 });
 </script>
@@ -1092,7 +1092,7 @@ $(document).ready(function(){
                         <h2 class="text-3xl font-bold mb-1">Cart</h2>
                         <p class="text-gray-400 text-sm">Review your meals and manage your weekly canteen plan in AED.</p>
                     </div>
-                    <a href="parentspaythecard.html?Topup=1" class="bg-gray-100 text-gray-600 px-6 py-2 rounded-lg font-semibold text-sm topupsetcolor">Top-Up</a>
+                    <a href="parentsaddfund.html" class="bg-gray-100 text-gray-600 px-6 py-2 rounded-lg font-semibold text-sm topupsetcolor">Top-Up</a>
                 </div>
 
                 <!-- Main Orders -->
@@ -1313,7 +1313,7 @@ $(document).ready(function(){
         </div>
     </main>
 
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 
 </body>
@@ -1485,7 +1485,7 @@ document.addEventListener("DOMContentLoaded", function () {
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
-    const monthTitle = document.getElementById("calendarMonth");
+    if(!document.getElementById("calendarMonth"))return;const monthTitle = document.getElementById("calendarMonth");
     const calendarDays = document.getElementById("calendarDays");
     const prevBtn = document.getElementById("prevMonth");
     const nextBtn = document.getElementById("nextMonth");

@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
     
         <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">    
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="jquery.min.js"></script>
         <style>
         :root {
             --primary-yellow: #d4af37;
@@ -1186,7 +1194,7 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script></head>
 <script>
 $(document).ready(function(){
 
@@ -1232,18 +1240,17 @@ $(document).ready(function(){
 <aside class="sidebar">
     <div class="custom-logo">
         <div class="logo-top">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Students/images/canteen_logo.png">
             </a>
         </div>
     </div>
     <ul class="nav-menu">
-                <li class="nav-item active"><a href="kitchendashboard.html" class="">Overview</a></li>
-        <li class="nav-item "><a href="kitchenpending.html" class="">Upcoming Orders</a></li>
-        <li class="nav-item "><a href="kitchenorderqueue.html" class="">Order in Queue</a></li>
-        <li class="nav-item "><a href="kitchenunderprocess.html" class="">Under Process</a></li>
-        <li class="nav-item "><a href="kitchenreadyforpick.html" class="">Ready Orders</a></li>
-        <li class="nav-item "><a href="kitchensettingalert.html" class="">Settings</a></li>
+                <li class="nav-item active"><a href="kitchendashboard.html">Overview</a></li>
+<li class="nav-item "><a href="kitchenpending.html">Upcoming Orders</a></li>
+<li class="nav-item "><a href="kitchenorderqueue.html">Current Orders</a></li>
+<li class="nav-item "><a href="kitchenhistory.html">Order History</a></li>
+<li class="nav-item "><a href="kitchensettingalert.html">Settings</a></li>
     </ul>
     
 </aside>
@@ -1259,15 +1266,7 @@ $(document).ready(function(){
 }
 </style>
 
-<script>
-const rangeInput = document.getElementById("priceRange");
-const priceValue = document.getElementById("priceValue");
 
-// Update value while sliding
-rangeInput.addEventListener("input", function() {
-    priceValue.textContent = this.value+'AED';
-});
-</script>
 <style>
     .update-btn{display: block;text-align: center;text-decoration:none;}
     .nav-menu a{text-decoration:none;color: var(--text-muted);display:block;     padding: 12px 20px;}
@@ -1323,97 +1322,11 @@ rangeInput.addEventListener("input", function() {
 </style>
         <div id="notificationContainer"></div>
 
-<script>
-function showNotification(orderNumber, breakTime) {
-    const container = document.getElementById("notificationContainer");
-
-    const notif = document.createElement("div");
-    notif.className = "notification-popup";
-
-    notif.innerHTML = `
-        <div class="notif-content">
-            <div class="notif-icon">
-                <i class="fa-solid fa-bell"></i>
-            </div>
-            <div class="notif-text">
-                <h4>New Order #${orderNumber} received</h4>
-                <p>(Break: ${breakTime})</p>
-            </div>
-        </div>
-        <div class="notif-actions">
-            <button class="btn btn-primary" onclick="showModal()">View Order</button>
-            <button class="btn btn-outline dismiss-btn">Dismiss</button>
-        </div>
-    `;
-
-    container.appendChild(notif);
-
-    const notifications = container.querySelectorAll(".notification-popup");
-
-    notifications.forEach((el, index) => {
-        if (index === 0) {
-            el.style.top = "100px";
-        } else if (index === 1) {
-            el.style.top = "280px";
-        } else if (index === 2) {
-            el.style.top = "460px";
-        }
-    });
-
-    // Dismiss button
-    notif.querySelector(".dismiss-btn").addEventListener("click", function() {
-        notif.remove();
-
-        // Recalculate positions after remove
-        const remaining = container.querySelectorAll(".notification-popup");
-
-        remaining.forEach((el, index) => {
-            if (index === 0) {
-                el.style.top = "100px";
-            } else if (index === 1) {
-                el.style.top = "280px";
-            } else if (index === 2) {
-                el.style.top = "460px";
-            }
-        });
-    });
-}
-</script>
 
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
 
-    let count = 0;
-    const interval = setInterval(() => {
-        count++;
-        showNotification(1024 + count, "10:30 AM");
 
-        if (count === 3) {
-            clearInterval(interval);
-        }
-    }, 3000);
-
-});
-
-</script>
-<!-- <script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    let count = 0;
-    const MAX_CALLS = 10;
-
-    const interval = setInterval(() => {
-        count++;
-        showNotification(1024 + count, "10:30 AM");
-
-        if (count >= MAX_CALLS) {
-            clearInterval(interval);
-        }
-    }, 3000);
-
-});
-</script> -->
+<!--  -->
 
         <main class="content">
             <!-- Notification Popup -->
@@ -1965,248 +1878,12 @@ document.addEventListener("DOMContentLoaded", function () {
         </style>
         </div>
 
-        <script>
-const modal = document.getElementById("orderModal");
-const closeBtn = document.getElementById("closeModal");
+        
 
-// Show Modal
-function showModal() {
-    modal.style.display = "flex";
-}
 
-// Hide Modal
-function hideModal() {
-    modal.style.display = "none";
-}
+            </div>
 
-// Click Cancel button
-closeBtn.addEventListener("click", hideModal);
-
-// Optional: Click outside modal to close
-modal.addEventListener("click", function(e) {
-    if (e.target === modal) {
-        hideModal();
-    }
-});
-</script>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const orderModal = document.getElementById("orderModal");
-    const rejectModal = document.getElementById("rejectModel");
-
-    const StaffAvailable = document.getElementById("StaffAvailable");
-    const staffBox = document.querySelector(".staffopenclose");
-
-    const openRejectBtn = document.getElementById("openRejectModal");
-    const cancelRejectBtn = rejectModal.querySelector(".btn-cancel");
-
-    const popupbtnAccept = orderModal.querySelector(".popup-btn-primary");
-    const popupbtnAcceptOnly = orderModal.querySelector(".popup-btn-secondary");
-
-    const confirmBtn = rejectModal.querySelector(".btn-confirm");
-
-    StaffAvailable.addEventListener("click", function () {
-
-        if (staffBox.style.display === "none" || staffBox.style.display === "") {
-            staffBox.style.display = "block";
-        } else {
-            staffBox.style.display = "none";
-        }
-
-    });
-    // Open Reject Modal when clicking Cancel and Return
-    openRejectBtn.addEventListener("click", function () {
-        orderModal.style.display = "none";   // hide first modal
-        rejectModal.style.display = "flex";  // show reject modal
-    });
-
-    // Close Reject Modal when clicking Cancel button
-    cancelRejectBtn.addEventListener("click", function () {
-        rejectModal.style.display = "none";
-    });
-
-    confirmBtn.addEventListener("click", function () {
-        rejectModal.style.display = "none";
-    });
-
-    popupbtnAccept.addEventListener("click", function () {
-        orderModal.style.display = "none";
-    });
-
-    popupbtnAcceptOnly.addEventListener("click", function () {
-        orderModal.style.display = "none";
-    });
-
-});
-</script>
-
-<script>
-$(document).ready(function(){
-
-    $('#staffSelect').change(function(){
-
-        if($(this).val() !== ""){
-            $('#transferBtn').fadeIn(200); // show
-        }else{
-            $('#transferBtn').fadeOut(200); // hide
-        }
-
-    });
-
-});
-</script>        <footer>
-    Design and Develop By RSI Concepts
-</footer>    </div>
-<script>
-$(document).ready(function(){
-
-    $('.transferstaff').on('change', function(){
-
-        let staff = $(this).val();
-
-        // Ignore default option
-        if(staff === 'select a staff'){
-            $('.staff-msg').hide();
-            return;
-        }
-
-        // Show message
-        $('.staff-msg')
-            .text('Successfully Transfer for ' + staff)
-            .fadeIn();
-
-        // Hide after 5 seconds
-        setTimeout(function(){
-            $('.staff-msg').fadeOut();
-        }, 5000);
-
-    });
-
-});
-</script>
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 
-<script>
-let orderCount = 9930;
-const MAX_ORDERS = 10;
-const ITEMS_PER_PAGE = 6;
 
-let runCount = 0;
-let intervalId = null;
-let currentPage = 1;
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const queueColumn = document.querySelector('.queue-column');
-
-    if (!queueColumn) return;
-
-    intervalId = setInterval(() => addNewOrder(queueColumn), 5000);
-
-    document.querySelector('.next-btn').addEventListener('click', () => {
-        currentPage++;
-        renderPagination(queueColumn);
-    });
-
-    document.querySelector('.prev-btn').addEventListener('click', () => {
-        currentPage--;
-        renderPagination(queueColumn);
-    });
-
-    renderPagination(queueColumn);
-});
-
-function addNewOrder(queueColumn) {
-
-    runCount++;
-
-    if (runCount === 10) {
-        clearInterval(intervalId);
-        return;
-    }
-
-    orderCount++;
-
-    const card = document.createElement('div');
-    card.className = 'queue-card';
-    card.innerHTML = `
-        <div class="card-top">
-            <div class="order-id-badge">#ORD-${orderCount}</div>
-            <div class="pickup-time-label">
-                <span>Pickup Time</span>
-                <b>1:00 PM</b>
-            </div>
-        </div>
-        <div class="student-info">
-            <h4>New Student</h4>
-            <p>Grade 10-A</p>
-        </div>
-        <div class="card-divider"></div>
-        <div class="card-footer">
-            <div class="item-count">
-                <i class="fa-solid fa-basket-shopping"></i> 2 Items
-            </div>
-            <button class="view-details-btn" onclick="showModal()">View Details</button>
-        </div>
-    `;
-
-    const firstCard = queueColumn.querySelector('.queue-card');
-    firstCard
-        ? queueColumn.insertBefore(card, firstCard)
-        : queueColumn.appendChild(card);
-
-    while (queueColumn.querySelectorAll('.queue-card').length > MAX_ORDERS) {
-        queueColumn.lastElementChild.remove();
-    }
-
-    currentPage = 1; // always go to first page
-    renderPagination(queueColumn);
-}
-
-function renderPagination(queueColumn){
-
-    const cards = queueColumn.querySelectorAll('.queue-card');
-    const totalItems = cards.length;
-
-    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
-
-    if(currentPage > totalPages) currentPage = totalPages;
-    if(currentPage < 1) currentPage = 1;
-
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    const end = start + ITEMS_PER_PAGE;
-
-    // Show/Hide cards
-    cards.forEach((card, index) => {
-        card.style.display = (index >= start && index < end) ? 'block' : 'none';
-    });
-
-    // Update text
-    document.querySelector('.count-text').textContent = totalItems;
-    document.querySelector('.showing-range').textContent =
-        totalItems === 0 ? "0-0" : `${start+1}-${Math.min(end, totalItems)}`;
-
-    // Buttons disable
-    document.querySelector('.prev-btn').disabled = (currentPage === 1);
-    document.querySelector('.next-btn').disabled = (currentPage === totalPages);
-
-    // ✅ PAGE NUMBERS
-    const pageContainer = document.querySelector('.page-numbers');
-    pageContainer.innerHTML = "";
-
-    for(let i = 1; i <= totalPages; i++){
-        const page = document.createElement('div');
-        page.className = 'page-num' + (i === currentPage ? ' active' : '');
-        page.textContent = i;
-
-        page.addEventListener('click', () => {
-            currentPage = i;
-            renderPagination(queueColumn);
-        });
-
-        pageContainer.appendChild(page);
-    }
-}
-</script>

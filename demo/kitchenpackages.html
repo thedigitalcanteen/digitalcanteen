@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
     
         <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">    
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="jquery.min.js"></script>
         <style>
         :root {
             --primary-yellow: #d4af37;
@@ -1186,7 +1194,7 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script></head>
 <script>
 $(document).ready(function(){
 
@@ -1221,18 +1229,17 @@ $(document).ready(function(){
 <aside class="sidebar">
     <div class="custom-logo">
         <div class="logo-top">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Students/images/canteen_logo.png">
             </a>
         </div>
     </div>
     <ul class="nav-menu">
-                <li class="nav-item "><a href="kitchendashboard.html" class="">Overview</a></li>
-        <li class="nav-item "><a href="kitchenpending.html" class="">Upcoming Orders</a></li>
-        <li class="nav-item "><a href="kitchenorderqueue.html" class="">Order in Queue</a></li>
-        <li class="nav-item "><a href="kitchenunderprocess.html" class="">Under Process</a></li>
-        <li class="nav-item "><a href="kitchenreadyforpick.html" class="">Ready Orders</a></li>
-        <li class="nav-item "><a href="kitchensettingalert.html" class="">Settings</a></li>
+                <li class="nav-item "><a href="kitchendashboard.html">Overview</a></li>
+<li class="nav-item "><a href="kitchenpending.html">Upcoming Orders</a></li>
+<li class="nav-item "><a href="kitchenorderqueue.html">Current Orders</a></li>
+<li class="nav-item "><a href="kitchenhistory.html">Order History</a></li>
+<li class="nav-item "><a href="kitchensettingalert.html">Settings</a></li>
     </ul>
     
 </aside>
@@ -1253,7 +1260,7 @@ const rangeInput = document.getElementById("priceRange");
 const priceValue = document.getElementById("priceValue");
 
 // Update value while sliding
-rangeInput.addEventListener("input", function() {
+rangeInput?.addEventListener("input", function() {
     priceValue.textContent = this.value+'AED';
 });
 </script>
@@ -1374,9 +1381,7 @@ rangeInput.addEventListener("input", function() {
         </div>
 		
 		
-        <footer>
-    Design and Develop By RSI Concepts
-</footer>    </main>
+            </main>
 
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>

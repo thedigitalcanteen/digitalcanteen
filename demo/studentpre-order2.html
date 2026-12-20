@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
@@ -16,7 +24,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
         <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
 
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="jquery.min.js"></script>
 
 	<!-- <link rel="stylesheet" href="Students/css/style.css">
     <script src="https://cdn.tailwindcss.com"></script> -->
@@ -368,7 +376,7 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="family.css"><script defer src="family.js"></script></head>
 <style>
      
     @media (max-width: 992px) {
@@ -1106,7 +1114,7 @@ $(document).ready(function(){
 <aside class="left-sidebar">
     <div class="custom-logo">
         <div class="logo-top">
-                <a href="index.html">
+                <a href="demo.html">
                     <img src="Students/images/canteen_logo.png">
                 </a>
             </div>
@@ -1137,8 +1145,7 @@ $(document).ready(function(){
             <!-- <li><a href="studentpre-order2.html" class="active">Weekly Plan</a></li> -->
             <!-- <li><a href="future-order.html" class="">Future Order</a></li> -->
         </ul>
-    </nav>
-</aside>
+    </nav><div class="plan-card"><h3>Basic Plan</h3><p>Explore our subscription options.</p><a class="update-btn" href="studentpackages.html">Update Plan</a></div></aside>
 <style>
     aside.left-sidebar {
     width: 260px;
@@ -1184,7 +1191,7 @@ const rangeInput = document.getElementById("priceRange");
 const priceValue = document.getElementById("priceValue");
 
 // Update value while sliding
-rangeInput.addEventListener("input", function() {
+rangeInput?.addEventListener("input", function() {
     priceValue.textContent = this.value+'AED';
 });
 </script>
@@ -1749,11 +1756,9 @@ $(document).ready(function(){
         <button id="saveMealsBtn">Save</button>
     </div>
 </div>
-        <footer>
-    Design and Develop By RSI Concepts
-</footer>    </main>
+            </main>
 
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 
 <script>

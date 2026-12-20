@@ -1,12 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Executive Head Office Dashboard</title>
+    <title>TDC Super Admin Dashboard</title>
     
         <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="jquery.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
         <!-- SheetJS for Excel export -->
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -767,7 +775,7 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script></head>
 <body>
 <style>
     /* Main Content Styles */
@@ -1014,7 +1022,7 @@
     <aside>
     <div class="logo">
         <div class="logo-icon">
-            <a href="index.html">
+            <a href="demo.html">
                 <img src="Parents/images/canteen_logo.png">
             </a>
         </div>
@@ -1210,121 +1218,12 @@
         </main>
     </div>
 
-    <footer class="site-footer">
-    Design and Develop By RSI Concepts
-</footer>
+    
 
 
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 
-<script>
-$(document).ready(function() {
-    const $rows = $(".table-body .table-row");
-    const rowsPerPage = 4; // number of rows per page
-    const totalRows = $rows.length;
-    const totalPages = Math.ceil(totalRows / rowsPerPage);
-    let currentPage = 1;
 
-    const $pagination = $(".table-footer .pagination");
-    const $showingText = $(".table-footer .showing-text strong");
+<script src="jquery.min.js"></script>
 
-    // Render rows for a page
-    function renderPage(page) {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-
-        $rows.hide().slice(start, end).fadeIn(200);
-
-        updatePagination(page);
-        updateShowingText(page);
-    }
-
-    // Create/update pagination buttons
-    function updatePagination(page) {
-        $pagination.empty();
-
-        // Previous button
-        const $prev = $('<button class="page-btn"><i class="fa-solid fa-chevron-left"></i></button>');
-        if (page === 1) $prev.attr("disabled", true);
-        $prev.click(function() {
-            if (currentPage > 1) {
-                currentPage--;
-                renderPage(currentPage);
-            }
-        });
-        $pagination.append($prev);
-
-        // Page numbers
-        for (let i = 1; i <= totalPages; i++) {
-            const $btn = $('<button class="page-btn"></button>').text(i);
-            if (i === page) $btn.addClass("active");
-            $btn.click(function() {
-                currentPage = i;
-                renderPage(currentPage);
-            });
-            $pagination.append($btn);
-        }
-
-        // Next button
-        const $next = $('<button class="page-btn"><i class="fa-solid fa-chevron-right"></i></button>');
-        if (page === totalPages) $next.attr("disabled", true);
-        $next.click(function() {
-            if (currentPage < totalPages) {
-                currentPage++;
-                renderPage(currentPage);
-            }
-        });
-        $pagination.append($next);
-    }
-
-    // Update "Showing X-Y of Z"
-    function updateShowingText(page) {
-        const startRow = (page - 1) * rowsPerPage + 1;
-        const endRow = Math.min(page * rowsPerPage, totalRows);
-        $showingText.text(`${startRow}-${endRow} roles out of ${totalRows}`);
-    }
-
-    // Initial render
-    renderPage(currentPage);
-});
-</script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script>
-$('#exportReport').click(function() {
-    let csv = [];
-    const rows = $('.table-body .table-row');
-
-    // Add headers
-    const headers = [];
-    $('.table-header > div').each(function() {
-        headers.push($(this).text().trim());
-    });
-    csv.push(headers.join(","));
-
-    // Add table rows
-    rows.each(function() {
-        const cols = [];
-        $(this).find('> div').each(function() {
-            let text = $(this).text().trim();
-            // Remove line breaks and commas inside cells
-            text = text.replace(/\n/g, " ").replace(/,/g, ";");
-            cols.push(text);
-        });
-        csv.push(cols.join(","));
-    });
-
-    // Create CSV file
-    const csvFile = new Blob([csv.join("\n")], { type: "text/csv" });
-
-    // Create download link
-    const downloadLink = document.createElement("a");
-    downloadLink.download = "role_report.csv";
-    downloadLink.href = window.URL.createObjectURL(csvFile);
-    downloadLink.style.display = "none";
-
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-});
-</script>

@@ -1,12 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
+<script>
+document.documentElement.dataset.tdcStart='';
+document.addEventListener('DOMContentLoaded',function(){
+ // Recovery if the shared script failed to load.
+ setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
+},{once:true})
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Canteen Manager Directory</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="jquery.min.js"></script>
     <style>
         :root {
             --primary-gold: #d4b454;
@@ -1133,7 +1141,7 @@
 }
 </style>
 
-</head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script></head>
 <script>
 $(document).ready(function(){
 
@@ -1166,7 +1174,7 @@ $(document).ready(function(){
     <aside>
         <div class="logo-container">
             <div class="logo-icon">
-                <a href="index.html">
+                <a href="demo.html">
                     <img src="Parents/images/canteen_logo.png">
                 </a>
             </div>
@@ -1803,9 +1811,7 @@ $(document).ready(function(){
             </section>
         </div>
 
-        <footer>
-        Design and Develop By RSI Concepts
-    </footer>
+        
 
     </main>
  <div class="order-popup">
@@ -1837,7 +1843,7 @@ $(document).ready(function(){
         </div>
 
     </div>
-</body>
+<script src="school.js"></script><script src="operations.js"></script><script src="linked.js"></script></body>
 </html>
 
 <style>
