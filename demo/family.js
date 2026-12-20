@@ -20,7 +20,7 @@ function familyMenu(host,source){
   let count=0
   for(const i of [1,0,2,4,3,...s.menu.slice(5).map((_,j)=>j+5)]){
    const m=s.menu[i],n=open?stock(i):0
-   if(category!==categories[0]&&category!==categories[group(m.name)]||!m.name.toLowerCase().includes(search.value.trim().toLowerCase())||filter.value&&((filter.value==='yes')!==(n>0)))continue
+   if(category!==categories[0]&&category!==(m.category||categories[group(m.name)])||!m.name.toLowerCase().includes(search.value.trim().toLowerCase())||filter.value&&((filter.value==='yes')!==(n>0)))continue
    if(++count>limit)continue
    const row=document.createElement('article'),qty=cart.find(l=>l.i===i)?.q||0
    row.className='menu-card qmItem'
@@ -33,7 +33,13 @@ function familyMenu(host,source){
    const button=row.lastChild
    button.disabled=qty>=n
    button.textContent=!open?(d?'Closed':'Choose day'):!n?'Sold out':qty>=n?'Limit reached':'+ Add to cart'
-   thumbnail(row.firstChild,i);button.ariaLabel='Add '+m.name;button.onclick=()=>add(i);rows.append(row)
+   if(m.photo)row.firstChild.src=m.photo;else thumbnail(row.firstChild,i);
+ if(m.description||m.allergens||m.ingredients||m.nutrition){
+ const info=document.createElement('details'),summary=document.createElement('summary')
+ summary.textContent='Meal information';info.append(summary)
+ for(const t of [m.description,m.ingredients&&'Ingredients: '+m.ingredients,m.allergens&&'Allergens: '+m.allergens,m.nutrition])if(t){const p=document.createElement('p');p.textContent=t;info.append(p)}
+ row.children[1].append(info)}
+ button.ariaLabel='Add '+m.name;button.onclick=()=>add(i);rows.append(row)
   }
   if(!count)rows.textContent='No matching meals. Try another category or search.'
   more.hidden=count<=limit

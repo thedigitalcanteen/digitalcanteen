@@ -14,7 +14,11 @@ function slot(s,b){return s.breaks[b]}
 const held=(s,id)=>s.orders.reduce((sum,o)=>sum+(o.child===id&&o.method!=='card'&&o.status==='Reserved'?o.total:0),0)
 const available=(s,id)=>s.students[id].balance-held(s,id)
 const used=(s,b,m)=>s.orders.filter(o=>o.day===s.day&&o.b===b&&!['Cancelled','Refunded'].includes(o.status)).reduce((n,o)=>n+(o.lines||[{i:o.item,q:1}]).filter(l=>l.i===m).reduce((v,l)=>v+l.q,0),0)
-const left=(s,b,m)=>s.stock[b][m]-used(s,b,m)
+const offered=(s,d,b,i)=>{
+ const m=s.menu[i]
+ return !!m&&!m.paused&&(!m.from||m.from<=d)&&(!m.until||m.until>=d)&&(!m.days||m.days.includes(new Date(d).getUTCDay()))&&(!m.slots||m.slots.includes(b))
+}
+const left=(s,b,m)=>!offered(s,s.day,b,m)?0:s.stock[b][m]-used(s,b,m)
 function validate(s,b,m){check(Number.isInteger(b)&&slot(s,b)&&Number.isInteger(m)&&s.menu[m],'Choose a valid break and meal.')}
 function reserve(s,child,b,item){
  validate(s,b,item)
@@ -113,5 +117,5 @@ function seed(){
  s.orders.forEach(o=>o.lines=[{i:o.item,q:1}]);s.baskets={};s.active=0;s.period=0
  return s
 }
-root.TDC={key,seed,held,available,left,used,act}
+root.TDC={offered,key,seed,held,available,left,used,act}
 })(globalThis)

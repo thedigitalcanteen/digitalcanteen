@@ -9,7 +9,7 @@ if(!localStorage.getItem(key))save()
 const student=page.startsWith('student'),prefix=student?'student':'parents',cash=n=>'AED '+(n/100).toFixed(2)
 const set=(el,t)=>{if(el)el.textContent=t}, child=()=>s.students[s.active],br=()=>s.breaks[s.period],today=()=>s.orders.filter(o=>o.day===s.day).reverse()
 const lines=()=>s.baskets[s.active+'-'+s.period]||[], sum=a=>a.reduce((v,l)=>v+l.q*s.menu[l.i].price,0)
-const describe=o=>o.lines.map(l=>l.q+' × '+s.menu[l.i].name).join(', ')
+const describe=o=>o.lines.map(l=>l.q+' × '+(l.name||s.menu[l.i].name)).join(', ')
 const txt=(selector,t)=>set($(selector),t)
 const handle=(el,fn)=>{if(el)el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();fn()}}
 function advance(){
@@ -28,7 +28,7 @@ function summary(){
  txt('.summaryblock h2','Order Summary · '+child().name.split(' ')[0])
  const items=$('#orderItems')
  if(items){
- items.innerHTML=a.map(l=>'<div class="meal-card highlight"><img class="meal-img" src="'+img(l.i)+'"><div class="meal-info"><span class="meal-day">'+s.menu[l.i].name+'</span><div class="meal-desc">× '+l.q+' · '+cash(l.q*s.menu[l.i].price)+'</div></div><button aria-label="Remove item" data-del="'+l.i+'">×</button></div>').join('')
+ items.innerHTML=a.map(l=>'<div class="meal-card highlight"><img class="meal-img" src="'+img(l.i)+'"><div class="meal-info"><span class="meal-day">'+s.menu[l.i].name+'</span><div class="meal-desc">× '+l.q+' · '+cash(l.q*(l.price??s.menu[l.i].price))+'</div></div><button aria-label="Remove item" data-del="'+l.i+'">×</button></div>').join('')
  all('[data-del]').forEach(x=>handle(x,()=>{a.splice(a.findIndex(l=>l.i===+x.dataset.del),1);save();summary()}))
  }
  all('.menu-card').forEach(card=>{
@@ -639,12 +639,25 @@ function school(){
  if($('tbody'))$('tbody').innerHTML=a.slice(0,8).map(o=>'<tr><td class="order-id">#'+o.id+'</td><td>'+s.students[o.child].name+' · '+s.students[o.child].room+'</td><td><span class="status-badge">'+o.status+'</span></td><td>'+(o.collected?.slice(11)||s.breaks[o.b].service)+'</td><td>'+cash(o.total)+'</td></tr>').join('')
 }
 function run(){
+ if(page==='schoolmanageruser'||page==='schoolmanagerdashboard'){
+ const holder=document.querySelector('.stats-grid,main .data-table,main table')
+ const list=document.createElement('div')
+ for(const r of s.managerRequests||[])if(!r.decision){
+ const row=document.createElement('div');row.className='tdnote';row.textContent='Canteen Manager request · '+r.name+' '
+ for(const option of ['Approve','Decline']){
+ const b=document.createElement('button');b.className='tdbtn';b.textContent=option
+ b.onclick=()=>{const next=structuredClone(s);next.managerRequests.find(v=>v.id===r.id).decision=option;if(option==='Approve')next.staff.push({name:r.name,code:'E'+(201+next.staff.length),role:'Canteen Manager'});write(next)}
+ row.append(b)}
+ list.append(row)}
+ if(holder)holder.before(list)
+ }
+
  if(integrations())return
  if(page==='demo'){
  handle($('#nextday'),()=>mutate({type:'nextDay'}));if(s.time!=='07:30'||s.offset)$('#simclock').parentElement.open=true
  const t=['09:00','09:45','11:30','12:15'].find(x=>x>s.time)
  txt('#simclock',s.day+' · '+s.time);txt('#simadvance',t?'Advance to '+t:'Day complete')
- handle($('#simadvance'),advance);handle($('#simreset'),()=>{if(confirm('Restore fictional orders and balances?')){localStorage.removeItem(key);Object.keys(sessionStorage).filter(k=>/^(workday|workbreak|seenT[0-9]+)$/.test(k)).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('tdc:break:2027-01-11');location.reload()}})
+ handle($('#simadvance'),advance);handle($('#simreset'),()=>{if(confirm('Restore fictional orders and balances?')){localStorage.removeItem(key);Object.keys(sessionStorage).filter(k=>k.startsWith("ops6:")||/^(workday|workbreak|seenT[0-9]+)$/.test(k)).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('tdc:break:2027-01-11');location.reload()}})
  }
  if($('.menu-card')&& (manager||$('.orderButton')))menu()
  if(page===prefix+'cart')cart()
@@ -724,7 +737,7 @@ function plan(weekly,quick=false){
  const pics=['🌯','🌯','🍔','🧃','🍕','🍊','🥐','🌯','🍎','🥛','🥪','🍛','🍝','🌯','🥛','🍌','🥣','🍕','🥗','🍔','🌽','🍇','🥭','🥞','🥪']
  const picture=(el,i)=>{
  el.alt=s.menu[i].name
- el.src=i<5&&i!==3?img(i):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="#fcf8ef"/><text x="60" y="64" text-anchor="middle" font-size="55">'+pics[i]+'</text></svg>')
+ el.src=s.menu[i].photo|| (i<5&&i!==3?img(i):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="#fcf8ef"/><text x="60" y="64" text-anchor="middle" font-size="55">' + (pics[i]||'🍽') + '</text></svg>'))
  }
  css.textContent+='.planbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 22px;font-size:14px}.planbar strong{margin-right:auto}.planbar button,.meal-actions button,#orderItems button{cursor:pointer}.planbar button{padding:9px 14px;border-radius:8px;border:1px solid #dedede}.planbar .primary{background:#c9ae52;color:#191609;border:1px solid #c9ae52}.meal-actions button{background:none;border:none;font-size:19px;padding:6px}.meal-actions button:last-child{color:#b73524}#weekly .meal-icon-wrapper img{object-fit:cover;border-radius:50%;width:100%;height:100%}#weekly .meal-list[hidden]{display:none!important}#weekly .card-header h2{cursor:pointer}.summaryblock .meal-card{margin-bottom:8px}#orderItems button{padding:4px 10px;border:1px solid #ddd;border-radius:6px}.summaryblock .orderButton{cursor:pointer}.summaryblock .card .flex{display:flex;justify-content:space-between}.summaryblock .card .text-right{text-align:right}.summaryblock .card{padding:22px}.summaryblock .card .flex{margin-bottom:12px}.summaryblock #totalAmount{color:#a48526;font-weight:bold;font-size:21px}@media(max-width:700px){#weekly .card-header,#weekly .card-header-actions,#weekly .page-header{flex-wrap:wrap;gap:10px}#weekly .schedule-card{padding:16px}#weekly .meal-item{padding:10px;gap:8px}#weekly .meal-icon-wrapper{flex-shrink:0;width:36px;height:36px}#weekly .meal-actions{display:flex;gap:2px}#weekly .meal-name{font-size:15px}#weekly .tabs{display:flex;overflow:auto;gap:16px}#weekly .tab{white-space:nowrap}}'
  const modal=(title,html)=>{
@@ -854,7 +867,7 @@ function plan(weekly,quick=false){
  for(const l of group){
  const name=s.menu[l.i].name,canEdit=Ops.open(s,date,b)&&(!l.o||l.o.status==='Reserved')
  const line=document.createElement('div');line.className='dayMeal'
- line.innerHTML='<div><strong>'+l.q+' × '+esc(name)+'</strong>'+badge(statusOf(l))+'</div><b>'+cash(l.q*s.menu[l.i].price)+'</b>'
+ line.innerHTML='<div><strong>'+l.q+' × '+esc(name)+'</strong>'+badge(statusOf(l))+'</div><b>'+cash(l.q*(l.price??s.menu[l.i].price))+'</b>'
  const controls=document.createElement('div')
  if(canEdit)controls.innerHTML='<a href="'+mealUrl(date,b,l.o?.id)+'" aria-label="Edit '+esc(name)+'">Edit</a>'
  if(canEdit||!l.o){
@@ -1159,7 +1172,7 @@ function plan(weekly,quick=false){
  for(const l of rows){
  if(lastBreak!==l.b){lastBreak=l.b;group.insertAdjacentHTML('beforeend','<h4>'+labels[l.b]+'</h4>')}
  const row=summaryCard.cloneNode(true),q=t=>row.querySelector(t)
- picture(q('img'),l.i);set(q('.meal-day'),s.menu[l.i].name);set(q('.meal-cal'),cash(l.q*s.menu[l.i].price))
+ picture(q('img'),l.i);set(q('.meal-day'),s.menu[l.i].name);set(q('.meal-cal'),cash(l.q*(l.price??s.menu[l.i].price)))
  const desc=q('.meal-desc');set(desc,'')
  if(!order&&!problems(l)&&!touched.has(l.d))desc.insertAdjacentHTML('beforeend',badge('Saved for Later')+' ')
  for(const delta of [-1,1]){
@@ -1297,9 +1310,9 @@ function reports(){
  return (!$('#tdDay').value||o.day===$('#tdDay').value)&&(!$('#tdRoom').value||c.room===$('#tdRoom').value)&&(!$('#cases')?.checked||o.issue)&&[o.id,c.code,c.name,describe(o)].join(' ').toLowerCase().includes(q)
  })
  const paid=rows.filter(Ops.paid),sales=paid.reduce((t,o)=>t+o.total-(o.refund||0)-s.breaks[o.b].fee,0),fees=paid.reduce((v,o)=>v+s.breaks[o.b].fee,0)
- const items=s.menu.map((m,i)=>({name:m.name,n:paid.reduce((n,o)=>n+o.lines.reduce((a,l,j)=>a+(l.i===i&&j!==o.refundLine?l.q:0),0),0),price:m.price})).filter(m=>m.n).sort((a,b)=>b.n-a.n)
+ const items=s.menu.map((m,i)=>({name:m.name,n:paid.reduce((n,o)=>n+o.lines.reduce((a,l,j)=>a+(l.i===i&&j!==o.refundLine?l.q:0),0),0),price:m.price,value:paid.reduce((v,o)=>v+o.lines.reduce((u,l,j)=>u+(l.i===i&&j!==o.refundLine?l.q*(l.price??m.price):0),0),0)})).filter(m=>m.n).sort((a,b)=>b.n-a.n)
  txt('#tdTotals',paid.length+' paid orders · Food sales '+cash(sales)+' · Refunds '+cash(rows.reduce((v,o)=>v+(o.refund||0),0))+(admin?' · Net TDC fees '+cash(fees):''))
- data=historyPage?rows.map(o=>[o.id+' · '+o.day,s.students[o.child].name,s.students[o.child].room,describe(o),cash(o.total),o.status,[o.issue,o.verdict,o.refund?cash(o.refund):''].filter(Boolean).join(' · ')]):admin?items.map(m=>[m.name,m.n,cash(m.n*m.price)]):paid.map(o=>[o.id,o.day,s.students[o.child].name,describe(o),s.students[o.child].room,cash(o.total-(o.refund||0)-s.breaks[o.b].fee)])
+ data=historyPage?rows.map(o=>[o.id+' · '+o.day,s.students[o.child].name,s.students[o.child].room,describe(o),cash(o.total),o.status,[o.issue,o.caseStatus,...(o.notes||[]),o.verdict,o.refund?cash(o.refund):''].filter(Boolean).join(' · ')]):admin?items.map(m=>[m.name,m.n,cash(m.value)]):paid.map(o=>[o.id,o.day,s.students[o.child].name,describe(o),s.students[o.child].room,cash(o.total-(o.refund||0)-s.breaks[o.b].fee)])
  body.innerHTML=data.map((row,i)=>'<tr>'+row.map((v,j)=>'<td>'+esc(v)+(historyPage&&j===6?actions(rows[i]):'')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="7">No matching records</td></tr>'
  if(!historyPage&&admin){
  all('.kpi-value').forEach((x,i)=>{x.removeAttribute('data-count');set(x,[items.reduce((n,m)=>n+m.n,0),cash(sales),cash(fees)][i])});set(all('.kpi-label')[2],'Net service fees')
@@ -1546,7 +1559,7 @@ function integrations(){
  }
  if(cmd==='verify'||cmd==='decline')mutate({type:'verify',id,approve:cmd==='verify'})
  if(cmd==='refund'){
- const v=prompt('0 · Full order including fee '+cash(o.total)+(o.lines.length>1?'\nOr refund one complete item line without fee:\n'+o.lines.map((l,j)=>(j+1)+' · '+s.menu[l.i].name+' '+cash(l.q*s.menu[l.i].price)).join('\n'):''),'0')
+ const v=prompt('0 · Full order including fee '+cash(o.total)+(o.status!=='Refund review'&&o.lines.length>1?'\nOr refund one complete item line without fee:\n'+o.lines.map((l,j)=>(j+1)+' · '+s.menu[l.i].name+' '+cash(l.q*(l.price??s.menu[l.i].price))).join('\n'):''),'0')
  if(v!==null&&/^\d+$/.test(v)&&(+v===0||o.lines.length>1&&o.lines[+v-1]))mutate({type:'refund',line:+v-1,id})
  }
  if(cmd==='perm')config(y=>y.permissions[id]=!y.permissions[id],'Changed '+id+' permission')
