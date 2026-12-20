@@ -123,3 +123,68 @@ nav a.brand img{display:block}
 .serviceBand progress::-webkit-progress-bar{background:#56574d}
 .serviceBand progress::-webkit-progress-value{background:#eac873}
 @media(max-width:540px){.serviceBand>div{font-size:12px;gap:7px}.serviceBand small{font-size:10px}.serviceBand strong{font-size:16px}.serviceBand .line{gap:3px}.serviceBand button{font-size:12px;padding:0 6px}.serviceBand h3{font-size:14px}.serviceBand article{margin-top:6px;padding-top:6px}.manager .serviceBand{padding:12px}}
+/* Kitchen overview, based on the original queue and service columns. */
+.kitchen{background:#f6f7f9}
+.kitchen .notice,.gear{background:white;color:#333;min-height:40px;min-width:40px;justify-content:center;border-radius:9px;position:relative}
+.notice sup{position:absolute;top:-5px;right:-4px;background:#b63824;color:white;border-radius:18px;padding:3px;font-size:11px}
+.gear span{position:absolute;clip-path:inset(100%)}
+.clock602{font-size:14px;color:#f8df95}
+.board602 h1{font-size:25px;margin:4px 0 18px}
+.summary602{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stat602{display:block;background:white;text-align:left;padding:19px 22px;border-radius:15px;box-shadow:0 3px 12px #24231d04}
+.stat602 span{font-size:12px;text-transform:uppercase;color:#6d6d6a;letter-spacing:.5px}
+.stat602 strong{display:block;font-size:32px;margin:6px 0}
+.stat602 small{font-weight:400}.stat602:first-child small{color:#856318;text-decoration:underline}
+.stat602:last-child strong{color:#33774c}
+.filter602,.break602,.alert602{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.filter602,.alert602{padding:14px;background:white;border-radius:14px;margin:18px 0}
+.filter602 .search{flex:1;min-width:200px;background:#f9f9f8}
+.filter602 button,.filter602 select,.alert602 button,.boardGrid button{font-size:14px;padding:0 12px;min-height:40px;border-radius:9px}
+.filter602 .search input{width:100%;min-width:0}
+.filter602 [data-act="go:Prep list"]{border-color:#c2a54c;color:#745818}
+.alert602{background:#fcf5df;color:#665126}
+#work{scroll-margin-top:80px}
+.boardGrid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:24px}
+.lane{--accent:#c7a44b;--soft:#fdf6e5;margin-bottom:20px}
+.lane1{--accent:#cf7d2c;--soft:#fff5df}
+.lane2{--accent:#58a16c;--soft:#eaf7ed}
+.lane3{--accent:#45719a;--soft:#edf4fb}
+.lane>.line{min-height:50px;gap:4px;flex-wrap:wrap}
+.lane h2{font-size:18px;margin:0;display:flex;align-items:center;gap:7px}
+.lane h2:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.lane em{font-style:normal;background:#eaeaeb;border-radius:14px;padding:3px 8px;font-size:13px;color:#676662}
+.lane .bulkTask{color:#856219;padding:0 3px}
+.queueCard{background:white;border-radius:13px;margin:0 0 12px;padding:16px 18px 12px;border-left:5px solid var(--accent)}
+.queueCard b{background:var(--soft);color:#805f12;padding:4px 8px;border-radius:7px;font-size:13px}
+.queueCard h3{margin:7px 0 0;font-size:18px}
+.queueCard .line:last-child{border-top:1px dashed #e8e7e4;margin-top:9px;padding-top:9px;gap:7px;font-size:14px}
+.shortCard{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:12px;margin-bottom:8px;padding:9px 12px}
+.shortCard button:first-child{flex:1;display:block;text-align:left;padding:4px;overflow-wrap:anywhere}
+.shortCard button strong{font-size:16px}.shortCard small{display:block;font-weight:400;color:#57584f;margin-top:2px}
+.shortCard button:last-child{border-color:var(--accent)}
+.stage602,.startOne{display:none}
+dialog .ticket{display:block;position:static;padding:0;box-shadow:none;border:none;max-height:none}
+@media(min-width:1200px){
+.kitchen nav{width:218px;padding:20px 14px}
+.kitchen nav .brand img{width:94px;margin-bottom:34px}
+.kitchen nav button{height:50px;flex-direction:row;justify-content:flex-start;padding:0 14px;font-size:15px;gap:12px}
+.kitchen nav svg{width:20px}
+.kitchen main{margin-left:218px}
+}
+@media(max-width:1320px){.break602{flex:1 0 100%}.break602 select{margin-left:auto}}
+@media(max-width:999px){.boardGrid{gap:14px}.board602{padding:18px 15px 100px}.lane h2{font-size:16px}.shortCard{padding:6px}.filter602 button{padding:0 9px}.stat602{padding:14px}.lane .bulkTask{font-size:13px}}
+@media(max-width:767px){
+.boardGrid{display:block}.lane:not(.chosen){display:none}.stage602{display:flex;overflow:auto;border-bottom:1px solid #dadada}.stage602 button{flex:1;white-space:nowrap;font-size:14px;justify-content:center;border-bottom:3px solid transparent}.stage602 .on{border-color:#c49d36;color:#866212}
+.board602{padding:12px 10px 90px}.board602 h1{font-size:20px;margin:5px 0 12px}.summary602{gap:6px}.stat602{padding:10px 7px;border-radius:10px}.stat602 span{font-size:10px;letter-spacing:0}.stat602 strong{font-size:22px;margin:3px 0}.stat602 small{display:none}
+.filter602,.break602{gap:6px}.filter602{margin:12px 0;padding:9px}.filter602 .search{min-width:60%;flex:auto}.filter602 button,.filter602 select,.filter602 input{font-size:12px;padding:0 7px}.break602 select{margin:0}.break602>*{flex:auto}.filter602 button{flex:auto}.queueCard{padding:12px}.queueCard .line:last-child button{font-size:12px;padding:0 7px}.startOne{display:flex}.alert602{font-size:13px;margin:10px 0}.bar602 strong{display:none}.clock602{font-size:12px}.queueCard .line:last-child{flex-wrap:wrap}
+}
+@media(min-width:768px){
+.boardGrid>div{position:sticky;top:82px;max-height:calc(100dvh - 105px);overflow:auto;scrollbar-width:thin;align-self:start}
+.queueCard{padding:13px 16px 10px}
+.queueCard h3{margin-top:2px}
+.queueCard .line:last-child{margin-top:5px;padding-top:6px}
+.queueCard .line:last-child button{min-height:35px}
+}
+@media(min-width:768px) and (max-width:999px){.boardGrid>div{max-height:calc(100dvh - 165px)}}
+@media(max-width:360px){.filter602 .search{min-width:160px;flex:1}.filter602{padding:7px}.break602 button{font-size:11px}.queueCard .line:last-child{gap:4px}.queueCard .line:last-child button{padding:0 5px}}
+@media(min-width:1321px) and (max-width:1490px){.filter602{gap:6px}.filter602 button,.filter602 select{padding-inline:9px}}
