@@ -149,3 +149,84 @@ header :is(.search-container,.search-bar):has(input[placeholder^="What do you wa
 html body:not([data-layout="rail"]) aside:is(aside,.left-sidebar) :is(.logo,.custom-logo,.logo-icon,.logo-top,.logo-container) img[src$="canteen_logo.png"]{
  display:block!important; height:min(100px,14vh)!important; width:auto!important;max-width:100%!important;max-height:100px!important;object-fit:contain!important;margin-inline:auto!important
 }
+
+/* School and platform administration */
+body.tdAdmin{color:#252723;background:#f6f6f3;display:block!important;--ink:#282925;--honey:#d8b760}
+.tdAdmin *{box-sizing:border-box}
+.tdAdmin aside{background:white!important;border-right:1px solid #e9e6dd;padding:16px 12px!important}
+.tdAdmin aside .logo{margin:0 auto 22px!important;text-align:center}
+.tdAdmin aside nav ul{padding:0!important;margin:0!important}
+.tdAdmin aside nav li{margin:3px 0!important;list-style:none}
+.tdAdmin aside nav li a{padding:12px!important;font-size:14px!important;border-radius:10px!important;color:#535650!important;min-height:46px}
+.tdAdmin aside nav li a:is(.active,[aria-current]){background:linear-gradient(110deg,#dfbc64,#f1deaa)!important;color:#292419!important;font-weight:650;box-shadow:none!important}
+.tdAdmin main{background:transparent!important;min-width:0;padding:22px 28px 55px!important;height:auto!important;overflow:visible!important}
+.tdAdmin main .content-wrapper{margin:0!important;padding:0!important;width:100%!important}
+.tdAdmin main :is(h1,.roleTitle){font:700 clamp(22px,2vw,30px)/1.22 Arial,sans-serif!important;letter-spacing:-.6px;color:var(--ink)}
+.tdAdmin main>header{position:static!important;width:100%!important;height:auto!important;min-height:58px;flex-wrap:wrap;gap:14px;margin:0 0 20px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.tdAdmin main>header:has(.topbarset){background:var(--ink)!important;padding:12px 20px!important;border-radius:14px}
+.tdAdmin .tdHome{background:none;border:none;color:#f7e4ae;text-decoration:none;font:600 14px Arial;cursor:pointer}
+.tdAdmin .header-actions,.tdAdmin .page-header,.tdAdmin .card-header,.tdAdmin .tabs{flex-wrap:wrap;gap:9px;min-width:0}
+.tdAdmin .tdbtn,.tdAdmin .btn-gold,.tdAdmin button.tab.active{border-radius:9px!important;background:#e5c46e!important;color:#30260e!important;padding:10px 14px!important;border:0!important;box-shadow:none!important;font-weight:600}
+.tdAdmin .tab{border:1px solid #e3dfd3;border-radius:9px;background:white;padding:9px 12px;cursor:pointer}
+.tdAdmin :is(.stat-card,.chart-card,.panel,.orders-panel,.table-card,.list-card,.tdTable){min-width:0;max-width:100%;background:white;border:1px solid #eae7de;border-radius:16px;box-shadow:0 3px 9px #29251c04;height:auto!important}
+.tdAdmin .tdTable{overflow:auto!important;max-width:100%!important}
+.tdAdmin table{min-width:580px;width:100%}
+.tdAdmin main table th{background:#f7f5ef;color:#676152;font-size:12px;letter-spacing:.4px}
+.tdAdmin main table :is(td,th){padding:15px 13px!important;text-align:left;border-bottom:1px solid #eeece7}
+.tdAdmin table tr:hover td{background:#fffbef}
+.tdAdmin main .stats-grid,.tdAdmin .charts-grid,.tdAdmin .bottom-grid,.tdAdmin .middle-grid{display:grid!important;gap:16px!important;margin:18px 0!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tdAdmin .stats-grid:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.tdAdmin main :is(.bottom-grid,.middle-grid){grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)}
+.tdAdmin .stat-card{padding:21px!important;border-top:3px solid #d6b55c}
+.tdAdmin .stat-value{font-size:clamp(21px,2vw,30px)!important;line-height:1.25;overflow-wrap:anywhere}
+.tdAdmin .stat-label{font-size:14px!important;color:#676358!important;letter-spacing:0!important;text-transform:none!important}
+.tdAdmin .stat-icon-bg:empty,.tdAdmin .stat-header,.tdAdmin .stat-card .badge,.tdAdmin .stat-card .stat-icon{display:none}
+.tdAdmin .chart-card{padding:19px!important;display:block!important}
+.tdAdmin .chart-card h3{font-size:17px;margin:0 0 16px}
+.tdBreak{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:14px;margin:14px 0 5px}
+.tdAdmin progress{accent-color:#b49336;width:100%;height:10px}
+.tdAdmin .tdOverview{background:linear-gradient(115deg,#252621,#414135)!important;color:#fff!important;padding:24px!important;display:flex;justify-content:space-between;align-items:center;border-radius:16px;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.tdOverview p{color:#efce7e!important;font-size:14px!important;margin:0 0 6px}.tdOverview strong{font-size:24px}
+.tdOverview a{background:#edcf81;padding:12px 16px;color:#302610;border-radius:9px;text-decoration:none;font-size:14px;font-weight:bold}
+.tdTop{display:none}
+@media(min-width:1025px){body.tdAdmin aside{position:fixed!important;inset:0 auto 0 0!important;width:246px!important;height:100dvh!important}body.tdAdmin main{margin:0 0 0 246px!important;width:calc(100% - 246px)!important}}
+@media(max-width:1024px){
+ body.tdAdmin main{padding:0 16px 42px!important}
+ .tdAdmin .tdTop{position:sticky;top:0;z-index:100;background:white;display:flex;margin:0 -16px 20px;padding:8px 16px 8px 70px;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;height:67px}
+ .tdTop a{font:600 15px Arial;text-decoration:none;color:#403a2b}.tdTop img{height:45px}
+ body.tdAdmin main>header{padding:0!important}
+ body.tdAdmin main>header:has(.topbarset){display:none!important}
+ body.tdAdmin aside:not(.active){visibility:hidden}
+ .tdAdmin .table-row,.tdAdmin .table-header{min-width:610px}
+ .tdAdmin :is(.table-container,.table-body,.table-wrapper,.table-section,.table-card){overflow:auto;max-width:100%}
+}
+@media(max-width:760px){
+ .tdAdmin main :is(.stats-grid,.charts-grid,.middle-grid,.bottom-grid,.stats-grid:has(>:nth-child(4))){grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ .tdAdmin main .stats-grid:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .tdAdmin .stat-card{padding:14px!important}.tdAdmin .stat-value{font-size:20px!important}.tdAdmin .stat-label{font-size:13px!important}
+ .tdAdmin main :is(.page-header,.card-header,.panel-header,.table-header,.orders-header){display:flex!important;flex-wrap:wrap;gap:10px}
+ .tdAdmin .tdOverview{padding:16px!important}.tdOverview strong{font-size:20px}
+ .tdAdmin main :is(.chart-card,.table-card,.panel,.orders-panel,.list-card){margin:0!important;padding:13px!important}
+ .tdAdmin main :is(input,select,.form-container,.card){max-width:100%;min-width:0}
+}
+body.tdAdmin main{margin-top:0!important}
+.tdAdmin main footer:not(:has(*)){display:none!important}
+.tdAdmin main header:has(.topbarset){display:flex!important;justify-content:space-between;align-items:center}
+.tdAdmin .stat-card-header{display:none!important}
+.tdAdmin main .stat-card{min-height:0!important}
+.tdAdmin main .stat-title{margin:0 0 8px;color:#615e54}
+.tdAdmin main :is(.filters-card,.filters-grid):has(#tdTotals){display:block!important;width:100%;min-width:0}
+.tdAdmin main .table-header:not(:has(+.table-body)){min-width:0!important}
+.tdAdmin .table-body:has(.role-description){overflow:visible}
+.tdAdmin .table-body:has(.role-description)~.table-footer{display:none}
+.tdAdmin main a.tdbtn,.tdAdmin .chart-card a{color:#785812;font-weight:600;text-decoration:none}
+.tdAdmin .tdOverview a:hover,.tdAdmin .tdbtn:hover{filter:brightness(.96)}
+.tdAdmin .chart-card progress,.manager .serviceBand progress{appearance:none;border:none;border-radius:6px;background:#f0eee6;overflow:hidden}
+.tdAdmin progress::-webkit-progress-bar{background:#f0eee6}
+.tdAdmin progress::-webkit-progress-value{background:#c39d40;border-radius:6px}
+@media(max-width:1024px){
+ body.tdAdmin main>header:has(.topbarset){display:none!important}
+ .tdAdmin .tdTop{margin-bottom:14px}
+ .tdAdmin .tdTable{width:100%;max-width:100%}
+}
+@media(max-width:520px){.tdAdmin .account-status-box{flex-wrap:wrap;gap:12px;padding:14px}.tdAdmin .status-toggle-container{gap:8px;max-width:100%}}

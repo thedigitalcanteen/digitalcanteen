@@ -22,7 +22,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
   if(commit(next=>{next.quickCarts??={};next.quickCarts[key()]=rows}))render()
  }
  root.innerHTML=`
- <div class="qmHeading"><h1>Order meals</h1><div class="qmWallet"><a href="${prefix}paythecard.html" class="balance-pill"></a><a class="qmTop" href="${prefix}addfund.html">Top-Up</a></div></div>
+ <div class="qmHeading"><h1><a class="tabletBrand" aria-label="Switch dashboards" href="demo.html"><img src="images/canteen_logo.png" alt="TDC"></a>Order meals</h1><div class="qmWallet"><a href="${prefix}paythecard.html" class="balance-pill"></a><a class="qmTop" href="${prefix}addfund.html">Top-Up</a></div></div>
  <div class="qmContext"><label>Ordering for<span id="qmChild"></span></label><div class="qmDate" role="status"></div></div>
  <div class="qmLayout"><div class="qmMenu">
  <a class="qmUpcoming"></a><div class="qmBreaks"><button>Break 1 · Morning</button><button>Break 2 · Afternoon</button><small></small></div>

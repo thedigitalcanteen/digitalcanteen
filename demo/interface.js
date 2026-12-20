@@ -47,3 +47,33 @@
  if(!prep()){const observer=new MutationObserver(()=>{if(prep())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true})}
  }
 })()
+
+;(()=>{
+ const file=location.pathname.split('/').pop(),admin=file.startsWith('adminpanel')
+ if(!admin&&!file.startsWith('school'))return
+ const side=document.querySelector('aside'),main=document.querySelector('main')
+ if(!side||!main)return
+ document.body.classList.add('tdAdmin')
+ const home=admin?'adminpaneldashboard.html':'schoolmanagerdashboard.html'
+ const brand=side.querySelector('a:has(img)')
+ if(brand){brand.href='demo.html';brand.title='Switch dashboards';brand.setAttribute('aria-label','Switch dashboards')}
+ for(const link of side.querySelectorAll('li a')){
+  if(link.textContent.includes('Kichen'))link.innerHTML=link.innerHTML.replace('Kichen','Kitchen')
+  if(link.getAttribute('href')===file)link.setAttribute('aria-current','page')
+ }
+ const top=document.createElement('div');top.className='tdTop'
+ top.innerHTML='<a href="'+home+'">'+(admin?'TDC Super Admin':'School Manager')+'</a><a href="demo.html" title="Switch dashboards"><img alt="Switch dashboards" src="images/canteen_logo.png"></a>'
+ main.prepend(top)
+ const bar=main.querySelector(':scope > header:has(.topbarset)')
+ if(bar){
+ const homeLink=bar.querySelector('.topbarset')
+ homeLink.innerHTML='<a class="tdHome" href="'+home+'">School Manager</a>'
+ const bell=bar.querySelector('.header-right button.icon-btn')
+ if(bell){bell.textContent='Order history';bell.className='tdHome';bell.onclick=()=>location.href='schoolmanagerorderhistory.html'}
+ }
+ for(const b of main.querySelectorAll('.action-btn[title]'))if(!b.textContent.trim())b.setAttribute('aria-label',b.title)
+ for(const table of main.querySelectorAll('table')){
+ if(table.parentElement.tagName==='MAIN')continue
+ table.parentElement.classList.add('tdTable')
+ }
+})()

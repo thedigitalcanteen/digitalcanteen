@@ -89,3 +89,37 @@ progress{width:100%;accent-color:#bf9338;height:14px}
 .grid>*{min-width:0}.sheet{min-width:0}.tools select{max-width:100%}.sheet table{min-width:260px}.sheet table td{word-break:normal;overflow-wrap:normal}
 .sheet td:first-child{min-width:94px;overflow-wrap:anywhere}.sheet td input[type=number]{min-width:54px}
 @media(max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}.sheet table{table-layout:auto}th,td{padding:8px 5px}}
+/* 0.6.0.1. Keep the original kitchen rail and two-line tickets. */
+.brand{display:flex;align-items:center;justify-content:center;flex-shrink:0}
+header .brand{display:none}
+.kitchen .profile{width:40px;height:40px;min-height:40px;justify-content:center;font-size:13px}
+.slotTag{color:#625f59;font-size:14px}.row small:empty{display:none}
+.bulk .minor{padding:0 4px;font-size:14px;min-height:40px}
+.kitchen .bulk{margin-bottom:4px}.kitchen .row{gap:12px}
+.kitchen .bulk [data-act=batch]{font-size:16px}
+.paperLine{display:flex;align-items:center;gap:12px;margin-top:14px}.paperLine select{max-width:75%}
+.row span:nth-child(2),.meal{min-width:0;overflow-wrap:anywhere}
+nav a.brand img{display:block}
+@media(max-width:999px){nav a.brand{display:none}header a.brand{display:flex}header a.brand img{display:block;background:white;border-radius:7px;padding:2px;width:38px}.wrap.opened #view>.bulk{display:none}}
+@media(max-width:540px){.kitchen .row{gap:6px}.bulk .minor,.kitchen .bulk [data-act=batch]{font-size:12px;padding:0 2px}.kitchen .bulk{gap:5px}.tabs{overflow-x:auto}.tabs button{white-space:nowrap;flex:none}.kitchen .tag{padding:5px}.slotTag{font-size:12px}}
+.manager{background:#f7f7f4}.manager .sheet,.manager .metric{box-shadow:0 3px 10px #45371606;border-radius:16px}
+.manager .sheet h2{border-bottom:1px solid #eceae3;padding-bottom:14px}
+.manager .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.manager .metric{position:relative;min-height:108px;font-size:14px;font-weight:500;color:#605f59;transition:box-shadow .2s,border-color .2s}
+.manager .metric:hover{border-color:#c5a34c;box-shadow:0 5px 14px #50390f13}
+.metric span{position:absolute;right:15px;top:15px;padding:8px;background:#fcf3da;border-radius:12px;color:#886720;display:flex}
+.metric:nth-child(4) span,.metric:nth-child(5) span{background:#e6f4ed;color:#237252}
+.metric strong{color:#242522}.metric.warn span{background:#fbe8da;color:#aa4928}
+.serviceBand{background:linear-gradient(115deg,#262723,#3b3b33);color:white;border-radius:18px;padding:24px;display:flex;align-items:center;gap:26px;margin-bottom:18px}
+.serviceBand>div{padding-right:15px;font-size:14px}.serviceBand small{color:#ebcb76;letter-spacing:1.4px;font-weight:bold}
+.serviceBand strong{display:block;font-size:30px;margin:6px 0}
+.serviceBand article{flex:1;border-left:1px solid #ffffff38;padding-left:24px}
+.serviceBand h3{margin:0;font-size:17px}.serviceBand p{color:#e2e1dc;margin:8px 0}
+.serviceBand button{min-height:36px;font-size:13px;background:#ffffff0c;color:#ffe9a7;border-color:#ffffff38;padding:0 10px}
+.serviceBand progress{height:9px;accent-color:#e1be65}
+@media(max-width:1120px){.serviceBand{gap:14px;padding:16px}.serviceBand article{padding-left:13px}.serviceBand .line{flex-wrap:wrap}.serviceBand h3{font-size:15px}}
+@media(max-width:740px){.manager .metrics{grid-template-columns:1fr 1fr;gap:9px}.metric span{padding:5px;top:10px;right:10px}.metric span svg{width:17px;height:17px}.serviceBand{display:block}.serviceBand>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.serviceBand strong{font-size:21px}.serviceBand article{border:0;border-top:1px solid #ffffff2e;padding:10px 0 0;margin-top:9px}.serviceBand p{font-size:13px;margin:3px 0}.manager .metric{min-height:90px;font-size:13px}}
+.serviceBand progress{appearance:none;border:none;border-radius:6px;overflow:hidden;background:#56574d}
+.serviceBand progress::-webkit-progress-bar{background:#56574d}
+.serviceBand progress::-webkit-progress-value{background:#eac873}
+@media(max-width:540px){.serviceBand>div{font-size:12px;gap:7px}.serviceBand small{font-size:10px}.serviceBand strong{font-size:16px}.serviceBand .line{gap:3px}.serviceBand button{font-size:12px;padding:0 6px}.serviceBand h3{font-size:14px}.serviceBand article{margin-top:6px;padding-top:6px}.manager .serviceBand{padding:12px}}

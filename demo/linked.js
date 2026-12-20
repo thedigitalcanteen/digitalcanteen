@@ -667,7 +667,8 @@ function run(){
  }
  if(page===prefix+'orderhistory'){history();familyHistory()}
  if(page.startsWith('kitchen')){kitchen()}
- if(page==='schoolmanagerdashboard'){school();configureSchool()}
+ if(page==='schoolmanagerdashboard'){school();configureSchool()
+ $('.roleTitle')?.insertAdjacentHTML('afterend','<div class="tdOverview"><div><p>'+esc(s.school)+' · '+dayName(s.day)+'</p><strong>'+today().length+' orders today</strong></div><a href="schoolmanagerorderhistory.html">'+s.orders.filter(o=>o.issue&&!o.verdict).length+' open cases →</a></div>')}
  if(manager)all('.confirm-order').forEach(x=>x.remove())
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
@@ -1512,12 +1513,20 @@ function integrations(){
  })
  $('.view-all').href='adminpanelorderhistory.html'
  $('.bottom-grid tbody').innerHTML=today().slice(0,5).map(o=>'<tr><td>#'+o.id+'</td><td>'+s.school+'</td><td>'+esc(s.students[o.child].name)+'</td><td>'+cash(Ops.paid(o)?o.total-(o.refund||0):0)+'</td><td>'+o.status+'</td></tr>').join('')
- all('.charts-grid .chart-card').forEach((el,i)=>{
- el.innerHTML='<h3 class="chart-title">'+(i?'Fulfilment today':'Sales today · '+s.school)+'</h3>'+(i?['Reserved','Queued','Preparing','Ready','Dispatched','Collected','Delivered','Missing','Absent','Refunded'].map(k=>box(k+' · '+today().filter(o=>o.status===k).length)).join(''):s.breaks.map((br,b)=>box(br.name+' · '+cash(paid.filter(o=>o.b===b).reduce((n,o)=>n+o.total-(o.refund||0),0)))).join(''))
- })
-
- $('.stats-grid')?.insertAdjacentHTML('beforebegin',box('<a href="adminpanelorderhistory.html">Review school-verified cases →</a>'))
- all('.stat-value').forEach((x,i)=>{const n=[1,s.students.length,today().length,today().filter(Ops.paid).reduce((v,o)=>v+o.total-(o.refund||0),0)/100][i];x.dataset.target=n;set(x,n)})
+ const rows=today(),total=rows.length
+ const progress=(title,n,max=total)=>'<div class="tdBreak">'+esc(title)+'<b>'+n+'</b></div><progress value="'+n+'" max="'+(max||1)+'"></progress>'
+ const chart=(title,content)=>'<section class="chart-card"><h3>'+title+'</h3>'+content+'</section>'
+ const openCases=s.orders.filter(o=>o.issue&&!o.verdict),verified=s.orders.filter(o=>o.verdict==='Verified'&&!o.refund)
+ const net=paid.reduce((v,o)=>v+o.total-(o.refund||0),0)
+ $('.charts-grid').innerHTML=chart('Sales by break',s.breaks.map((br,b)=>{
+ const part=paid.filter(o=>o.b===b),sales=part.reduce((v,o)=>v+o.total-(o.refund||0),0)
+ return '<div class="tdBreak">'+esc(br.name)+'<b>'+cash(sales)+'</b></div><progress value="'+sales+'" max="'+(net||1)+'"></progress>'
+ }).join(''))+chart('Service progress',['In Queue','Preparing','Ready','Dispatched','Completed'].map(k=>progress(k,rows.filter(o=>k==='Completed'?Ops.historyGroup(o)==='Completed':Ops.stage(s,o)===k).length)).join(''))+chart('Order reviews',progress('Awaiting school',openCases.length,s.orders.length)+progress('Verified',verified.length,s.orders.length)+progress('Refunded',s.orders.filter(o=>o.refund).length,s.orders.length)+'<a href="adminpanelorderhistory.html">Review cases →</a>')
+ const header=$('main header')
+ header.querySelector('p').textContent='School operations and payments'
+ header.querySelector('.header-actions').innerHTML='<a href="adminpanelreports.html" class="tdbtn">Sales report →</a>'
+ header.insertAdjacentHTML('afterend','<div class="tdOverview"><div><p>'+esc(s.school)+' · '+dayName(s.day)+'</p><strong>'+rows.filter(o=>Ops.historyGroup(o)==='Completed').length+' of '+total+' orders fulfilled</strong></div><a href="adminpanelorderhistory.html">'+verified.length+' verified for review →</a></div>')
+ all('.stat-value').forEach((x,i)=>{const n=[1,s.students.length,total,cash(net)][i];x.dataset.target=i===3?net/100:n;set(x,n)})
  }
  if(page==='adminpaneluserrolepermission'){
  $('main .header-actions')?.remove()
@@ -1529,7 +1538,6 @@ function integrations(){
  header?.insertAdjacentHTML('beforebegin','<details><summary>Stock by day and break</summary>'+box(picker('allocDay',Ops.schoolDays.filter(d=>d>=s.day).map(d=>opt(d,dayName(d))).join(''))+picker('allocBreak',s.breaks.map((r,i)=>opt(i,r.name)).join(''))+picker('allocItem',s.menu.map((m,i)=>opt(i,m.name)).join(''))+btn('Edit allocation','alloc'))+'</details>'+box('<a href="kitchendashboard.html">Kitchen operations →</a>'))
  }
  if(page==='schoolmanagerdashboard')handle(all('button').find(x=>x.textContent.trim()==='View All History'),()=>location.href='schoolmanagerorderhistory.html')
- if(page==='schoolmanagerdashboard')$('.stats-grid')?.insertAdjacentHTML('beforebegin',box('<a href="schoolmanagerorderhistory.html">Verify reported orders →</a>'))
  document.addEventListener('change',e=>{
  if(e.target.id!=='tdchild')return
  const model=structuredClone(s);model.active=+e.target.value
