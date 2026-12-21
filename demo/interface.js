@@ -26,6 +26,7 @@
  if(!side)return
  const logo=side.querySelector('a[href="demo.html"]')
  if(logo){logo.ariaLabel='Switch dashboards';logo.title='Switch dashboards';logo.querySelector('img').alt='The Digital Canteen'}
+ if(location.pathname.split("/").pop().startsWith("kitchen"))return
  const media=matchMedia('(max-width:1024px)')
  let toggle=document.querySelector('.mobile-menu-btn')
  if(!toggle){toggle=document.createElement('button');toggle.className='mobile-menu-btn';side.before(toggle)}
