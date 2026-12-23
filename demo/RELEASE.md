@@ -1,4 +1,4 @@
-# The Digital Canteen 0.6.2.1
+# The Digital Canteen 0.6.2.2
 
 This package includes the 0.6.1 kitchen changes. The source baseline is 0.6.0.4, Git commit f2240d2da2b3c7cb64e72658f26713cf5727c109. The GitHub backup branch is backup/demo-0.6.0.4-before-0.6.1.
 
@@ -31,3 +31,15 @@ The RFP v1.4 and the approved 0.6.1 and 0.6.2 list guided this update. Separate 
 ## Open decisions before backend development
 
 Confirm school control of student ordering under RFP 4.2 and review ownership of support tickets and escalation stages under section 12. Confirm who can cancel orders and approve refunds under section 6.1. Demo controls do not grant production permissions.
+
+## 0.6.2.2
+
+Rollback branch backup/demo-0.6.2.1-before-0.6.2.2 at b6d813f31c8ae7b662e113d8e6d9ed3ce254671b. Changes are confined to the demo.
+
+- Family navigation uses the mobile tint and Inter. Children and Account provide direct food blacklist access.
+- Support loads inside the portal and keeps Make New Request below the scrollable results.
+- Student top-ups are open for active demo accounts. Wallet summary tiles use the earlier styling.
+- Current Orders adapts to screen width. Upcoming Orders shows school dates, scheduled quantities and a shortcut from empty days. Preparation List remains a dialog. Overview retains the original board with compact alerts.
+- Demo-only exception to the clock. A verified pickup or class dispatch before cutoff settles just those reservations once. The clock and other reservations stay unchanged.
+
+RFP review before production: confirm student top-up authority and school-specific fulfilment times, settlement timing and exception handling. No production policy is established by these simulations.

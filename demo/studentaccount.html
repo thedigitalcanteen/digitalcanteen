@@ -2,26 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<style>
+html[data-support-start] body{opacity:0!important;pointer-events:none!important}
+html[data-support-start]::before{content:"Loading support…";position:fixed;top:40%;left:0;right:0;text-align:center;font:500 15px system-ui;color:#755b24}
+</style>
+<script>
+if(new URLSearchParams(location.search).get('help')==='1'){
+ document.documentElement.dataset.supportStart=''
+ window.addEventListener('load',()=>{
+  if(!('supportStart' in document.documentElement.dataset))return
+  const retry=document.createElement('a')
+  retry.href=location.href
+  retry.textContent='Support could not load. Try again.'
+  retry.style.cssText='display:block;margin:30px auto;padding:24px;font:16px system-ui;color:#755b24'
+  document.body.replaceChildren(retry)
+  delete document.documentElement.dataset.supportStart
+ },{once:true})
+}
+</script>
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Account · The Digital Canteen</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="interface.css">
-<link rel="stylesheet" href="family.css?v=621">
-<link rel="stylesheet" href="profile.css?v=621">
+<link rel="stylesheet" href="family.css?v=622">
+<link rel="stylesheet" href="profile.css?v=622">
 <script defer src="interface.js"></script>
-<script defer src="family.js?v=621"></script>
+<script defer src="family.js?v=622"></script>
 </head>
 <body class="profilePage">
 <aside>
  <div class="logo"><div class="logo-icon"><a href="demo.html"><img src="images/canteen_logo.png" alt="The Digital Canteen"></a></div></div>
- <nav><ul><li><a href="studentdashboard.html" >Order Here</a></li><li><a href="studentorderhistory.html" >Order & Billing History</a></li><li><a href="studentpre-order.html" >Schedule Your Order</a></li><li><a href="studentpaythecard.html" >Top Up & Cards</a></li><li><a href="studentsettingalert.html" >Settings</a></li></ul></nav>
+ <nav><ul><li><a href="studentdashboard.html" >Order Here</a></li><li><a href="studentorderhistory.html" >Order & Billing History</a></li><li><a href="studentpre-order.html" >Schedule Your Order</a></li><li><a href="studentpaythecard.html" >Top-Up & Cards</a></li><li><a href="studentsettingalert.html" >Settings</a></li></ul></nav>
  <div class="plan-card"><h3>Basic Plan</h3><a class="update-btn" href="studentpackages.html">Update Plan</a></div>
 </aside>
 <main>
  <header><div class="header-right"><a href="studentsettingalert.html" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h9m4 0h5M3 17h5m4 0h9"/><circle cx="14" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></a></div></header>
  <div id="profileContent"></div>
 </main>
-<script src="school.js?v=621"></script>
-<script src="operations.js?v=621"></script>
-<script src="linked.js?v=621"></script>
-<script src="profile.js?v=621"></script>
+<script src="school.js?v=622"></script>
+<script src="operations.js?v=622"></script>
+<script src="linked.js?v=622"></script>
+<script src="profile.js?v=622"></script>
 </body></html>

@@ -50,3 +50,5 @@ body.profilePage{margin:0;color:#302f2b;background:#f7f7f8;font:15px/1.45 "Poppi
 @media(max-width:450px){#profileContent article{gap:13px}#profileContent .initials{width:38px;font-size:14px}#profileContent .person{gap:8px}#profileContent h2{font-size:16px}#profileContent small{font-size:12px}#profileContent .profileActions a{font-size:13px}#profileContent .amounts>div{padding:10px;font-size:12px}}
 
 html body.profilePage[data-layout=bottom] main>.familyBrand #headerCart{margin-left:auto!important}
+#profileContent .bounds a[href*="#food-"]{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#ffefc9;color:#644711;border:1px solid #d9c17e;border-radius:10px;min-height:42px;padding:6px 16px;margin:8px 0}
+#profileContent .bounds a[href*="#food-"]:hover{background:#f5dfa6}

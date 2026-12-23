@@ -20,7 +20,8 @@
   const x=student?s.students[s.active]:s.parents[0],settings=base+'settingalert.html'
   const phone=s.alertPrefs?.[student?'student'+s.active:'parent']?.phone||'+971 (55) 012-3456'
   return '<div class="person"><span class="initials">'+initials(x.name)+'</span><div><h1>'+safe(x.name)+'</h1><small>'+(student?'Student ID '+safe(x.code)+' · Class '+safe(x.room):'Parent · '+safe(x.code))+' · '+safe(s.school)+'</small></div></div>'+
-   '<section class="accountLinks">'+(!student?row('children','My Children','parentschildren.html','Meals, spending and food restrictions'):'')+
+   '<section class="accountLinks">'+(!student?row('children','Children','parentschildren.html','Meals, spending and food restrictions'):'')+
+   (!student?row('settings','Food blacklist',settings+'#food-'+s.active,'Manage blocked items per child'):'')+
    row('settings','Settings & notifications',settings,'Mobile · '+safe(phone))+
    row('wallet','Top Up & Cards',base+'paythecard.html')+row('plan','Subscription',base+'packages.html')+'</section>'+
    '<section class="accountLinks">'+row('help','Help & Support','support.html?role='+(student?'Student':'Parent')+'&amp;from='+here,'FAQs, new requests and updates')+row('exit','Switch dashboard','demo.html')+'</section>'
@@ -42,13 +43,13 @@
   '<div class="activity"><h3>Next meal</h3>'+meal(upcoming[0],'No upcoming meals')+'</div>'+
   '<div class="activity"><h3>Latest activity</h3>'+meal(past[0],'No past orders')+'</div>'+
   '<div class="bounds"><div>Daily limit <strong>'+(c.cap?money(c.cap):'No limit')+'</strong></div><div>'+restriction+'</div>'+
-  '<a href="parentssettingalert.html#food-'+i+'">Manage in Settings</a></div>'+
+  '<a href="parentssettingalert.html#food-'+i+'">Food blacklist</a></div>'+
   '<div class="profileActions">'+(c.disabled?'':link('parentsdashboard.html','Order meal','primary'))+link('parentsorderhistory.html','View orders')+'<a href="support.html?role=Parent&amp;child='+i+'&amp;from=parentschildren.html">Support</a></div></article>'
  }
  function draw(){
   const s=JSON.parse(localStorage.getItem(TDC.key))||TDC.seed()
   if(!container.isConnected)return
-  container.innerHTML=here==='parentschildren.html'?'<h1>My Children</h1><p>'+safe(s.school)+' · Week of '+date(Ops.schoolDays[Math.floor(Ops.schoolDays.indexOf(s.day)/5)*5]||s.day)+'</p><div class="profiles">'+s.students.slice(0,2).map((c,i)=>card(s,c,i)).join('')+'</div>':account(s)
+  container.innerHTML=here==='parentschildren.html'?'<h1>Children</h1><p>'+safe(s.school)+' · Week of '+date(Ops.schoolDays[Math.floor(Ops.schoolDays.indexOf(s.day)/5)*5]||s.day)+'</p><div class="profiles">'+s.students.slice(0,2).map((c,i)=>card(s,c,i)).join('')+'</div>':account(s)
  }
  container.onclick=e=>{
   const a=e.target.closest('[data-child]')

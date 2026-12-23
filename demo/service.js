@@ -246,9 +246,7 @@ function scan(){
  $('#found').innerHTML=list.map(o=>bar(btn('#'+o.id+' · '+escape(person(o).name)+' · B'+(o.b+1)+' · '+status(o),'locate:'+o.id))).join('')||warn('No order in this break.')
 }
 function verify(o){
- if(embedded&&o.status==='Reserved')throw Error('Pickup opens at '+s.breaks[o.b].service+'. Advance the demo clock first.')
- assert(s.permissions.collect&&!cls(o)&&o.status==='Ready'&&o.day===s.day,'Pickup is unavailable.')
- assert(s.time>=s.breaks[o.b].service,'Pickup opens at '+s.breaks[o.b].service+'. Advance the demo clock first.')
+ assert(s.permissions.collect&&!cls(o)&&status(o)==='Ready'&&o.day===s.day,'Pickup is unavailable.')
  pop('Verify pickup · #'+o.id,'<h3>'+escape(person(o).name)+' · '+escape(roomOf(o))+'</h3><p>'+escape(describe(o))+'</p>'+restriction(o)+field('Scan or enter student ID',input('code'))+btn('Confirm physical handover','collect:'+o.id,'gold'))
  $('#code').focus()
 }
@@ -481,7 +479,7 @@ async function act(action){
  if(['Ready','Pending confirmation'].includes(status(o)))return dispatch(o)
  return transition([id],status(o))
  case 'collect':{
- assert(s.permissions.collect&&o.day===s.day&&!cls(o)&&o.status==='Ready','Handover is unavailable.')
+ assert(s.permissions.collect&&o.day===s.day&&!cls(o)&&status(o)==='Ready','Handover is unavailable.')
  const code=$v('code').toUpperCase()
  assert(code===person(o).code,'Student ID does not match.')
  return commit(d=>{TDC.act(d,{type:'collect',id,student:code});const r=d.orders.find(x=>x.id===id);r.fulfilment='Collected';r.room=roomOf(o);log(d,r,'Handed over')},'Collected · #'+id)

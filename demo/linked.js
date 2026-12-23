@@ -72,7 +72,8 @@ function updateChild(){
  set(card.querySelector('h3'),describe(o));set(card.querySelector('.price'),cash(o.total))
  set(card.querySelector('.order-meta span'),o.day);const st=card.querySelector('.order-meta span:last-child');if(st)st.innerHTML=badge(state(o))
  card.querySelector('.clicktopopup')?.classList.remove('clicktopopup')
- handle(card.querySelector('.btn-reorder'),()=>{if(s.time>=s.breaks[o.b].cut)return alert('This break has closed. Choose an open break from the menu.');s.period=o.b;s.baskets[s.active+'-'+s.period]=structuredClone(o.lines);save();location.href=prefix+'cart.html'})
+ handle(card.querySelector('.btn-reorder'),()=>{if(o.lines.some(l=>Ops.blocked(s,s.active,l.i)))return alert("Order contains a blocked food.")
+ if(s.time>=s.breaks[o.b].cut)return alert('This break has closed. Choose an open break from the menu.');s.period=o.b;s.baskets[s.active+'-'+s.period]=structuredClone(o.lines);save();location.href=prefix+'cart.html'})
  })
  summary()
 }
@@ -104,6 +105,7 @@ function menu(){
  if(val===null)return
  try{if(!/^\d+$/.test(val))throw Error('Enter a whole quantity.');TDC.act(s,{type:'stock',item:i,b,n:+val});save();summary()}catch(err){alert(err.message)}return
  }
+ if(Ops.blocked(s,s.active,i))return alert("Blocked by parent.")
  if(s.time>=s.breaks[b].cut)return alert('Ordering has closed for this break.')
  s.period=b;const a=s.baskets[s.active+'-'+b]||=[],l=a.find(v=>v.i===i)
  if((l?.q||0)>=TDC.left(s,b,i))return alert('No more available for this break.')
@@ -145,6 +147,7 @@ function cart(){
  if(!a.length||s.time>=br().cut)return alert('Choose a meal for an open break.')
  if(a.some(l=>l.q>TDC.left(s,s.period,l.i)))return alert('An item is no longer available. Edit your order.')
  const total=sum(a)+br().fee
+ if(a.some(l=>Ops.blocked(s,s.active,l.i)))return alert("Remove blocked foods before ordering.")
  try{Ops.checkStudent(s,s.active,student);Ops.limit(s,s.active,s.day,total)}catch(err){return alert(err.message)}
  if(method==='wallet'&&total>TDC.available(s,s.active))return alert('Insufficient available balance.')
  const o={id:'T'+(++s.serial),child:s.active,b:s.period,item:a[0].i,lines:structuredClone(a),day:s.day,total,status:'Reserved',note:$('textarea')?.value||''}
@@ -361,7 +364,7 @@ function kitchen(){
  for(const o of rows)for(const l of o.lines)totals.set(l.i,(totals.get(l.i)||0)+l.q)
  return table(['Food item','Quantity'],[...totals].map(([i,n])=>[esc(s.menu[i].name),n]).sort((a,b)=>a[0].localeCompare(b[0])))
  }
- const count=rows=>rows.length+' orders · '+rows.reduce((n,o)=>n+o.lines.reduce((v,l)=>v+l.q,0),0)+' items'
+ const count=rows=>{const n=rows.reduce((n,o)=>n+o.lines.reduce((v,l)=>v+l.q,0),0);return rows.length+(rows.length===1?' order · ':' orders · ')+n+(n===1?' item':' items')}
  function update(){
  const term=field.value.trim().toLowerCase().replace('#','')
  field.placeholder=['Search food','Search class','Student, ID, order or class'][view]
@@ -444,6 +447,90 @@ function kitchen(){
  const names=['Scheduled','In Queue','Preparing','Ready']
  const stage=stageLabel
  const focusStage=o=>chooseStage(Math.max(0,['In Queue','Preparing','Ready'].indexOf(stage(o))))
+ const compact=matchMedia('(max-width: 767px), (orientation:portrait)')
+ const dates=document.createElement('div')
+ if(upcoming){
+ filters.querySelector('[data-op=scan]').remove()
+ dates.className='kDates';filters.before(dates);dates.append($('#workDate'))
+ search.placeholder='Search'
+ }else if(!dashboard){
+ main.querySelectorAll(':scope > .column-header,.pagination-container').forEach(x=>x.remove())
+ main.querySelector('.knav').classList.add('kNowTabs')
+ }
+ const alertPanel=document.createElement('details')
+ alertPanel.className='kUrgent'
+ alertPanel.open=!compact.matches
+ function placeAlerts(){
+ alertPanel.remove()
+ if(!alertPanel.childElementCount)return
+ if(compact.matches)stages.before(alertPanel)
+ else board.querySelector('.right-column').prepend(alertPanel)
+ }
+ if(dashboard)compact.addEventListener('change',()=>{alertPanel.open=!compact.matches;placeAlerts()})
+ function urgent(){
+ const needsReview=o=>o.issue&&!o.closed&&!o.verdict&&!/^Refund request/i.test(o.issue)
+ const rows=s.orders.filter(o=>o.day===d&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&
+ (needsReview(o)||o.kitchenChange&&!o.acknowledged)).reverse().sort((a,b)=>Number(!!needsReview(b))-Number(!!needsReview(a)))
+ alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary>'+rows.slice(0,3).map(o=>{
+ const issue=needsReview(o)
+ return '<div><button data-info="'+o.id+'"><strong>'+esc(issue?String(o.issue).slice(0,65):active(o)?'Meal modified':'Cancelled during preparation')+'</strong><br>#'+o.id+' · '+esc(grades(o).name)+' · '+esc(grades(o).room)+'</button>'+(!issue?btn('Acknowledge','ack:'+o.id):'')+'</div>'
+ }).join('')+'<button class="kAll">View all alerts →</button>':''
+ alertPanel.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>kTools('info:'+x.dataset.info))
+ if(rows.length)alertPanel.querySelector('.kAll').onclick=()=>kTools('alerts')
+ placeAlerts()
+ }
+ function current(group){
+ board.classList.add('kLive')
+ batch=group('In Queue')
+ const tabs=main.querySelectorAll('.kNowTabs a')
+ board.innerHTML=['In Queue','Preparing','Ready'].map((name,i)=>{
+ const orders=group(name)
+ tabs[i].textContent=name+' '+orders.length
+ return '<section class="kLane" data-chosen="'+(pages[page]===name)+'"><div><strong>'+name+' · '+orders.length+'</strong>'+(orders.length&&i<2?'<button data-batch="'+i+'">'+(i?'Ready all':'Start all')+'</button>':'')+'</div>'+
+ (orders.map(o=>{
+ const c=grades(o),br=s.breaks[o.b],delivery=s.delivery[d+'-'+o.b]
+ const note=[blockedNotice(o),o.note,o.issue&&!o.verdict?'Issue reported':''].filter(Boolean).join(' · ')
+ return '<article data-order="'+o.id+'"><small>#'+o.id+' · '+esc(br.name)+' · '+clock(br.service)+'</small><b>'+esc(c.name)+'</b><small>'+esc(c.room)+' · '+(delivery?'Class delivery':'Pickup')+'</small><p>'+esc(describe(o))+'</p>'+(note?'<p class="kWarning">'+esc(note)+'</p>':'')+'<div><button data-details>View details</button><button data-step="'+i+'">'+['Start','Mark ready',delivery?'Dispatch':'Verify pickup'][i]+'</button></div></article>'
+ }).join('')||'<p class="td-empty">No '+(query?'matching ':'')+'orders in this stage</p>')+'</section>'
+ }).join('')
+ board.querySelectorAll('button').forEach(el=>el.onclick=()=>{
+ const id=el.closest('article')?.dataset.order
+ if(el.hasAttribute('data-details'))return details(s.orders.find(o=>o.id===id))
+ if(el.dataset.step==='2')return kTools('advance:'+id)
+ if(id)return processOrder(el.dataset.step==='0'?'prepare':'ready',id)
+ if(el.dataset.batch==='0')return processOrder('startall')
+ const ids=group('Preparing').map(o=>o.id)
+ if(confirm('Mark '+ids.length+' matching orders ready? Handover remains separate.')&&mutate({type:'readyBatch',ids},false))draw()
+ })
+ }
+ let openTotals
+ if(upcoming)compact.addEventListener('change',()=>{
+ const totals=board.querySelector('details')
+ if(totals&&openTotals==null)totals.open=!compact.matches
+ })
+ function scheduled(rows,q){
+ board.classList.add('kPlan')
+ const counts=new Map(),totals=new Map()
+ for(const o of s.orders)if(stage(o)==='Scheduled'&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&[o.id,grades(o).name,grades(o).code,grades(o).room,describe(o)].join(' ').toLowerCase().includes(q))counts.set(o.day,(counts.get(o.day)||0)+1)
+ const count=v=>counts.get(v)||0
+ const next=future.find(v=>v>d&&count(v))||future.find(count)
+ const work=$('#workDate')
+ work.innerHTML='<label for="tdDate">More dates</label>'+picker('tdDate',future.map(v=>opt(v,dayName(v)+' · '+count(v),d)).join(''))
+ dates.replaceChildren(work)
+ const selectDay=v=>{d=v;number=1;draw()}
+ $('#tdDate').onchange=e=>selectDay(e.target.value)
+ for(const v of future.slice(0,4)){
+ const el=document.createElement('button');el.setAttribute('aria-pressed',d===v)
+ el.innerHTML='<strong>'+dayName(v)+'</strong><small>'+count(v)+' order'+(count(v)===1?'':'s')+'</small>'
+ el.onclick=()=>selectDay(v);work.before(el)
+ }
+ for(const o of rows)o.lines.forEach((l,i)=>{if(i!==o.refundLine){const key=l.name||s.menu[l.i].name;totals.set(key,(totals.get(key)||0)+l.q)}})
+ board.innerHTML='<section><h3>'+dayName(d)+' · '+rows.length+' scheduled</h3>'+(rows.length?rows.map(o=>'<button data-order="'+o.id+'"><span><b>'+esc(grades(o).name)+'</b><small>#'+o.id+' · '+esc(grades(o).room)+'</small></span><span>'+esc(s.breaks[o.b].name)+'</span><span>'+esc(describe(o))+(blockedNotice(o)?'<strong class="kWarning">'+esc(blockedNotice(o))+'</strong>':'')+'</span><b>›</b></button>').join(''):'<p>No scheduled orders for this selection.</p>'+(next?'<button class="kNext">Go to '+dayName(next)+' · '+count(next)+' scheduled →</button>':'<button class="kNext">Reset filters</button>'))+'</section><details '+((openTotals??!compact.matches)?'open':'')+'><summary>Scheduled quantities · '+[...totals.values()].reduce((a,b)=>a+b,0)+'</summary>'+([...totals].sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div>'+esc(name)+'<b>× '+n+'</b></div>').join('')||'<p>No items</p>')+'</details>'
+ const summary=board.querySelector('summary')
+ summary.onclick=()=>openTotals=!summary.parentNode.open
+ board.querySelectorAll('[data-order]').forEach(x=>x.onclick=()=>details(rows.find(o=>o.id===x.dataset.order)))
+ if(!rows.length)board.querySelector('.kNext').onclick=()=>{if(next)return selectDay(next);query=roomFilter=klass.value='';slot=-1;draw()}
+ }
  function show(){
  const a=s.orders.filter(o=>o.day===d&&(slot===-1||slot===o.b)&&active(o)).reverse(),mode=s.delivery[d+'-'+b],q=query.toLowerCase().replace('#','')
  const visible=a.filter(o=>!roomFilter||grades(o).room===roomFilter).filter(o=>[o.id,grades(o).name,grades(o).code,grades(o).room,describe(o)].join(' ').toLowerCase().includes(q))
@@ -463,6 +550,8 @@ function kitchen(){
   board.replaceChildren(...Array.from(original.cloneNode(true).childNodes))
  if(search)search.value=query
  controls.forEach((button,i)=>{button.classList.toggle('btn-primary',slot===i-1);button.classList.toggle('btn-outline',slot!==i-1);button.setAttribute('aria-pressed',slot===i-1)})
+ if(upcoming)return scheduled(group('Scheduled'),q)
+ if(!dashboard)return current(group)
  board.querySelector('.dot.orange')?.closest('.column-header')?.insertAdjacentHTML('beforeend','<button class="action-link" id="readyBatch">Mark All as Ready</button>')
  const bulk=$('#readyBatch')
  if(bulk){bulk.disabled=!group('Preparing').length;bulk.onclick=()=>{
@@ -579,7 +668,7 @@ function kitchen(){
  const prep=document.createElement('section'),ready=document.createElement('section')
  prep.className='kPreparing';ready.className='kReady'
  while(right.firstChild!==second)prep.append(right.firstChild)
- ready.append(...right.childNodes);right.append(prep,ready)
+ ready.append(...right.childNodes);right.append(prep,ready);urgent()
  stages.replaceChildren()
  ;['In Queue','Preparing','Ready'].forEach((name,i)=>{
  const tab=document.createElement('button');tab.textContent=name+' '+group(name).length;tab.onclick=()=>chooseStage(i);stages.append(tab)
@@ -603,13 +692,9 @@ function kitchen(){
  txt('.date-time .time',s.time);txt('.date-time .date',dayName(s.day))
  $('#kNotice').classList.toggle('hasUpdates',s.orders.some(r=>(r.issue&&!r.verdict)||(r.kitchenChange&&!r.acknowledged)||r.newOrder&&!r.seen&&!sessionStorage['seen'+r.id]))
  const orders=rows(),mode=s.delivery[d+'-'+b],br=s.breaks[b]
- const latest=s.orders.filter(o=>o.newOrder).filter(o=>active(o)&&o.day>=s.day&&names.includes(stage(o))&&!o.seen&&!sessionStorage['seen'+o.id]).reverse()
- const notice=latest[0]
- $('#workDate').innerHTML=upcoming?picker('tdDate',future.map(v=>opt(v,dayName(v),d)).join('')):'<b>'+dayName(d)+'</b>'
- const changes=s.orders.filter(o=>o.day===d&&o.kitchenChange&&!o.acknowledged)
- tools.innerHTML=(changes.length?'<details open class="tdnote"><summary>Check '+changes.length+' changes after preparation began</summary>'+changes.map(o=>box('#'+o.id+' · '+s.breaks[o.b].name+' · '+esc(o.kitchenChange)+' → '+(active(o)?'Updated · '+esc(describe(o)):'Cancelled')+btn('Acknowledge','ack:'+o.id))).join('')+'</details>':'')+
- (notice?'<div class="tdnote">'+box('<b>'+latest.length+' new · #'+notice.id+'</b>'+esc(grades(notice).name)+' · '+dayName(notice.day)+' · '+s.breaks[notice.b].name+' · '+stageLabel(notice)+btn('View order','find:'+notice.id)+btn('Dismiss','dismiss:'+notice.id))+'</div>':'')
- if(d===s.day&&(dashboard||page==='kitchenreadyforpick')){
+ if(!upcoming)$('#workDate').innerHTML='<b>'+dayName(d)+'</b>'
+ tools.innerHTML=''
+ if(d===s.day&&!upcoming){
  const sent=s.orders.filter(o=>o.day===d&&o.status==='Dispatched'&&(slot===-1||slot===o.b))
  const seen=new Set()
  for(const o of sent){
@@ -618,7 +703,7 @@ function kitchen(){
  seen.add(label);tools.insertAdjacentHTML('beforeend',box('Pending confirmation · '+esc(label)+btn('Review class','review:'+o.id)))
  }
  }
- if($('#tdDate'))$('#tdDate').onchange=e=>{d=e.target.value;number=1;query='';draw()}
+
  showNav()
   show()
  }
@@ -1535,8 +1620,8 @@ const vaultKey=()=>student?'student-'+s.active:'parent-'+child().parent
 const cardInfo=id=>demoCards.find(c=>c.id===id)
 const cardIds=()=>s.demoCards?.[vaultKey()]?.filter(cardInfo)??(student?[]:['demo-v1'])
 const cardCaption=c=>c.brand+' •••• '+c.digits+' · '+c.expiry
-const mayFund=()=>!child().disabled&&(!student||child().allowTopup)
-const noFunding='Top-up is unavailable for this account. Please use the parent portal.'
+const mayFund=()=>!child().disabled
+const noFunding='This student account is inactive.'
 function savedOptions(){
  const ids=cardIds()
  return ids.map((id,i)=>'<option value="'+id+'">'+cardCaption(cardInfo(id))+(i?'':' · Default')+'</option>').join('')+'<option value="demo-once">One-time demo card</option>'
@@ -1655,7 +1740,7 @@ function integrations(){
  <div class="prefSave"><output role="status"></output><button>Save settings</button></div></form>`
  if(!student){
  const limits=panel.querySelector('#limits')
- limits.insertAdjacentHTML('beforeend','<div class="foodRules"><h2>Blocked foods</h2><p>Choose items to block on new orders. Existing orders stay in place.</p>'+
+ limits.insertAdjacentHTML('beforeend','<div class="foodRules"><h2>Food blacklist</h2><p>Choose items to block on new orders. Existing orders stay in place.</p>'+
  s.students.slice(0,2).map((c,i)=>'<details id="food-'+i+'"><summary>'+esc(c.name)+' <span></span></summary><input type="search" aria-label="Filter foods for '+esc(c.name)+'" placeholder="Find a menu item"><div class="foodList">'+
  s.menu.map((m,j)=>'<label><input type="checkbox" value="'+j+'" '+(Ops.blocked(s,i,j)?'checked':'')+'>'+esc(m.name)+'</label>').join('')+'</div><p role="status"></p></details>').join('')+'</div>')
  all('.foodRules details').forEach((group,i)=>{

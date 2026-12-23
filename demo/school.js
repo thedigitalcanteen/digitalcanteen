@@ -38,10 +38,15 @@ function advance(s,time){
   if(o.day!==s.day)continue
   const br=slot(s,o.b)
   if(o.status==='Reserved'&&time>=br.cut){
-   if(o.method!=='card')s.students[o.child].balance-=o.total;o.status=o.prep||'Queued';delete o.prep;record(s,o,o.method==='card'?'Card charged':'Charged',o.total)
+   settleReservation(s,o)
   }
 
  }
+}
+// Demo handover can precede cutoff. Settle only the selected reservation.
+function settleReservation(s,o){
+ if(o.status!=='Reserved')return
+ if(o.method!=='card')s.students[o.child].balance-=o.total;o.status=o.prep||'Queued';delete o.prep;record(s,o,o.method==='card'?'Card charged':'Charged',o.total)
 }
 function act(s,a){
  const o=s.orders.find(x=>x.id===a.id)
@@ -75,9 +80,14 @@ function act(s,a){
  check(a.type==='prepare'?!o.prep:o.prep==='Preparing','Order already updated or unavailable.')
  o.prep=a.type==='prepare'?'Preparing':'Ready';record(s,o,o.prep);return
  }
+ if(a.type==='collect'){
+  check(a.student===s.students[o.child].code,'Verify the student ID.')
+  check(s.permissions?.collect!==false&&!s.delivery?.[o.day+'-'+o.b],'Pickup unavailable.')
+  if(o.status==='Reserved'&&o.prep==='Ready')settleReservation(s,o)
+ }
  const rules={prepare:[['Queued'],'Preparing'],ready:[['Queued','Preparing'],'Ready'],collect:[['Ready'],'Collected']}
  const rule=rules[a.type];check(rule&&rule[0].includes(o.status),'Order already updated or unavailable.')
- if(a.type==='collect'){check(s.time>=slot(s,o.b).service,'Service has not started.');check(a.student===s.students[o.child].code,'Verify the student ID.');o.collected=timestamp(s)}
+ if(a.type==='collect'){o.collected=timestamp(s)}
  o.status=rule[1];record(s,o,o.status)
 }
 function standardStock(){return [0,1].map(()=>meals.map((_,i)=>i===24?0:i===0?1:20))}
@@ -118,11 +128,11 @@ function seed(){
  s.orders.forEach(o=>o.lines=[{i:o.item,q:1}]);s.baskets={};s.active=0;s.period=0
  return s
 }
-root.TDC={offered,key,seed,held,available,left,used,act}
+root.TDC={settleReservation,offered,key,seed,held,available,left,used,act}
 })(globalThis)
 
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=621';document.head.append(script)
+ script.src='support.js?v=622';document.head.append(script)
 }

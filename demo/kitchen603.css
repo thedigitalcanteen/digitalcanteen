@@ -210,3 +210,78 @@ html body #orderModal .modal-icon:empty{display:none}
  .kSettings .kActions{gap:6px}
  .kSettings .kActions button{flex:auto;font-size:13px}
 }
+/* Shift board and upcoming production plan */
+html body main .orders-container:is(.kLive,.kPlan){display:grid!important;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;width:100%;margin:0}
+.kLane{--tone:#cfb756}
+.kLane:nth-child(2){--tone:#e99442}
+.kLane:nth-child(3){--tone:#51a26e}
+.kLane>div,.kLane article>div,.kUrgent div,.kPlan details div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kLane>div{min-height:44px;margin-bottom:6px}
+.kLane>div strong:before{content:'';display:inline-block;border-radius:50%;width:9px;height:9px;margin-right:7px;background:var(--tone)}
+.kLane article,.kPlan section,.kPlan details,.kUrgent{background:white;padding:14px;border-radius:12px;border:1px solid #e7e6df;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
+.kLane article{border-left:4px solid var(--tone);margin-bottom:10px}
+.kLane article b,.kLane article small,.kDates small,.kPlan small{display:block}
+.kLane article b{margin-top:5px;font-size:17px}
+.kLane small,.kDates small,.kPlan small{color:#636360;font-size:13px}
+.kLane article p,.kPlan p{margin:8px 0}
+:is(.kLane,.kDates,.kPlan,.kUrgent) button{border:none;font:inherit;color:#6c5412;background:transparent;cursor:pointer;min-height:40px;font-weight:600;padding:6px}
+.kLane button{font-size:14px}
+.kLane button[data-step],.kNext{background:#ebd893;border-radius:8px;padding-inline:12px;color:#3a301b}
+:is(.kLane,.kDates,.kPlan,.kUrgent) button:hover{background:#fdf5d7}
+html body main .orders-container.kPlan{grid-template-columns:minmax(0,2fr) minmax(240px,1fr)!important}
+.kDates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;margin:16px 0}
+.kDates button,.kDates #workDate{background:white;border:1px solid #dededb;border-radius:10px;font-size:14px;text-align:left;padding:10px;color:#373532}
+.kDates [aria-pressed=true]{background:#fff7d9;border-color:#c4a840}
+.kDates select{display:block;border:0;padding:3px 0;font-size:14px;background:transparent;font-weight:bold}
+.kDates label{font-size:12px;color:#5e5b54}
+html body.kitchenpending main .filter-bar{display:flex!important;flex-wrap:wrap}
+.kPlan summary,.kUrgent summary{cursor:pointer;font-weight:bold;font-size:15px;padding-block:5px}
+.kPlan h3{font-size:17px;margin:4px auto 10px}
+.kPlan button[data-order]{display:grid;align-items:center;text-align:left;grid-template-columns:1.3fr 1fr 1.6fr auto;gap:8px;width:100%;color:#363533;font-weight:400;padding:12px 4px;border-top:1px solid #eee;overflow-wrap:anywhere}
+.kPlan details div{border-top:1px solid #eee;padding:10px 0}
+.kPlan details b{white-space:nowrap}
+.kUrgent{background:#fff9eb;border-color:#e8cf93;padding:8px 12px;margin-bottom:14px}
+.kUrgent div{border-top:1px solid #ecdfc3}
+.kUrgent button[data-info]{text-align:left;color:#4b411f;font-weight:400}
+.kUrgent strong{color:#9c420e}
+@media(min-width:1200px) and (orientation:landscape){
+ html body .knav.kNowTabs{display:none!important}
+}
+@media(max-width:1199px),(orientation:portrait){
+ html body main .orders-container.kLive{grid-template-columns:1fr!important}
+ .kLive .kLane[data-chosen=false]{display:none}
+ .kLane{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));column-gap:12px}
+ .kLane>div{grid-column:1/-1}
+ html body .knav.kNowTabs{display:flex;justify-content:space-between;gap:3px;flex-wrap:nowrap}
+ html body .knav.kNowTabs a{font-size:clamp(12px,3.2vw,16px);padding-inline:2px;white-space:nowrap}
+}
+@media(max-width:900px),(orientation:portrait){
+ html body main .orders-container.kPlan{grid-template-columns:1fr!important}
+ .kPlan details{grid-row:1}
+}
+@media(max-width:767px){
+ .kDates{grid-template-columns:1fr 1fr;gap:5px;margin:10px 0}
+ .kDates button,.kDates #workDate{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:6px}
+ .kDates small{font-size:11px}
+ .kDates #workDate{grid-column:1/-1}
+ .kPlan button[data-order]{grid-template-columns:1.4fr 1fr auto}
+ .kPlan button span:nth-child(3){grid-area:2/1/3/3}
+ .kPlan details{padding:8px 12px}
+}
+@media(max-width:1180px){
+ html body.kitchenpending main .filter-bar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:'search room' 'prep labels' 'tabs tabs'}
+ html body.kitchenpending main .filter-bar :is(.filter-buttons,.filter-search,.tdbtn,#kRoom){width:100%!important;min-width:0!important;max-width:none!important;justify-content:center}
+ html body.kitchenpending main .filter-bar .filter-buttons{display:grid!important;grid-template-columns:1fr 1.35fr 1fr}
+ html body.kitchenpending main .filter-search{grid-area:search}
+ html body.kitchenpending main #kRoom{grid-area:room}
+ html body.kitchenpending main .filter-buttons{grid-area:tabs}
+ html body.kitchenpending main [data-op=prep]{grid-area:prep}
+ html body.kitchenpending main [data-op=labels603]{grid-area:labels}
+}
+@media(min-width:1200px) and (orientation:landscape){
+ html body main .kLive .kLane{max-height:max(460px,calc(100dvh - 280px));overflow:auto;scrollbar-width:thin;padding-right:4px}
+ html body main .kLive .kLane>div{position:sticky;top:0;background:#f6f7f8}
+}
+@media(min-width:768px){
+ html body .kDates #workDate{grid-area:auto}
+}

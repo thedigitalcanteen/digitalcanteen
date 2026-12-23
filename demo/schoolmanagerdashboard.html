@@ -10,6 +10,25 @@ document.addEventListener('DOMContentLoaded',function(){
 },{once:true})
 </script>
     <meta charset="UTF-8">
+<style>
+html[data-support-start] body{opacity:0!important;pointer-events:none!important}
+html[data-support-start]::before{content:"Loading support…";position:fixed;top:40%;left:0;right:0;text-align:center;font:500 15px system-ui;color:#755b24}
+</style>
+<script>
+if(new URLSearchParams(location.search).get('help')==='1'){
+ document.documentElement.dataset.supportStart=''
+ window.addEventListener('load',()=>{
+  if(!('supportStart' in document.documentElement.dataset))return
+  const retry=document.createElement('a')
+  retry.href=location.href
+  retry.textContent='Support could not load. Try again.'
+  retry.style.cssText='display:block;margin:30px auto;padding:24px;font:16px system-ui;color:#755b24'
+  document.body.replaceChildren(retry)
+  delete document.documentElement.dataset.supportStart
+ },{once:true})
+}
+</script>
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>School Manager | The Digital Canteen</title>
     
@@ -1841,7 +1860,7 @@ $(document).ready(function(){
 
     </main>
 
-<script src="school.js?v=621"></script><script src="operations.js?v=621"></script><script src="linked.js?v=621"></script></body>
+<script src="school.js?v=622"></script><script src="operations.js?v=622"></script><script src="linked.js?v=622"></script></body>
 </html>
 
 <script>

@@ -1,4 +1,4 @@
-# The Digital Canteen 0.6.2.1 • Demo
+# The Digital Canteen 0.6.2.2 • Demo
 
 Run a local web server in the extracted folder with `python -m http.server 8000 --bind 127.0.0.1`. Open http://127.0.0.1:8000/demo.html and switch roles in the same browser profile. Reset from Demo time & reset to clear orders and tickets. Use fictional data only.
 

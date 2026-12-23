@@ -81,3 +81,11 @@ footer{text-align:center;padding:24px;font-size:13px;color:#635e52}
 @media(max-width:580px){#actions,#actions button{width:100%}.send{gap:8px}.send button[type=submit]{flex:1;padding-inline:8px}}
 @container (max-width:820px){#layout{grid-template-columns:1fr}}
 :host{container-type:inline-size}
+#results{max-height:clamp(180px,42vh,470px);max-height:clamp(180px,42dvh,470px);overflow-y:auto;padding-inline:4px;scrollbar-width:thin}
+#results>.ticket{overflow-wrap:anywhere}
+.newRequest{display:flex;justify-content:center;padding-top:18px}
+.newRequest button{min-height:48px;max-width:100%;padding-inline:24px;font-size:16px;font-weight:700;box-shadow:0 3px 9px #876e2120}
+@media(max-width:620px){
+ #panel:has(.newRequest) #results{max-height:clamp(155px,calc(100dvh - 600px),370px)}
+ #panel:has(.newRequest) .grid{margin-bottom:10px;padding-bottom:12px;gap:8px}
+}

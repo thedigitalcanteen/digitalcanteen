@@ -444,3 +444,19 @@ body[data-layout]:not(.quickDesktop) main>header :is(.header-actions,.header-rig
  display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;
  margin:0!important;width:auto!important;flex-wrap:nowrap!important
 }
+/* Match Order Here typography and the bottom bar's selected tint. */
+html body[data-layout] aside nav ul{padding:0!important;margin:0!important;list-style:none}
+html body[data-layout] aside nav{margin:0!important;padding:0!important}
+html body[data-layout=full] aside .logo{display:grid!important;place-items:center;height:min(100px,14vh)!important;margin:0 auto 24px!important;padding:0!important}
+html body[data-layout=full] aside .logo *{margin:0!important;padding:0!important;line-height:0}
+html body[data-layout] aside nav li{padding:0!important;background:transparent!important}
+html body[data-layout] aside nav li a:is(a,#tdSupportNav){display:flex!important;align-items:center;box-sizing:border-box;font:500 14px/1.35 Inter,sans-serif!important;gap:11px!important;min-height:40px!important;padding:10px 12px!important;text-decoration:none;border-radius:10px!important;background:transparent!important;color:#686761!important}
+html body[data-layout] aside nav li a:is(a,#tdSupportNav):is(.active,[aria-current=page],:hover,:focus-visible),html body[data-layout]:has(.tdSupportArea) aside nav #tdSupportNav{background:#ffefc9!important;color:#7b5515!important}
+html body[data-layout=rail] aside nav li a:is(a,#tdSupportNav){font-size:0!important;gap:0!important;justify-content:center;min-height:48px!important}
+html body[data-layout] aside nav .navGlyph{width:19px!important;height:19px!important;margin:0!important}
+html body[data-layout=full] aside .custom-logo{display:grid!important;place-items:center;height:min(100px,14vh)!important;margin:0 auto 24px!important;padding:0!important}
+html body[data-layout=full] aside .custom-logo *{padding:0!important;margin:0!important;line-height:0}
+html body[data-layout=full] aside .custom-logo img[src$="canteen_logo.png"]{max-height:min(100px,14vh)!important;max-width:100%!important;object-fit:contain}
+html body[data-layout=rail] aside :is(.logo,.custom-logo){display:grid!important;place-items:center;flex:none;width:58px!important;height:60px!important;padding:0!important;margin:0 auto 14px!important}
+html body[data-layout=rail] aside :is(.logo,.custom-logo) :is(div,a,img[src]){display:block!important;padding:0!important;margin:0!important;width:55px!important;height:60px!important;max-height:60px!important;object-fit:contain}
+html body[data-layout] aside nav li a:is(.active,[aria-current=page]){transition:none!important}

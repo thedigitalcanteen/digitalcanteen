@@ -84,7 +84,7 @@ function show(html){
 function list(){
  view='list';selected=''
  const children=role==='Parent'?sel('Student','children',[['','All children'],...s.students.flatMap((x,j)=>owns(j)?[[j,x.name]]:[])],childFilter):''
- show('<h2>'+(family?'My requests':kitchen?'Kitchen follow-up':'Enquiries')+'</h2><div class="grid">'+field('Search','<input id="search" type="search" placeholder="Reference or order" value="'+esc(keyword)+'">')+children+sel('Status','filter',['Open','Resolved','All',...family?[]:['New','Under Review','Manager Review','Overdue','Assigned here']],filter)+'</div><div id="results" aria-live="polite"></div>')
+ show('<h2>'+(family?'My requests':kitchen?'Kitchen follow-up':'Enquiries')+'</h2><div class="grid">'+field('Search','<input id="search" type="search" placeholder="Reference or order" value="'+esc(keyword)+'">')+children+sel('Status','filter',['Open','Resolved','All',...family?[]:['New','Under Review','Manager Review','Overdue','Assigned here']],filter)+'</div><div id="results" aria-live="polite" aria-label="Requests"></div>'+(family?'<div class="newRequest">'+btn('+  Make New Request','new',true)+'</div>':''))
  results()
 }
 function results(){
@@ -266,7 +266,7 @@ function page(){
  filter=family&&db.list.some(t=>visible(t)&&t.unread)?'All':'Open'
  byId('school').textContent=s.school
  root.querySelector('h1').textContent=family?'Help & Support':kitchen?'Meal issues':'Support centre'
- byId('actions').innerHTML=family?btn('+  Make New Request','new',true):admin?btn('Support settings','policy'):''
+ byId('actions').innerHTML=admin?btn('Support settings','policy'):''
  byId('guide').innerHTML=family?'<h2>Frequently asked questions</h2><input aria-label="Search FAQ" id="question" type="search" placeholder="Search FAQ">'+faq.map(([q,r])=>'<details><summary>'+q+'</summary><p>'+r+'</p></details>').join('')+'<p hidden id="none">Try a different search.</p>':
  '<h2>Follow-up</h2><p>'+(kitchen?'Start a review and record your solution. For an unresolved issue, send a private note to the shared canteen manager queue.':'Use internal notes to coordinate with staff. Only public updates appear in the family view.')+'</p><div class="sheet">'+esc(db.policy.mode)+' support<br>Normal follow-up · '+db.policy.hours+' h<br>Same-day meal issues · 30 min</div>'
  root.addEventListener('click',e=>{const a=e.target.closest('[data-do]')?.dataset.do;if(a)try{action(a)}catch(err){error(err)}})
@@ -307,7 +307,7 @@ function shortcuts(){
  const name=family?'Help & Support':kitchen?'Meal issues':'Support centre'
  const link=document.createElement('link')
  if(family)link.onload=()=>{if(document.body.dataset.layout==='bottom')window.dispatchEvent(new Event('resize'))}
- link.rel='stylesheet';link.href='support-nav.css?v=621';document.head.append(link)
+ link.rel='stylesheet';link.href='support-nav.css?v=622';document.head.append(link)
  const manager=file.startsWith('canteen')
  const desk=document.createElement(manager?'button':'a'),mobile=document.createElement('a')
  desk.id='tdSupportNav';mobile.id='tdSupportTop'
@@ -353,6 +353,17 @@ function shortcuts(){
  window.addEventListener('pageshow',()=>{if(refresh()){identity=s.active;badge()}})
  window.addEventListener('storage',e=>{if((e.key===K||e.key===TDC.key)&&refresh()){identity=s.active;badge()}})
  window.addEventListener('kitchenChange',()=>{if(refresh())badge()})
+ if(dedicated){
+  // The profile/operations shells render independently of Support.
+  // Show the page only once both the native layout rules and the shadow styles are present.
+  const reveal=()=>{
+   if(link.sheet&&root.querySelector('link').sheet&&surface.isConnected){
+    delete document.documentElement.dataset.supportStart
+   }
+  }
+  for(const style of [link,root.querySelector('link')])style.addEventListener('load',reveal,{once:true})
+  reveal()
+ }
  document.addEventListener('click',e=>{
   const op=e.target.closest('[data-op^="issue:"]')
   if(op&&family){e.preventDefault();e.stopImmediatePropagation();openSupport(op.dataset.op.split(':')[1])}
@@ -365,7 +376,7 @@ function mount(){
  if(!surface){
   surface=document.createElement('div');surface.id='supportSurface'
   root=surface.attachShadow({mode:'open'})
-  root.innerHTML=`<link rel="stylesheet" href="support.css?v=621"><main class="wide">
+  root.innerHTML=`<link rel="stylesheet" href="support.css?v=622"><main class="wide">
    <a id="back" href="demo.html">‹ Back</a>
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>
@@ -393,7 +404,10 @@ function init(){
  if(!active)return
  identity=s?.active
  if(s&&!family&&role!=='TDC'&&!s.staff.some(x=>!x.disabled&&x.role===({School:'School Manager',Canteen:'Canteen Manager',Kitchen:'Kitchen Staff'})[role])){
-  if(dedicated)document.querySelector('main').textContent='There are no active staff for this role.'
+  if(dedicated){
+   document.querySelector('main').textContent='There are no active staff for this role.'
+   delete document.documentElement.dataset.supportStart
+  }
   return
  }
  if(dedicated){mount();page()}

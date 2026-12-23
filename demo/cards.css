@@ -65,3 +65,13 @@ html body main .walletContent #vaultList .ATMCard.active-card{border-color:#d0b0
 #vaultList .Visa{font-size:19px;font-style:italic;text-transform:uppercase;color:#162a61}
 #vaultList .vaultActions{margin:0;padding:3px 16px;display:flex;flex-direction:row}
 #vaultList .vaultActions button{min-height:44px}
+/* Original wallet metrics, independent of saved payment cards. */
+html body main .walletContent #topup .stats-grid .stat-card{position:relative;background:#fff;border:1px solid #eee;border-radius:15px;box-shadow:0 4px 15px #00000005;padding:25px!important}
+html body main .walletContent #topup .stat-label{display:block;font-size:11px;letter-spacing:.5px;font-weight:700;text-transform:uppercase;margin:0 32px 15px 0;color:#716d65}
+html body main .walletContent #topup .stat-value{display:block;font-size:clamp(20px,2vw,28px);font-weight:700;margin:0 0 8px;overflow-wrap:anywhere}
+html body main .walletContent #topup .icon-top{display:grid;place-items:center;position:absolute;top:17px;right:17px;background:#fff9e6;color:#bc963d;width:30px;height:30px;border-radius:6px}
+#topup .icon-top svg{width:16px;height:16px}
+@media(max-width:992px){
+html body main .walletContent #topup .stats-grid .stat-card{border:1px solid #d0af4e;background:linear-gradient(0deg,#e4dab7,#fffcf2 50%,#f0e8cc);padding:16px!important}
+html body main .walletContent #topup .stat-value{margin:0}
+}

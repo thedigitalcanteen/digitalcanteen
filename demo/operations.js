@@ -94,7 +94,7 @@ function change(s,a){
  demand(o&&o.child===c&&o.status==='Reserved'&&open(s,o.day,o.b),'The cancellation deadline has passed.')
  releasePrep(s,o);o.status='Cancelled';event(s,o,'Released',o.total);break
  case 'fund':
- demand(!x.disabled&&(!a.student||x.allowTopup),'Student top-up is disabled. Use the parent account.')
+ demand(!x.disabled,'Student inactive.')
  demand(Number.isSafeInteger(a.amount)&&a.amount>0&&a.amount<=30000,'Enter a demo amount between AED 0.01 and AED 300.')
  x.balance+=a.amount;event(s,{id:'Wallet',child:c},'Top-up',a.amount);s.log.at(-1).card=a.card||'demo-once';break
  case 'configureDelivery':{
@@ -111,10 +111,9 @@ function change(s,a){
  s.delivery[s.day+'-'+a.b]=a.on;break
  case 'dispatch':case 'deliver':{
  demand(s.permissions.collect&&s.delivery[s.day+'-'+a.b],'Check distribution settings.')
- const batch=dayOrders.filter(r=>(r.room||s.students[r.child].room)===a.room&&r.status===(a.type==='dispatch'?'Ready':'Dispatched'))
+ const batch=dayOrders.filter(r=>(r.room||s.students[r.child].room)===a.room&&stage(s,r)===(a.type==='dispatch'?'Ready':'Dispatched'))
  demand(batch.length,'No eligible orders.')
- demand(s.time>=s.breaks[a.b].cut,'Dispatch is available after the ordering cut-off.')
- if(a.type==='deliver')demand(s.time>=s.breaks[a.b].service,'Advance to service time before recording distribution.')
+ if(a.type==='dispatch')batch.forEach(r=>TDC.settleReservation(s,r))
  for(const r of batch){
  r.room=a.room
  if(a.type==='deliver')demand(['Delivered','Missing','Incorrect','Damaged','Absent'].includes(a.exceptions?.[r.id]||'Delivered'),'Unknown outcome.')
