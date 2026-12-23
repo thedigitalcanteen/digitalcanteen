@@ -3,11 +3,15 @@
 const demand=(ok,message)=>{if(!ok)throw Error(message)}
 const day=n=>new Date(Date.UTC(2027,0,11+n)).toISOString().slice(0,10)
 const schoolDays=Array.from({length:19},(_,i)=>day(i)).filter((_,i)=>i%7<5)
+const blocked=(s,c,i)=>!!s.students[c]?.blockedItems?.includes(i)
+function checkItem(s,c,i){
+ demand(!blocked(s,c,i),s.menu[i].name+' is blocked for '+s.students[c].name+'. Remove it to continue.')
+}
 const paid=o=>!['Reserved','Cancelled','Refunded'].includes(o.status)
 const stock=(s,d,b,i)=>d===s.day?s.stock[b][i]:s.alloc[d+'-'+b+'-'+i]??(i===24?0:30)
 const committed=(s,d,b,i)=>s.orders.filter(o=>o.day===d&&o.b===b&&!['Cancelled','Refunded'].includes(o.status)).reduce((n,o)=>n+o.lines.filter(l=>l.i===i).reduce((v,l)=>v+l.q,0),0)
 const left=(s,d,b,i)=>TDC.offered(s,d,b,i)?stock(s,d,b,i)-committed(s,d,b,i):0
-function checkStudent(s,c,student){const x=s.students[c];demand(x&&!x.disabled,'Student inactive. Contact the School Manager.');demand(!student||!x.restricted,'Independent ordering is disabled for this child.')}
+function checkStudent(s,c,student){const x=s.students[c];demand(x&&!x.disabled,'Student inactive. Contact the School Manager.')}
 function limit(s,c,d,v){const cap=s.students[c].cap;demand(!cap||v+s.orders.filter(o=>o.day===d&&o.child===c&&!['Refunded','Cancelled'].includes(o.status)).reduce((n,o)=>n+o.total-(o.refund||0),0)<=cap,'Daily limit exceeded for '+d)}
 function event(s,o,kind,amount=0){s.log.push({id:o.id,child:o.child,at:s.day+' '+s.time,kind,amount})}
 function open(s,d,b){return schoolDays.includes(d)&&(d>s.day||d===s.day&&s.time<s.breaks[b].cut)}
@@ -54,6 +58,7 @@ function change(s,a){
  for(const {d,b,i,q=1} of a.entries){
  demand(s.breaks[b]&&open(s,d,b)&&s.menu[i],'Review closed or unavailable meals.')
  demand(Number.isSafeInteger(q)&&q>0,'Invalid quantity.')
+ checkItem(s,c,i)
  const k=d+b
  if(!groups.has(k))groups.set(k,{d,b,lines:[]})
  const lines=groups.get(k).lines,old=lines.find(v=>v.i===i)
@@ -70,6 +75,7 @@ function change(s,a){
  const r=replacing?o:{id:'T'+(++s.serial),day:d,child:c,b,scheduled:true,newOrder:true}
  lines.forEach(l=>Object.assign(l,{price:s.menu[l.i].price,name:s.menu[l.i].name}))
  Object.assign(r,{method,lines,item:lines[0].i,total,status:'Reserved'})
+ if(!replacing&&method==='card')r.card=a.card||'demo-once'
  if(!replacing)s.orders.push(r)
  event(s,r,'Reserved',total)
  }
@@ -77,6 +83,7 @@ function change(s,a){
  case 'edit':{
  demand(o&&o.child===c&&o.status==='Reserved'&&open(s,o.day,o.b)&&o.lines.length===1&&o.lines[0].q===1,'Only single meal reservations can be edited.')
  checkStudent(s,c,a.student)
+ checkItem(s,c,a.i)
  releasePrep(s,o);o.status='Cancelled'
  demand(left(s,o.day,o.b,a.i)>0,'Replacement sold out. Original kept.')
  const total=s.menu[a.i].price+s.breaks[o.b].fee
@@ -89,7 +96,7 @@ function change(s,a){
  case 'fund':
  demand(!x.disabled&&(!a.student||x.allowTopup),'Student top-up is disabled. Use the parent account.')
  demand(Number.isSafeInteger(a.amount)&&a.amount>0&&a.amount<=30000,'Enter a demo amount between AED 0.01 and AED 300.')
- x.balance+=a.amount;event(s,{id:'Wallet',child:c},'Top-up',a.amount);break
+ x.balance+=a.amount;event(s,{id:'Wallet',child:c},'Top-up',a.amount);s.log.at(-1).card=a.card||'demo-once';break
  case 'configureDelivery':{
  demand(typeof a.on==='boolean','Choose a distribution method.')
  for(const d of schoolDays.filter(d=>d>=s.day)){
@@ -155,5 +162,5 @@ function change(s,a){
  }
 }
 function apply(s,a){const copy=structuredClone(s);change(copy,a);return copy}
-root.Ops={committed,stage,historyGroup,apply,day,schoolDays,open,left,stock,checkStudent,limit,paid}
+root.Ops={blocked,committed,stage,historyGroup,apply,day,schoolDays,open,left,stock,checkStudent,limit,paid}
 })(globalThis)

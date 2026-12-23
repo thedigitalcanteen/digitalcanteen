@@ -1,0 +1,38 @@
+html body #tdSupportTop{display:none!important}
+html body #tdSupportNav,html body #tdSupportTop{position:relative;box-sizing:border-box;text-decoration:none;cursor:pointer}
+html body #tdSupportNav{display:flex;align-items:center;gap:10px;min-height:42px}
+html body .tdSupportRow{list-style:none}
+html body :is(#tdSupportNav,#tdSupportTop).tdAttention:after{content:"";position:absolute;top:4px;right:5px;background:#bd3030;width:8px;height:8px;border:1px solid white;border-radius:50%}
+@media(max-width:1024px){
+ html body:not([data-layout]) #tdSupportTop,html body[data-layout=bottom] #tdSupportTop{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;flex:none;border-radius:50px;min-height:40px;min-width:40px;padding:0 10px;background:#fff1cf;color:#604818;font:600 13px/1.2 Arial}
+ html body:not([data-layout]) .tdSupportRow,html body[data-layout=bottom] .tdSupportRow,html body.manager #tdSupportNav{display:none!important}
+ html body .tdTop:has(#tdSupportTop){gap:6px}
+ html body .familyBrand:has(#tdSupportTop){flex-wrap:nowrap!important}
+ html body .familyBrand #tdSupportTop{order:3}
+ html body .familyBrand #tdSupportTop .navGlyph{display:block!important}
+ html body .header-right:has(#tdSupportTop){width:auto;gap:7px}
+}
+@media(min-width:760px) and (max-width:1199px){
+ html body[data-layout=bottom] main>.familyBrand:has(#tdSupportTop){display:flex!important;height:auto;min-height:58px;align-items:center;background:white;border-bottom:1px solid #efe9dd;padding:6px 14px;gap:10px;font-size:14px}
+ html body[data-layout=bottom] main>.familyBrand:has(#tdSupportTop) img{height:42px}
+ html body[data-layout=bottom] main>.familyBrand:has(#tdSupportTop) button:first-of-type{margin-left:auto}
+ html body[data-layout=bottom] main>.familyBrand:has(#tdSupportTop) button:not(#headerCart){border-radius:50%;height:40px;width:40px}
+ html body[data-layout=bottom] main:has(>.familyBrand #tdSupportTop)>header{display:none!important}
+ html body[data-layout=bottom] .familyBrand #tdSupportTop{display:inline-flex!important;align-items:center;gap:6px;background:#fff1cf;color:#604818;min-height:40px;padding:0 12px;border-radius:30px}
+}
+@media(max-width:630px){
+ html body #tdSupportTop span{display:none}
+ html body .familyBrand:has(#tdSupportTop){gap:5px!important;padding-inline:7px!important}
+ html body .header-right:has(#tdSupportTop){gap:5px!important}
+}
+@media(max-width:380px){
+ html body .familyBrand:has(#tdSupportTop){font-size:12px!important}
+ html body .familyBrand:has(#tdSupportTop) button:not(#headerCart){flex-shrink:0}
+ html body.manager header:has(#tdSupportTop) strong{display:none}
+ html body header:has(#tdSupportTop) #kOperator{font-size:11px;min-width:0}
+}
+/* Keep the live dashboard controls, substituting just the page content. */
+body .tdSupportArea>:is(.wrap,#profileContent,.content-wrapper,.tdOverview,.stats-grid,.charts-grid,.bottom-grid,footer,main.content){display:none!important}
+body .tdSupportArea #supportSurface{display:block;clear:both;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+body .tdSupportArea #tdSupportTop,body:has(.tdSupportArea) #tdSupportNav{background:#f3e4b3!important;color:#624b11!important;border-radius:13px}
+@media(max-width:1024px){body .main-wrapper.tdSupportArea #supportSurface{padding-bottom:84px}}

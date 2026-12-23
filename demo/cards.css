@@ -1,0 +1,67 @@
+html body main .walletContent{display:block!important;width:100%;max-width:1050px;padding:24px;margin-inline:auto;box-sizing:border-box}
+.walletContent *{box-sizing:border-box}
+.walletContent .ActionBtnTabs{display:flex;gap:8px;flex-wrap:wrap}
+.walletContent .tab-btn{min-height:42px}
+.walletContent .tab-content h2{font-size:clamp(23px,3.4vw,30px);line-height:1.22;font-weight:700;margin:18px 0 6px}
+.walletContent .tab-content p{font-size:14px;line-height:1.5;color:#68645d;margin:0 0 14px}
+.walletContent .payment-section{background:white;border-radius:16px;padding:22px;box-shadow:0 2px 12px #00000008;margin:14px 0}
+.walletContent .card-header{font-size:18px;font-weight:700;margin:0 0 14px}
+.walletContent .payment-section label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+.walletContent .payment-section :is(select,input){width:100%;padding:10px 12px;border:1px solid #ddd9cd;background:white;color:#302e2b;border-radius:10px;min-width:0;min-height:46px;font-size:15px}
+.walletContent .sampleRow{display:flex;align-items:center;gap:12px}
+.walletContent .sampleRow select{flex:1}
+.walletContent .payment-section .btn-primary{background:#d5bd6a;color:#362b10;font-weight:600;padding:12px 24px;border-radius:10px;border:none;cursor:pointer;min-height:46px}
+.walletContent .payment-section .btn-primary:hover{background:#d0b352}
+.walletContent :disabled{opacity:.66;cursor:not-allowed}
+.walletContent .payment-section [role=status]:empty{display:none}
+.walletContent .payment-section [role=status]{background:#fbf6e8;color:#57471a;font-weight:600;border-radius:10px;padding:12px}
+#vaultStatus.error{color:#912d22}
+html body main .walletContent .payment-section .stats-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(228px,100%),1fr))!important;gap:14px!important;margin:0;padding:0}
+html body main .walletContent .payment-section .stat-card{padding:16px!important;width:100%!important;height:auto!important;min-height:0!important;margin:0;box-shadow:none;border-radius:14px;border:1px solid #e0dfdb;display:block!important}
+html body main .walletContent .payment-section .ATMCard{cursor:default;max-width:388px!important}
+html body main .walletContent .payment-section .ATMCard.active-card{border:1px solid #c4a43e}
+.walletContent .vaultBrand,.walletContent .vaultActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.walletContent .vaultBrand strong{font-size:17px}
+.walletContent .vaultBrand span{background:#fff3cc;border-radius:12px;color:#665019;font-size:12px;font-weight:600;padding:3px 10px}
+.walletContent .vaultActions{margin-top:8px}
+.walletContent .vaultActions button{cursor:pointer;color:#735918;font-size:13px;font-weight:600;background:transparent;border:none;padding:9px 0;min-height:40px}
+.walletContent .vaultActions button:hover{text-decoration:underline}
+.walletContent .vaultActions button[data-remove]{color:#8b4132;margin-left:auto}
+.walletContent .ATMCard .card_chip{margin:12px 0 7px;height:24px;width:auto}
+.walletContent .ATMCard .card_number{font-size:16px;font-weight:600;margin:0}
+.walletContent .ATMCard .card_expiry{font-size:13px;color:#68645d}
+html body main .walletContent #topup .stat-value{font-size:19px;float:none;margin:6px 0 0}
+html body main .walletContent #topup .stat-label{font-size:14px}
+@media(max-width:600px){
+html body main .walletContent{padding:14px}
+html body main .walletContent .ActionBtnTabs{flex-direction:row!important;display:flex!important}
+html body main .walletContent .tab-btn{flex:auto;width:auto!important;font-size:13px;padding:9px!important;margin:0!important}
+.walletContent .sampleRow{display:grid}
+.walletContent .sampleRow select{width:100%}
+.walletContent .payment-section .btn-primary{width:100%}
+}
+html body main .walletContent .sampleRow{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:stretch}
+html body main .walletContent .sampleRow .btn-primary{width:auto!important}
+@media(max-width:600px){html body main .walletContent .sampleRow{grid-template-columns:minmax(0,1fr)}}
+html body main .walletContent .card-header{justify-content:flex-start}
+html body main .walletContent .ATMCard{cursor:default!important}
+html body main .walletContent .tab-btn.active{background:#fff0be;color:#694f15}
+
+/* Keep the original gold preview, champagne and ivory finishes tied to each sample. */
+html body main .walletContent #vaultList{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))!important}
+html body main .walletContent #vaultList .ATMCard{padding:0!important;overflow:hidden;background:white!important}
+html body main .walletContent #vaultList .ATMCard.active-card{border-color:#d0b04e;box-shadow:0 6px 18px rgba(217,165,7,.15)}
+#vaultList .cardFace{min-height:180px;display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px;gap:8px;color:#382d15;border-bottom:1px solid #e6deca;background:linear-gradient(0deg,#fffbf0 0%,#fff 50%,#fff 100%)}
+#vaultList [data-sample=demo-v1] .cardFace{background:linear-gradient(135deg,#d9a507 0%,#b88a05 100%);color:#211905}
+#vaultList [data-sample=demo-m1] .cardFace{background:linear-gradient(0deg,#e4dab7 0%,#fffcf2 50%,#f0e8cc 100%)}
+#vaultList [data-sample=demo-m2] .cardFace{background:linear-gradient(90deg,#d4af37,#e5d5a1)}
+#vaultList .vaultBrand strong{text-transform:uppercase;font-size:16px;letter-spacing:.02em}
+#vaultList .vaultBrand span{background:#fff9e6;color:#644711;line-height:18px}
+#vaultList .card_chip{display:block;align-self:flex-start;object-fit:contain;width:36px!important;height:26px;margin:0}
+#vaultList .card_expiry{font-size:12px;margin:0;color:inherit}
+#vaultList .card_name{font-size:13px;font-weight:600;line-height:1.3;margin:3px 0 0;overflow-wrap:anywhere}
+#vaultList .vaultFoot{display:flex;justify-content:space-between;gap:6px;align-items:end}
+#vaultList .vaultNetwork{font-size:13px;line-height:19px;font-weight:700}
+#vaultList .Visa{font-size:19px;font-style:italic;text-transform:uppercase;color:#162a61}
+#vaultList .vaultActions{margin:0;padding:3px 16px;display:flex;flex-direction:row}
+#vaultList .vaultActions button{min-height:44px}

@@ -2,6 +2,8 @@
 'use strict'
 const file=location.pathname.split('/').pop(),K='tdc:support:1',read=()=>JSON.parse(localStorage.getItem(TDC.key)||'null')
 if(file==='demo.html')return
+const params=new URLSearchParams(location.search),dedicated=params.get('help')==='1'
+const homes={Parent:'parentsdashboard',Student:'studentdashboard',Kitchen:'kitchendashboard',Canteen:'canteenmanagerdashboard',School:'schoolmanagerdashboard',TDC:'adminpaneldashboard'}
 const role=file.startsWith('student')?'Student':file.startsWith('parent')?'Parent':file.startsWith('adminpanel')?'TDC':file.startsWith('school')?'School':file.startsWith('kitchen')&&!location.search.includes('manager=1')?'Kitchen':'Canteen'
 const family=['Parent','Student'].includes(role),admin=['TDC','School'].includes(role),kitchen=role==='Kitchen'
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -12,7 +14,8 @@ const btn=(t,a,primary=false)=>'<button type="button" data-do="'+esc(a)+'" class
 const options=(a,v)=>a.map(x=>{const [k,t]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(k)+'" '+(String(k)===String(v)?'selected':'')+'>'+esc(t)+'</option>'}).join('')
 const field=(label,html)=>'<label>'+label+html+'</label>',sel=(label,id,a,v)=>field(label,'<select id="'+id+'">'+options(a,v)+'</select>')
 const faq=[['How do I report a missing meal?','Select New request, choose Missing meal and select the order. For an urgent meal problem, also tell school staff immediately.'],['How do I track a complaint?','Open My requests and choose the reference number. Reply there to keep updates together.'],['How do refunds work?','Select Refund request and the affected order. A report does not issue a refund. The school checks the case before TDC processes an eligible refund.'],['Which details should I include?','Describe what happened and when. Never include passwords, payment card numbers or private medical information.']]
-let s,raw,db,dialog,root,host,launch,panel,selected='',view='',filter='Open',keyword='',identity
+let s,raw,db,root=document,panel,selected='',view='',filter='Open',keyword='',identity
+let childFilter=role==='Parent'&&params.has('child')?params.get('child'):''
 const order=t=>s.orders.find(o=>o.id===t.order)
 const owns=i=>role==='Student'?i===identity:s.students[i]?.parent===0
 const allowed=()=>role!=='Student'||db.policy.students&&!s.students[identity].disabled
@@ -27,7 +30,7 @@ function log(t,text,internal=false,by=role){
 }
 function ticket(child,id,category,by){
  const priority=meal(category)&&s.orders.find(o=>o.id===id)?.day===s.day?'Urgent':'Normal'
- const t={ref:'TDC-'+(++db.seq),child,order:id,category,by,priority,owner:route(category),status:'Submitted',history:[],due:now()+(priority==='Urgent'?30:db.policy.hours*60)*60000}
+ const t={ref:'TDC-'+(++db.seq),child,order:id,category,by,priority,owner:route(category),status:'New',history:[],due:now()+(priority==='Urgent'?30:db.policy.hours*60)*60000}
  db.list.unshift(t);return t
 }
 function refresh(){
@@ -35,6 +38,10 @@ function refresh(){
  raw=localStorage.getItem(K)
  db=JSON.parse(raw||'null')||{policy:{mode:'Joint',students:true,hours:24,email:true},list:[],seq:1000}
  let changed=false
+ for(const t of db.list){
+  if(t.status==='Submitted'){t.status='New';changed=true}
+  if(t.status==='In progress'){t.status='Under Review';changed=true}
+ }
  for(const o of s.orders){
   if(!o.issue)continue
   let t=db.list.find(x=>x.order===o.id&&x.linked)
@@ -47,12 +54,13 @@ function refresh(){
    if(o.caseStatus&&t.lastCase!==o.caseStatus){
     t.lastCase=o.caseStatus
     if(['Escalate to school','Request refund review'].includes(o.caseStatus))t.owner='School'
-    if(!o.verdict)t.status='In progress'
+    if(!o.verdict)t.status=o.caseStatus==='Manager review'?'Manager Review':'Under Review'
+    if(o.caseStatus==='Manager review')t.owner='Canteen'
     log(t,o.caseStatus,true,'Operations')
    }
    if(o.verdict&&t.verdict!==o.verdict){
     t.verdict=o.verdict
-    if(o.verdict==='Verified'){t.owner='TDC';t.status='In progress'}
+    if(o.verdict==='Verified'){t.owner='TDC';t.status='Under Review'}
     else t.status='Resolved'
     log(t,o.refund?'Refund recorded · AED '+(o.refund/100).toFixed(2):o.verdict==='Verified'?'School verified the issue. TDC review pending.':o.verdict==='Declined'?'School declined the claim.':o.caseStatus==='Replaced'?'Meal replaced.':'Issue resolved.',false,'Operations')
    }
@@ -66,41 +74,42 @@ function save(){
  if(raw!==localStorage.getItem(K))throw Error('Another tab updated this case. Reopen Support.')
  const next=JSON.stringify(db);localStorage.setItem(K,next);raw=next
 }
-function badge(){
- const count=db.list.filter(t=>visible(t)&&(family?t.unread:open(t))).length
- launch.textContent=(family?'Help & Support':kitchen?'Meal issues':'Support centre')+(count?'  •  '+count:'')
- launch.classList.toggle('active',!!count)
-}
 function show(html){
- panel.innerHTML=html;panel.scrollTop=0
- root.querySelector('#error').textContent='';badge()
- if(!dialog.open)dialog.showModal()
+ panel.innerHTML=html
+ root.getElementById('actions').hidden=view==='new'||view==='policy'
+ root.getElementById('error').textContent=''
+ panel.focus({preventScroll:true})
+ scrollTo(0,0)
 }
 function list(){
  view='list';selected=''
- show('<div class="row">'+(family?btn('New request','new',true)+btn('Search FAQ','faq'):admin?btn('Support settings','policy'):'')+'</div>'+
- '<h2>'+(family?'My requests':kitchen?'Kitchen follow-up':'Enquiries')+'</h2><div class="grid"><input id="search" type="search" aria-label="Search requests" placeholder="Search reference or order" value="'+esc(keyword)+'">'+sel('','filter',['Open','Resolved','All',...family?[]:['Overdue','Assigned here']],filter)+'</div><div id="results"></div>')
+ const children=role==='Parent'?sel('Student','children',[['','All children'],...s.students.flatMap((x,j)=>owns(j)?[[j,x.name]]:[])],childFilter):''
+ show('<h2>'+(family?'My requests':kitchen?'Kitchen follow-up':'Enquiries')+'</h2><div class="grid">'+field('Search','<input id="search" type="search" placeholder="Reference or order" value="'+esc(keyword)+'">')+children+sel('Status','filter',['Open','Resolved','All',...family?[]:['New','Under Review','Manager Review','Overdue','Assigned here']],filter)+'</div><div id="results" aria-live="polite"></div>')
  results()
 }
 function results(){
- const rows=db.list.filter(t=>visible(t)&&[t.ref,t.order,t.category,s.students[t.child]?.name].join(' ').toLowerCase().includes(keyword.toLowerCase())&&
- (filter==='All'||(filter==='Open'?open(t):filter==='Overdue'?late(t):filter==='Assigned here'?t.owner===role&&open(t):!open(t)))).sort((a,b)=>Number(late(b))-Number(late(a))||b.updated-a.updated)
- root.querySelector('#results').innerHTML=rows.map(t=>'<button class="ticket" data-do="case:'+t.ref+'"><small>'+t.ref+' · '+esc(t.owner)+' · '+esc(t.status)+'</small><strong>'+esc(t.category)+(t.order?' · #'+esc(t.order):'')+'</strong>'+esc(s.students[t.child].name)+' · '+time(t.updated)+(family?t.unread?' <b>New reply</b>':'':late(t)?' <b>Overdue</b>':t.priority==='Urgent'?' <b>Urgent</b>':'')+'</button>').join('')||'<p>No matching requests.</p>'
+ const rows=db.list.filter(t=>visible(t)&&(childFilter===''||String(t.child)===childFilter)&&[t.ref,t.order,t.category,s.students[t.child]?.name].join(' ').toLowerCase().includes(keyword.toLowerCase())&&
+ (filter==='All'||(filter==='Open'?open(t):filter==='Overdue'?late(t):filter==='Assigned here'?t.owner===role&&open(t):filter==='Resolved'?!open(t):t.status===filter))).sort((a,b)=>Number(late(b))-Number(late(a))||b.updated-a.updated)
+ root.querySelector('#results').innerHTML=rows.map(t=>'<button class="ticket" data-do="case:'+t.ref+'"><small>'+t.ref+' · '+esc(t.owner)+' · '+esc(t.status)+'</small><strong>'+esc(t.category)+(t.order?' · #'+esc(t.order):'')+'</strong>'+esc(s.students[t.child].name)+' · '+time(t.updated)+(family?t.unread?' <b>New reply</b>':'':late(t)?' <b>Overdue</b>':t.priority==='Urgent'?' <b>Urgent</b>':'')+'</button>').join('')||'<div class="blank"><strong>'+(keyword||childFilter!==''?'No matching requests':filter==='Open'?'No open requests':'Nothing in this view')+'</strong><p>'+(keyword||childFilter!==''?'Try a different search or filter.':family?'Requests for help with your orders and account will appear here.':'Assigned enquiries and order issues appear here for review.')+'</p></div>'
 }
 function newCase(id=''){
+ view='new'
  if(!allowed())return show('<h2>Parent submission required</h2><p>Your school asks a parent to submit requests. For a missing meal, tell a member of staff now.</p>'+btn('My requests','list'))
  const o=s.orders.find(x=>x.id===id)
  if(o&&!owns(o.child))throw Error('Select your own order.')
  const existing=id&&db.list.find(t=>t.order===id&&open(t))
  if(existing)return detail(existing)
- view='new'
- const i=o?.child??identity
- show('<h2>New request</h2><form id="create">'+sel('Student','child',s.students.flatMap((x,j)=>owns(j)?[[j,x.name+' · '+x.code]]:[]),i)+sel('Category','category',cats,id?cats[0]:'Other')+sel('Related order','order',[],'')+field('What happened?','<textarea id="message" required maxlength="1500" placeholder="Include the meal and what went wrong."></textarea>')+
+ const i=o?.child??(childFilter!==''?+childFilter:role==='Student'?identity:'')
+ const choices=s.students.flatMap((x,j)=>owns(j)?[[j,x.name+' · '+x.code]]:[])
+ if(role==='Parent')choices.unshift(['','Choose a child'])
+ show('<h2>New request</h2><form id="create">'+sel(role==='Parent'?'Which child is this for?':'Student','child',choices,i)+sel('Category','category',cats,id?cats[0]:'Other')+sel('Related order','order',[],'')+field('What happened?','<textarea id="message" required maxlength="1500" placeholder="Include the meal and what went wrong."></textarea>')+
  field('Optional photo · JPEG or PNG, up to 1 MB','<input id="photo" type="file" accept="image/jpeg,image/png">')+
- '<p>Demo only. Use fictional details and sample photos without faces. Your profile and order will be linked automatically. Never include payment or medical details.</p><div class="row">'+btn('Cancel','list')+'<button class="gold">Submit request</button></div></form>')
+ '<p class="privacy">Use fictional details and photos without faces. Leave out payment and medical information.</p><div class="row send">'+btn('Cancel','list')+'<button class="gold" type="submit">Submit Request</button></div></form>')
+ root.querySelector('#child').required=true
  orders(id)
 }
 function orders(id){
+ root.querySelector('#order').disabled=!val('child')
  root.querySelector('#order').innerHTML=options([['','No order'],...s.orders.filter(o=>o.child===+val('child')).reverse().map(o=>[o.id,'#'+o.id+' · '+o.day+' · Break '+(o.b+1)+' · '+o.status])],id)
 }
 function val(id){return root.querySelector('#'+id).value.trim()}
@@ -116,18 +125,22 @@ function detail(t){
  const review=t.linked&&o?.issue&&!o.verdict&&role==='School'
  const refund=t.linked&&o?.verdict==='Verified'&&role==='TDC'&&!o.refund
  const can=responsible(t)&&!family&&!kitchen
+ const kitchenActions=t.status==='New'?btn('Start Review','startReview',true):t.status==='Manager Review'?'<p class="sheet">Sent to the shared canteen manager queue under '+t.ref+'.</p>':t.status==='Under Review'&&!o?.verdict?
+ '<h3>Review outcome</h3>'+field('Note to Manager','<textarea maxlength="1500" id="reply" placeholder="Describe the issue and action taken."></textarea>')+
+ '<p>Only staff see this note. Send it to the shared canteen manager queue for follow-up, or record the solution here. The same request number is kept.</p><div class="row">'+btn('Send for Manager Review','managerReview',true)+(o?.status==='Refund review'?'':btn('Mark Resolved','kitchenResolve'))+'</div>':'<p>This request is already with the reviewing team.</p>'
  show(btn('‹ Requests','list')+'<h2>'+t.ref+' · '+esc(t.category)+'</h2><p>'+esc(t.status)+' · '+esc(t.owner)+' · '+esc(t.priority)+(family?'':' · Follow up by '+time(t.due))+'</p>'+info+
  (t.photo&&!kitchen?'<img alt="Attached photo" src="'+esc(t.photo)+'">':'')+timeline+
- (!family&&!kitchen&&t.linked?(o?.notes||[]).map(n=>'<p>Internal · '+esc(n)+'</p>').join(''):'')+
+ (!family&&!kitchen&&t.linked?(o?.notes||[]).filter(n=>!n.startsWith(t.ref+' · Kitchen · ')).map(n=>'<p>Internal · '+esc(n)+'</p>').join(''):'')+
  (family&&t.receipt?'<p>Confirmation email simulated · '+t.ref+'</p>':'')+
  (review?'<div class="row">'+btn('Verify for TDC review','verify')+btn('Decline claim','decline')+'</div>':'')+
  (refund?sel('Refund amount','line',[[-1,'Full · AED '+(o.total/100).toFixed(2)],...o.status!=='Refund review'&&o.lines.length>1?o.lines.map((l,i)=>[i,'Line '+(i+1)+' · '+s.menu[l.i].name]):[]],-1)+btn('Record demo refund','refund'):'')+
- (allowed()&&open(t)?field(kitchen?'Kitchen note':'Message','<textarea maxlength="1500" id="reply"></textarea>')+'<div class="row">'+(family?btn('Send reply','reply',true):kitchen?btn('Acknowledge','ack')+btn('Send note to manager','note',true):btn('Internal note','note')+(can?btn('Reply','reply',true)+btn('Resolve with reply','resolve'):'') )+'</div>':'')+
+ (open(t)&&kitchen?kitchenActions:'')+
+ (allowed()&&!kitchen&&open(t)?field('Message','<textarea maxlength="1500" id="reply"></textarea>')+'<div class="row">'+(family?btn('Send reply','reply',true):btn('Internal note','note')+(can?btn('Reply','reply',true)+btn('Resolve with reply','resolve'):'') )+'</div>':'')+
  (can&&open(t)?'<hr>'+sel('Responsible team','owner',roles,t.owner)+sel('Priority','priority',['Normal','Urgent'],t.priority)+field('Follow up in hours','<input id="hours" type="number" min="0.5" max="168" step="0.5" value="'+Math.max(.5,Math.min(168,Math.ceil((t.due-now())/1800000)/2))+'">')+btn('Update assignment','assign')+btn('Escalate to TDC','escalate'):'')+
  (family&&!open(t)&&allowed()?btn('Reopen request','reopen')+(t.status!=='Closed'?btn('Confirm resolved','closeCase'):''):''))
 }
 function policy(){
- show('<h2>School support settings</h2>'+sel('Student requests','students',[['yes','Allow students to submit'],['no','Parent submission required']],db.policy.students?'yes':'no')+
+ show(btn('‹ Enquiries','list')+'<h2>School support settings</h2>'+sel('Student requests','students',[['yes','Allow students to submit'],['no','Parent submission required']],db.policy.students?'yes':'no')+
  sel('Routing for new requests','mode',['Joint','School-led','TDC-managed'],db.policy.mode)+
  '<p>Joint routing sends meal issues to the canteen, account and refund enquiries to school, and other enquiries to TDC. Kitchen staff see meal alerts under every model.</p>'+
  sel('Confirmation emails','emails',['Simulate','Off'],db.policy.email?'Simulate':'Off')+
@@ -139,15 +152,14 @@ function check(){
  requireOk(raw===localStorage.getItem(K)&&JSON.stringify(s)===localStorage.getItem(TDC.key),'Data changed. Close and reopen Support.')
 }
 function action(a){
- if(a==='exit')return dialog.close()
+ if(a==='reload'){location.reload();return}
  check()
  if(a==='list')return list()
  if(a==='new'&&family)return newCase()
- if(a==='faq'){show('<h2>Frequently asked questions</h2><input aria-label="Search FAQ" id="question" placeholder="Search FAQ">'+faq.map(([q,r])=>'<details><summary>'+q+'</summary><p>'+r+'</p></details>').join('')+btn('My requests','list'));return}
- if(a==='policy'&&admin)return policy()
+ if(a==='policy'&&admin){view='policy';return policy()}
  if(a==='savePolicy'&&admin){
   const hours=+val('hours');requireOk(hours>=1&&hours<=168,'Choose 1–168 hours.')
-  db.policy={students:val('students')==='yes',email:val('emails')==='Simulate',mode:val('mode'),hours};save();return list()
+  db.policy={students:val('students')==='yes',email:val('emails')==='Simulate',mode:val('mode'),hours};save();location.reload();return
  }
  if(a.startsWith('case:'))return detail(db.list.find(t=>t.ref===a.slice(5)))
  const t=db.list.find(x=>x.ref===selected)
@@ -157,9 +169,34 @@ function action(a){
   requireOk(t.linked&&o&&(a==='refund'?role==='TDC':role==='School'))
   if(!confirm('Confirm '+a+' for #'+o.id+' in the demo?'))return
   const next=Ops.apply(s,{type:a==='refund'?'refund':'verify',approve:a==='verify',line:a==='refund'?+val('line'):-1,id:o.id})
-  localStorage.setItem(TDC.key,JSON.stringify(next));location.reload();return
+  localStorage.setItem(TDC.key,JSON.stringify(next));refresh();return detail(db.list.find(x=>x.ref===t.ref))
  }
- if(a==='ack'&&kitchen){log(t,'Kitchen acknowledged the report.');t.status='In progress'}
+ if(kitchen){
+  requireOk(open(t))
+  if(a==='startReview'){
+   requireOk(t.status==='New')
+   t.status='Under Review';log(t,'Kitchen started reviewing the meal issue.')
+  }else{
+   requireOk(t.status==='Under Review'&&['managerReview','kitchenResolve'].includes(a)&&!o?.verdict)
+   requireOk(text,'Enter a staff note describing the action taken.')
+   const manager=a==='managerReview'
+   requireOk(manager||o?.status!=='Refund review','Send this cancellation to the canteen manager.')
+   if(manager)t.owner='Canteen'
+   t.status=manager?'Manager Review':'Resolved'
+   log(t,text,true)
+   log(t,manager?'Sent to the canteen manager for review.':'Kitchen resolved the meal issue.')
+   if(t.linked&&o){
+    const next=structuredClone(s),r=next.orders.find(x=>x.id===o.id)
+    r.caseStatus=manager?'Manager review':'Resolved';r.closed=!manager
+    if(!manager){r.verdict='Resolved';t.verdict='Resolved'}
+    r.notes??=[]
+    r.notes.push(t.ref+' · Kitchen · '+r.caseStatus+' · '+text)
+    t.sync=JSON.stringify([r.verdict,r.caseStatus,r.refund,r.notes.length]);t.lastCase=r.caseStatus
+    next.audit.push(next.day+' '+next.time+' · Kitchen · '+t.ref+' · '+r.caseStatus)
+    localStorage.setItem(TDC.key,JSON.stringify(next));s=next
+   }
+  }
+ }
  else if(['note','reply','resolve'].includes(a)){
   requireOk(text,'Enter a message.')
   requireOk(a==='note'?!family:family&&a==='reply'||responsible(t))
@@ -169,23 +206,23 @@ function action(a){
     r.verdict='Resolved';r.caseStatus='Resolved';r.closed=true
     next.audit.push(next.day+' '+next.time+' · '+role+' resolved '+t.ref+' without a refund')
     localStorage.setItem(TDC.key,JSON.stringify(next));s=next;t.verdict='Resolved'
-    dialog.addEventListener('close',()=>location.reload(),{once:true})
+    
    }else requireOk(!t.linked||!o?.issue||['Resolved','Declined'].includes(o.verdict),'This claim requires school verification or TDC refund review.')
    t.status='Resolved'
-  }else if(open(t))t.status='In progress'
+  }else if(open(t)&&!family&&t.status!=='Escalated')t.status='Under Review'
   log(t,text,a==='note')
  }else if(a==='assign'||a==='escalate'){
   requireOk(responsible(t))
   const h=+val('hours');requireOk(h>=.5&&h<=168,'Choose 0.5–168 hours.')
-  t.owner=a==='escalate'?'TDC':val('owner');t.priority=val('priority');t.due=now()+h*3600000;t.status=a==='escalate'?'Escalated':'In progress';log(t,'Assigned to '+t.owner)
- }else if(family&&a==='reopen'){t.status='In progress';t.due=now()+db.policy.hours*3600000;log(t,'Request reopened.')}
+  t.owner=a==='escalate'?'TDC':val('owner');t.priority=val('priority');t.due=now()+h*3600000;t.status=a==='escalate'?'Escalated':'Under Review';log(t,'Assigned to '+t.owner)
+ }else if(family&&a==='reopen'){t.status='Under Review';t.due=now()+db.policy.hours*3600000;log(t,'Request reopened.')}
  else if(family&&a==='closeCase'){t.status='Closed';log(t,'Resolution confirmed.')}
  else throw Error('Action unavailable.')
  save();detail(t)
 }
 async function submit(){
  const id=val('order'),i=+val('child'),category=val('category'),msg=val('message'),f=root.querySelector('#photo').files[0]
- requireOk(family&&allowed()&&owns(i)&&!s.students[i].disabled&&msg,'Check student and description.')
+ requireOk(family&&allowed()&&val('child')!==''&&owns(i)&&!s.students[i].disabled&&msg,'Check student and description.')
  const o=s.orders.find(x=>x.id===id)
  requireOk(!id||o?.child===i,'Select a matching order.')
  requireOk(o||!meal(category)&&category!=='Refund request','Choose the affected order.')
@@ -206,51 +243,163 @@ async function submit(){
   next=Ops.apply(s,{type:'issue',id,reason:category+' · '+t.ref});t.linked=true
  }
  save()
- if(next){localStorage.setItem(TDC.key,JSON.stringify(next));s=next;dialog.addEventListener('close',()=>location.reload(),{once:true})}
+ if(next){localStorage.setItem(TDC.key,JSON.stringify(next));s=next;}
  detail(t)
 }
-function error(e){root.querySelector('#error').textContent=e.message}
-function start(id){
- try{
- if(!refresh())return
- identity=s.active
- if(family&&(role==='Student'?s.students[identity].disabled:s.parents[0].disabled))return
- filter=family&&db.list.some(t=>visible(t)&&t.unread)?'All':'Open';keyword=''
- if(id&&family)newCase(id);else list()
- }catch(e){error(e)}
+function error(e){
+ const el=root.getElementById('error')
+ el.textContent=e.message
+ el.scrollIntoView({block:'nearest'})
 }
-function place(){
- const anchor=[...document.querySelectorAll('.familyBrand, .tdTop, main>header, .main-wrapper>header, header')].find(e=>e.clientWidth)||document.querySelector('header,main>div')
- if(!anchor||!anchor.parentElement||anchor===host||anchor.nextElementSibling===host)return
- anchor.after(host)
-}
-function init(){
- if(!refresh())return
- if(!family&&role!=='TDC'&&!s.staff.some(x=>!x.disabled&&x.role===({School:'School Manager',Canteen:'Canteen Manager',Kitchen:'Kitchen Staff'})[role]))return
- host=document.createElement('div');host.style.cssText='display:block;width:100%;position:relative;clear:both;box-sizing:border-box;grid-column:1/-1'
- root=host.attachShadow({mode:'open'})
- root.innerHTML=`<link rel="stylesheet" href="support.css?v=604"><div class="launcher"><button id="launch"></button></div><dialog aria-label="Support"><header><strong>THE DIGITAL CANTEEN · SUPPORT</strong><button data-do="exit" aria-label="Close support">✕</button></header><div id="error" role="alert"></div><section></section><footer>Demo · Fictional data only · No emails sent</footer></dialog>`
- launch=root.querySelector('#launch');dialog=root.querySelector('dialog');panel=root.querySelector('section')
- launch.onclick=()=>start()
+const icon=d=>'<svg class="navGlyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+const symbol=icon('M3 13v-2a9 9 0 0 1 18 0v4a5 5 0 0 1-5 5h-3M3 11h4v7H5a2 2 0 0 1-2-2zM21 11h-4v6h3M10 19h3v2h-3z')
+function page(){
+ const byId=id=>root.getElementById(id)
+ const from=params.get('from')||''
+ const fromPath=from.split(/[?#]/)[0]
+ const back=/^(?:parent|student|school|kitchen|adminpanel|canteen)[a-z0-9_-]*\.html$/.test(fromPath)?from:homes[role]+'.html'
+ byId('back').href=back
+
+ panel=byId('panel')
+ if(!s||family&&(role==='Student'?s.students[identity]?.disabled:s.parents[0]?.disabled))return show('<p>Return to your dashboard to start an active demo session.</p>')
+ if(childFilter!==''&&!owns(+childFilter))childFilter=''
+ filter=family&&db.list.some(t=>visible(t)&&t.unread)?'All':'Open'
+ byId('school').textContent=s.school
+ root.querySelector('h1').textContent=family?'Help & Support':kitchen?'Meal issues':'Support centre'
+ byId('actions').innerHTML=family?btn('+  Make New Request','new',true):admin?btn('Support settings','policy'):''
+ byId('guide').innerHTML=family?'<h2>Frequently asked questions</h2><input aria-label="Search FAQ" id="question" type="search" placeholder="Search FAQ">'+faq.map(([q,r])=>'<details><summary>'+q+'</summary><p>'+r+'</p></details>').join('')+'<p hidden id="none">Try a different search.</p>':
+ '<h2>Follow-up</h2><p>'+(kitchen?'Start a review and record your solution. For an unresolved issue, send a private note to the shared canteen manager queue.':'Use internal notes to coordinate with staff. Only public updates appear in the family view.')+'</p><div class="sheet">'+esc(db.policy.mode)+' support<br>Normal follow-up · '+db.policy.hours+' h<br>Same-day meal issues · 30 min</div>'
  root.addEventListener('click',e=>{const a=e.target.closest('[data-do]')?.dataset.do;if(a)try{action(a)}catch(err){error(err)}})
  root.addEventListener('submit',e=>{e.preventDefault();submit().catch(error)})
  root.addEventListener('input',e=>{
- if(e.target.id==='search'){keyword=e.target.value;results()}
- if(e.target.id==='question')root.querySelectorAll('details').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
+  if(e.target.id==='search'){keyword=e.target.value;results()}
+  if(e.target.id==='question'){
+   root.querySelectorAll('details').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
+   byId('none').hidden=!!root.querySelector('details:not([hidden])')
+  }
  })
  root.addEventListener('change',e=>{
- if(e.target.id==='child')orders('')
- if(e.target.id==='filter'){filter=e.target.value;results()}
+  if(e.target.id==='child')orders('')
+  if(e.target.id==='children'){childFilter=e.target.value;results()}
+  if(e.target.id==='filter'){filter=e.target.value;results()}
  })
- place();identity=s.active;badge()
- new MutationObserver(()=>{if(!host.isConnected)place()}).observe(document.body,{childList:true,subtree:true})
- window.addEventListener('storage',e=>{if(!dialog.open&&(e.key===K||e.key===TDC.key)&&refresh()){identity=s.active;badge()}})
- window.addEventListener('kitchenChange',()=>{if(!dialog.open&&refresh())badge()})
- document.addEventListener('click',e=>{
- const op=e.target.closest('[data-op^="issue:"]')
- if(op&&family){e.preventDefault();e.stopImmediatePropagation();start(op.dataset.op.split(':')[1])}
- },true)
- window.tdcSupport=start
+ window.addEventListener('storage',e=>{
+  if(e.key!==K&&e.key!==TDC.key)return
+  if(view==='list'&&refresh()){identity=s.active;list()}
+  else byId('error').innerHTML='This record has changed. '+btn('Refresh','reload')
+ })
+ try{
+  const id=params.get('order')
+  if(id&&family)newCase(id);else list()
+ }catch(e){list();error(e)}
 }
+function url(id='',childIndex){
+ const url=new URL((family?(role==='Parent'?'parentsaccount':'studentaccount'):homes[role])+'.html',location.href)
+ url.searchParams.set('help','1')
+ url.searchParams.set('role',role)
+ url.searchParams.set('from',dedicated?params.get('from')||homes[role]+'.html':file+location.search+location.hash)
+ if(id)url.searchParams.set('order',id)
+ if(role==='Parent'&&childIndex!==undefined)url.searchParams.set('child',childIndex)
+ return url.href
+}
+function openSupport(id='',childIndex){location.href=url(id,childIndex)}
+function shortcuts(){
+ const name=family?'Help & Support':kitchen?'Meal issues':'Support centre'
+ const link=document.createElement('link')
+ if(family)link.onload=()=>{if(document.body.dataset.layout==='bottom')window.dispatchEvent(new Event('resize'))}
+ link.rel='stylesheet';link.href='support-nav.css?v=621';document.head.append(link)
+ const manager=file.startsWith('canteen')
+ const desk=document.createElement(manager?'button':'a'),mobile=document.createElement('a')
+ desk.id='tdSupportNav';mobile.id='tdSupportTop'
+ desk.innerHTML=symbol+name
+ mobile.innerHTML=symbol+'<span>'+name+'</span>'
+ if(manager)desk.onclick=()=>openSupport()
+ const li=document.createElement('li');li.className='tdSupportRow'+(file.startsWith('kitchen')?' nav-item':'')
+ if(!manager)li.append(desk)
+ function place(){
+  if(dedicated&&surface&&!surface.isConnected)mount()
+  if(dedicated){
+   document.querySelectorAll('aside li.active,aside li a.active,aside li a[aria-current]:not(#tdSupportNav),nav[aria-label=Operations] button.active').forEach(e=>{e.classList.remove('active');e.removeAttribute('aria-current')})
+   desk.setAttribute('aria-current','page')
+  }
+  const side=document.querySelector(manager?'nav[aria-label="Operations"]':'aside ul')
+  if(side&&!desk.isConnected){
+   side.append(manager?desk:li)
+   if(dedicated)requestAnimationFrame(()=>{
+    const scroller=manager?side:side.closest('aside')
+    if(scroller&&desk.getBoundingClientRect().bottom>scroller.getBoundingClientRect().bottom)scroller.scrollTop=scroller.scrollHeight
+   })
+  }
+  const top=document.querySelector('.familyBrand,.tdTop')||document.querySelector('header .header-right,header')
+  if(top&&!mobile.isConnected){
+   const slot=top.querySelector(':scope > .header-right')||top
+   slot.append(mobile)
+  }
+  if(mobile.href!==url()){
+   mobile.href=url()
+   if(!manager)desk.href=mobile.href
+  }
+ }
+ function badge(){
+  const count=db.list.filter(t=>visible(t)&&(family?t.unread:open(t))).length
+  for(const el of [desk,mobile]){
+   el.setAttribute('aria-label',name+(count?' · '+count:''))
+   el.title=name
+   el.classList.toggle('tdAttention',!!count)
+  }
+ }
+ place();badge()
+ new MutationObserver(place).observe(document.body,{childList:true,subtree:true})
+ window.addEventListener('pageshow',()=>{if(refresh()){identity=s.active;badge()}})
+ window.addEventListener('storage',e=>{if((e.key===K||e.key===TDC.key)&&refresh()){identity=s.active;badge()}})
+ window.addEventListener('kitchenChange',()=>{if(refresh())badge()})
+ document.addEventListener('click',e=>{
+  const op=e.target.closest('[data-op^="issue:"]')
+  if(op&&family){e.preventDefault();e.stopImmediatePropagation();openSupport(op.dataset.op.split(':')[1])}
+ },true)
+}
+let surface
+function mount(){
+ const main=document.querySelector(kitchen?'.main-wrapper':'main')
+ if(!main)return
+ if(!surface){
+  surface=document.createElement('div');surface.id='supportSurface'
+  root=surface.attachShadow({mode:'open'})
+  root.innerHTML=`<link rel="stylesheet" href="support.css?v=621"><main class="wide">
+   <a id="back" href="demo.html">‹ Back</a>
+   <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
+   <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>
+   <footer>Demo · Use fictional information only · Emails are simulated</footer></main>`
+  document.title='Help & Support · The Digital Canteen'
+  const adminTitle=document.querySelector('.header-title h1')
+  if(adminTitle){adminTitle.textContent='TDC Super Admin';const subtitle=adminTitle.parentElement.querySelector('p');if(subtitle)subtitle.textContent='Support and escalation'}
+  const label=document.querySelector('.portalTitle');if(label)label.textContent='Help & Support'
+  const brand=document.querySelector('.familyBrand')
+  if(brand)for(const node of brand.childNodes)if(node.nodeType===3&&node.textContent.trim())node.textContent='Help & Support'
+  if(role==='Canteen'){
+   window.addEventListener('click',e=>{
+    const cmd=e.target.closest('[data-act^="go:"]')?.dataset.act.slice(3)
+    if(!cmd||cmd==='More'||cmd==='Kitchen')return
+    e.stopImmediatePropagation();e.preventDefault()
+    location.assign('canteenmanagerdashboard.html#'+encodeURIComponent(cmd))
+   },true)
+  }
+ }
+ main.classList.add('tdSupportArea')
+ main.append(surface)
+}
+function init(){
+ const active=refresh()
+ if(!active)return
+ identity=s?.active
+ if(s&&!family&&role!=='TDC'&&!s.staff.some(x=>!x.disabled&&x.role===({School:'School Manager',Canteen:'Canteen Manager',Kitchen:'Kitchen Staff'})[role])){
+  if(dedicated)document.querySelector('main').textContent='There are no active staff for this role.'
+  return
+ }
+ if(dedicated){mount();page()}
+ shortcuts()
+}
+window.tdcSupport=openSupport
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()
 })()
+

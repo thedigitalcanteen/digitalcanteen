@@ -194,10 +194,14 @@ function orders(){
  const focus=visible.find(o=>o.id===selected)||visible[0];selected=focus.id
  return btn('← Back to orders','back','back')+html+'<div class="split"><div class="panel">'+visible.map(o=>btn('<span class="number">#'+o.id+'</span><span><strong>'+escape(person(o).name)+'</strong><small>'+escape(describe(o))+'</small><small>'+(past?date(o.day)+' · '+escape(o.status)+' · ':'')+(past?'Break '+(o.b+1):'')+(o.issue?' · Issue reported':'')+'</small></span><i></i><span class="tag">'+escape(roomOf(o))+'</span><span class="slotTag">B'+(o.b+1)+'</span>'+icon(4),'pick:'+o.id,'row '+(o===focus?'selected':''))).join('')+'</div>'+ticket(focus)+'</div>'
 }
+function restriction(o){
+ const items=lines(o).filter(l=>Ops.blocked?.(s,o.child,l.i)).map(name)
+ return items.length?warn('<strong>Restricted item · Check before serving</strong> · '+escape(items.join(', '))):''
+}
 function ticket(o){
  const state=status(o),br=s.breaks[o.b],delivery=cls(o),can=o.day===s.day&&active(o)
  const action={'In Queue':'Start preparing',Preparing:'Mark ready',Ready:delivery?'Dispatch class':'Verify pickup','Pending confirmation':'Review class'}[state]
- return '<section class="ticket"><div class="line"><h2>#'+o.id+'</h2><i></i><span class="status s'+stages.indexOf(state)+'">'+escape(state)+'</span></div><div class="who"><strong>'+escape(person(o).name)+'</strong><p>'+escape(roomOf(o))+' · '+(delivery?'Class delivery':'Canteen pickup')+'</p><p>'+date(o.day)+' · '+br.name+' · '+br.service+'</p></div><div class="caption">ORDER ITEMS</div>'+lines(o).map(l=>'<div class="meal">'+photoTag(s.menu[l.i],l.i)+escape(name(l))+'<b>× '+l.q+'</b></div>').join('')+(o.note?warn(escape(o.note)):'')+(o.issue?warn(escape(o.issue)+' · '+escape(o.verdict||o.caseStatus||'Open')):'')+(can&&action?btn(action,'advance:'+o.id,'gold'):'')+btn('Order details','info:'+o.id)+(printable(o)?'<label class="paperLine">Paper '+select('paperLabel',sizes,labelFormat)+'</label>'+btn('Print label','labels:'+o.id):'')+'</section>'
+ return '<section class="ticket"><div class="line"><h2>#'+o.id+'</h2><i></i><span class="status s'+stages.indexOf(state)+'">'+escape(state)+'</span></div><div class="who"><strong>'+escape(person(o).name)+'</strong><p>'+escape(roomOf(o))+' · '+(delivery?'Class delivery':'Canteen pickup')+'</p><p>'+date(o.day)+' · '+br.name+' · '+br.service+'</p></div><div class="caption">ORDER ITEMS</div>'+lines(o).map(l=>'<div class="meal">'+photoTag(s.menu[l.i],l.i)+escape(name(l))+'<b>× '+l.q+'</b></div>').join('')+restriction(o)+(o.note?warn(escape(o.note)):'')+(o.issue?warn(escape(o.issue)+' · '+escape(o.verdict||o.caseStatus||'Open')):'')+(can&&action?btn(action,'advance:'+o.id,'gold'):'')+btn('Order details','info:'+o.id)+(printable(o)?'<label class="paperLine">Paper '+select('paperLabel',sizes,labelFormat)+'</label>'+btn('Print label','labels:'+o.id):'')+'</section>'
 }
 function info(o){
  pop('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(person(o).code)+' · '+escape(roomOf(o))+'</p><p>'+escape(describe(o))+'</p><p>'+escape(o.status)+' · '+money(o.total)+'</p>'+bar((['Reserved','Paid','Queued','Preparing','Ready'].includes(o.status)&&!o.refund?btn('Cancel order','cancel:'+o.id,'outline danger'):'')+(!o.issue&&!o.refund&&o.status!=='Cancelled'?btn('Report issue','report:'+o.id):''))+box('Activity',s.log.filter(e=>e.id===o.id).reverse().map(e=>'<p>'+escape(e.at+' · '+e.kind)+'</p>').join('')||'No events yet'))
@@ -215,7 +219,7 @@ function classOrders(o,state){return s.orders.filter(r=>r.day===s.day&&r.b===o.b
 function dispatch(o){
  const sent=o.status==='Dispatched',rows=classOrders(o,status(o))
  const start=sent?rows.map(r=>r.dispatchedAt).filter(Boolean).sort()[0]:null
- pop('Class '+escape(roomOf(o))+' · '+s.breaks[o.b].name,'<p>'+rows.length+' meals · entire class, including orders outside search filters.</p>'+(sent?warn('Pending confirmation'+(start?' since '+escape(start.slice(-5)):'')+'. Allow time for missing meal reports. Mark exceptions before confirming the rest.'):'')+rows.map(r=>field('#'+r.id+' · '+escape(person(r).name),sent?select('ex'+r.id,['Delivered','Missing','Incorrect','Damaged','Absent'],r.exception||'Delivered'):escape(describe(r)))).join('')+bar(sent?btn('Save for later','hold:'+o.id)+btn('Confirm all remaining','deliver:'+o.id,'gold'):btn('Dispatch '+rows.length+' orders','dispatch:'+o.id,'gold')))
+ pop('Class '+escape(roomOf(o))+' · '+s.breaks[o.b].name,'<p>'+rows.length+' meals · entire class, including orders outside search filters.</p>'+(sent?warn('Pending confirmation'+(start?' since '+escape(start.slice(-5)):'')+'. Allow time for missing meal reports. Mark exceptions before confirming the rest.'):'')+rows.map(r=>restriction(r)+field('#'+r.id+' · '+escape(person(r).name),sent?select('ex'+r.id,['Delivered','Missing','Incorrect','Damaged','Absent'],r.exception||'Delivered'):escape(describe(r)))).join('')+bar(sent?btn('Save for later','hold:'+o.id)+btn('Confirm all remaining','deliver:'+o.id,'gold'):btn('Dispatch '+rows.length+' orders','dispatch:'+o.id,'gold')))
 }
 function distribute(o,cmd){
  assert(s.permissions.collect&&cls(o),'Check distribution permissions.')
@@ -245,7 +249,7 @@ function verify(o){
  if(embedded&&o.status==='Reserved')throw Error('Pickup opens at '+s.breaks[o.b].service+'. Advance the demo clock first.')
  assert(s.permissions.collect&&!cls(o)&&o.status==='Ready'&&o.day===s.day,'Pickup is unavailable.')
  assert(s.time>=s.breaks[o.b].service,'Pickup opens at '+s.breaks[o.b].service+'. Advance the demo clock first.')
- pop('Verify pickup · #'+o.id,'<h3>'+escape(person(o).name)+' · '+escape(roomOf(o))+'</h3><p>'+escape(describe(o))+'</p>'+field('Scan or enter student ID',input('code'))+btn('Confirm physical handover','collect:'+o.id,'gold'))
+ pop('Verify pickup · #'+o.id,'<h3>'+escape(person(o).name)+' · '+escape(roomOf(o))+'</h3><p>'+escape(describe(o))+'</p>'+restriction(o)+field('Scan or enter student ID',input('code'))+btn('Confirm physical handover','collect:'+o.id,'gold'))
  $('#code').focus()
 }
 function makeCase(o,cancel){
@@ -341,7 +345,7 @@ function labelDialog(o){
  labels=(o?[o]:page==='Prep list'?printRows:page==='Overview'?orderList():page==='Dashboard'?s.orders.filter(o=>o.day===s.day&&(slot<0||slot===o.b)):orderList().filter(x=>status(x)===stage)).filter(printable).sort((a,b)=>a.day.localeCompare(b.day)||a.b-b.b||roomOf(a).localeCompare(roomOf(b))||a.id.localeCompare(b.id))
  assert(labels.length,'No active orders to label.')
  const grade=[...new Set(labels.map(o=>roomOf(o).replace(/\D/g,'')))]
- pop('Meal labels',field('Format',select('labelFormat',sizes,labelFormat))+'<div id="dimensions" class="grid">'+field('Width in mm',input('width',60,'number'))+field('Height in mm',input('height',40,'number'))+'</div>'+field('Grade',select('grade',[['','All grades'],...grade],''))+field('Class',select('labelRoom',[['','All classes'],...new Set(labels.map(roomOf))],''))+field('Break',slots('labelSlot',o?o.b:slot))+field('Selection',select('which',['All matching','Unprinted only','Reprints only'],o?'All matching':'Unprinted only'))+field('Packages per order',input('packages',1,'number','min="1" max="12"'))+'<div id="labelCount"></div>'+bar(btn('Preview labels','preview','gold')+btn('Print history','printLog')))
+ pop('Meal labels',field('Format',select('labelFormat',sizes,labelFormat))+'<div id="dimensions" class="grid">'+field('Width in mm',input('width',localStorage.kWidth||60,'number'))+field('Height in mm',input('height',localStorage.kHeight||40,'number'))+'</div>'+field('Grade',select('grade',[['','All grades'],...grade],''))+field('Class',select('labelRoom',[['','All classes'],...new Set(labels.map(roomOf))],''))+field('Break',slots('labelSlot',o?o.b:slot))+field('Selection',select('which',['All matching','Unprinted only','Reprints only'],o?'All matching':'Unprinted only'))+field('Packages per order',input('packages',1,'number','min="1" max="12"'))+'<div id="labelCount"></div>'+bar(btn('Preview labels','preview','gold')+btn('Print history','printLog')))
  modal.onchange=labelCount;labelCount()
 }
 function labelCount(){
@@ -371,7 +375,7 @@ function barcode(value){
 function printLabels(){
  labelCount();const rows=printPlan.slice(),copies=+$v('packages')
  assert(rows.length&&Number.isInteger(copies)&&copies>=1&&copies<=12,'Select orders and 1–12 packages.')
- labelFormat=$v('labelFormat');localStorage.label6=labelFormat
+ labelFormat=$v('labelFormat');if(!embedded)localStorage.label6=labelFormat
  const roll=['58 mm','80 mm'].includes(labelFormat)
  const [w,h]=labelFormat==='Custom'?[+$v('width'),+$v('height')]:labelFormat.match(/\d+/g).map(Number)
  assert(w>=40&&w<=210&&(roll||h>=28&&h<=297),'Choose 40–210 mm wide and 28–297 mm high.')
@@ -382,7 +386,7 @@ function printLabels(){
  commit(d=>{for(const item of rows){const o=d.orders.find(r=>r.id===item.id);o.printed??=[];o.printed.push({key:labelKey(item),at:stamp(),by:actor().code,copies,format:labelFormat});log(d,o,'Printed '+copies+' · '+labelFormat)}},'Print history saved')
  },roll?w:0)
 }
-function printLog(){pop('Print history',table(['Order','When','Staff','Labels'],labels.flatMap(o=>(o.printed||[]).map(r=>[o.id,r.at,escape(r.by),r.copies+' × '+escape(r.format)])))+(embedded?'' : bar(btn('Back','labels'))))}
+function printLog(){pop('Print history',!labels.some(o=>o.printed?.length)?empty('No labels have been printed yet.'):table(['Order','When','Staff','Labels'],labels.flatMap(o=>(o.printed||[]).map(r=>[o.id,r.at,escape(r.by),r.copies+' × '+escape(r.format)])))+(embedded?'' : bar(btn('Back','labels'))))}
 
 let stockFilter='All items',stockSlot=slot>=0?slot:0
 const categories=['Bakery','Burgers','Beverages','Chicken','Pizza','Other']
@@ -586,6 +590,7 @@ if(embedded){
  try{
  raw=localStorage.getItem(TDC.key);s=JSON.parse(raw);day=opts.day||s.day;slot=opts.slot??-1;room=opts.room||'';term=''
  const o=current(opts.id)
+ if(command==='settingsData')return {papers,sizes,openAlerts:alerts().length}
  if(command==='printLog'){labels=s.orders;page='Settings';return printLog()}
  if(command==='alerts')return pop('Alerts',requests())
  if(command==='dispatch')return dispatch(o)

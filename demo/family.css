@@ -418,3 +418,29 @@ html body[data-layout] main:has(>.familyBrand)>:is(.content-wrapper,.dashboard-c
  body[data-layout] main .tabs-filters .tabs .tab[data-tab]{padding:10px 2px!important;min-width:0;font-size:14px;line-height:1.4}
 }
 .tabletBrand{display:none}
+#preferences .foodRules{margin-top:24px;padding-top:16px;border-top:1px solid #eee}
+.foodRules details{padding:8px 0}
+.foodRules summary{cursor:pointer;min-height:40px;padding:8px 0;font-weight:600}
+.foodRules summary span{display:inline-block;margin-left:6px;color:#785a1e;font-size:13px}
+.foodRules .foodList{max-height:205px;overflow-y:auto;overscroll-behavior:contain;margin-top:6px}
+#preferences .foodList label:not([hidden]){display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+#preferences .foodList label[hidden]{display:none!important}
+#preferences .foodList input{flex:none}
+#preferences .foodRules input[type=search]{box-sizing:border-box}
+#preferences .foodRules p[role=status]{color:#91411f}
+
+/* Align the cart and all following header actions as one right-hand group. */
+html body[data-layout=bottom] main>.familyBrand #headerCart{
+ position:static!important; margin-inline:auto 0!important; flex:none; order:0;
+}
+html body[data-layout=bottom] main>.familyBrand #headerCart~:is(button,a){
+ margin-inline:0!important; flex:none;
+}
+@media(max-width:380px){
+ html body[data-layout=bottom] main>.familyBrand #headerCart{font-size:0!important;gap:0;padding:0 9px!important}
+ html body[data-layout=bottom] main>.familyBrand #headerCart span:not([hidden]){font:700 11px/18px system-ui;min-width:18px;padding:0;margin-left:3px}
+}
+body[data-layout]:not(.quickDesktop) main>header :is(.header-actions,.header-right):has(#headerCart){
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;
+ margin:0!important;width:auto!important;flex-wrap:nowrap!important
+}

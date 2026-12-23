@@ -19,7 +19,7 @@ function familyMenu(host,source){
   rows.replaceChildren()
   let count=0
   for(const i of [1,0,2,4,3,...s.menu.slice(5).map((_,j)=>j+5)]){
-   const m=s.menu[i],n=open?stock(i):0
+   const m=s.menu[i],blocked=Ops.blocked(s,s.active,i),n=open&&!blocked?stock(i):0
    if(category!==categories[0]&&category!==(m.category||categories[group(m.name)])||!m.name.toLowerCase().includes(search.value.trim().toLowerCase())||filter.value&&((filter.value==='yes')!==(n>0)))continue
    if(++count>limit)continue
    const row=document.createElement('article'),qty=cart.find(l=>l.i===i)?.q||0
@@ -27,19 +27,19 @@ function familyMenu(host,source){
    row.innerHTML='<img><div><h3></h3><small></small></div><strong></strong><button type="button"></button>'
    row.querySelector('h3').textContent=m.name
    const info=row.querySelector('small')
-   info.textContent=!open?(d?'Ordering closed':'Choose a day'):n?n+' available':'Sold out'
+   info.textContent=blocked?'Blocked by parent':!open?(d?'Ordering closed':'Choose a day'):n?n+' available':'Sold out'
    if(!n)info.className='qmWarn'
    row.querySelector('strong').textContent=cash(m.price)
    const button=row.lastChild
    button.disabled=qty>=n
-   button.textContent=!open?(d?'Closed':'Choose day'):!n?'Sold out':qty>=n?'Limit reached':'+ Add to cart'
+   button.textContent=blocked?'Blocked':!open?(d?'Closed':'Choose day'):!n?'Sold out':qty>=n?'Limit reached':'+ Add to cart'
    if(m.photo)row.firstChild.src=m.photo;else thumbnail(row.firstChild,i);
  if(m.description||m.allergens||m.ingredients||m.nutrition){
  const info=document.createElement('details'),summary=document.createElement('summary')
  summary.textContent='Meal information';info.append(summary)
  for(const t of [m.description,m.ingredients&&'Ingredients: '+m.ingredients,m.allergens&&'Allergens: '+m.allergens,m.nutrition])if(t){const p=document.createElement('p');p.textContent=t;info.append(p)}
  row.children[1].append(info)}
- button.ariaLabel='Add '+m.name;button.onclick=()=>add(i);rows.append(row)
+ button.ariaLabel=(blocked?'Blocked item ':'Add ')+m.name;button.onclick=()=>add(i);rows.append(row)
   }
   if(!count)rows.textContent='No matching meals. Try another category or search.'
   more.hidden=count<=limit
@@ -62,7 +62,7 @@ function familySlot(s){
  const side=document.querySelector('aside')
  if(!side)return
  const path=location.pathname.split('/').pop(),student=path.startsWith('student'),base=student?'student':'parents'
- const title=Object.entries({'dashboard':'Order Here','pre-order':'Schedule Your Order','menuorder':'Schedule Your Order','orderhistory':'Order & Billing History','billing':'Billing','editchildren':'Edit Child','children':'Children','settingalert':'Settings','paythecard':'Top Up & Cards','addfund':'Top Up','packages':'Subscription','cart':'Cart','paywallet':'Wallet','payprocesscard':'Payment','thankyou':'Order confirmed'}).find(([key])=>path.endsWith(key+'.html'))?.[1]||(student?'Student':'Parent')+' portal'
+ const title=Object.entries({'account':'Account','dashboard':'Order Here','pre-order':'Schedule Your Order','menuorder':'Schedule Your Order','orderhistory':'Order & Billing History','billing':'Billing','editchildren':'Edit Child','children':'My Children','settingalert':'Settings','paythecard':'Top Up & Cards','addfund':'Top Up','packages':'Subscription','cart':'Cart','paywallet':'Wallet','payprocesscard':'Payment','thankyou':'Order confirmed'}).find(([key])=>path.endsWith(key+'.html'))?.[1]||(student?'Student':'Parent')+' portal'
  const editHeader=document.querySelector('.wrapper > header')
  if(editHeader)document.querySelector('.wrapper > main')?.prepend(editHeader)
  const header=document.querySelector('main > header')
@@ -71,9 +71,6 @@ function familySlot(s){
  heading.className='portalTitle';heading.textContent=title
  header.prepend(heading)
  }
- const account=document.createElement('dialog')
- account.className='familyAccount'
- account.innerHTML='<form method="dialog"><button aria-label="Close">×</button></form><h2>Account</h2>'
  const nav=document.createElement('div')
  nav.className='familyNav';nav.role='navigation';nav.ariaLabel='Main navigation'
  const links=[...side.querySelectorAll('li a')]
@@ -88,11 +85,8 @@ function familySlot(s){
  add('Schedule',(student?'student':'parent')+'pre-order.html','M3 5h18v16H3zM7 2v6m10-6v6M3 10h18M7 15h3m4 0h3',/pre-order|menuorder/.test(path))
  add('Orders',base+'orderhistory.html','M4 7a9 9 0 1 1-1 9M3 3v5h5M12 7v6l4 2',/history|billing/.test(path))
  add('Wallet',base+'paythecard.html','M20 8H5a2 2 0 0 1 0-4h13v4M3 6v13a1 1 0 0 0 1 1h16V8m0 4h-6v4h6',/paythecard|addfund/.test(path))
- add('Account','#account','M5 21a7 6 0 0 1 14 0M12 11a4 4 0 1 0-.1 0',!nav.querySelector('[aria-current]')).onclick=e=>{e.preventDefault();account.showModal()}
- for(const [name,url] of [...(student?[]:[['Children & daily limits','parentschildren.html']]),['Settings',base+'settingalert.html'],['Subscription',base+'packages.html'],['Switch dashboard','demo.html']]){
- const a=document.createElement('a');a.href=url;a.textContent=name+'  ›';account.append(a)
- }
- document.body.append(nav,account)
+ add('Account',base+'account.html','M5 21a7 6 0 0 1 14 0M12 11a4 4 0 1 0-.1 0',!nav.querySelector('[aria-current]'))
+ document.body.append(nav)
  for(const a of links){a.title=a.ariaLabel=a.textContent.trim();if(/top.?up/i.test(a.title))a.href=base+'paythecard.html'}
  const brand=document.createElement('div')
  brand.className='familyBrand'
@@ -107,7 +101,7 @@ function familySlot(s){
  const mode=wide.matches?'full':compact.matches?'rail':'bottom'
  document.body.dataset.layout=mode
  side.inert=mode==='bottom'
- if(mode!=='bottom')account.close()
+
  }
  for(const mq of [compact,wide,matchMedia('(max-width:1024px)')])mq.addEventListener('change',update)
  update()

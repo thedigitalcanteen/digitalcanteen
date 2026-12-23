@@ -24,6 +24,7 @@ function reserve(s,child,b,item){
  validate(s,b,item)
  check(Number.isInteger(child)&&s.students[child],'Choose a student.')
  check(s.time<slot(s,b).cut,'Ordering has closed for this break.')
+ check(!s.students[child].blockedItems?.includes(item),'This item is blocked for this student.')
  check(left(s,b,item)>0,'Sold out. Choose another item.')
  const total=s.menu[item].price+slot(s,b).fee
  check(available(s,child)>=total,'Insufficient available balance. Choose another meal or simulate a top-up.')
@@ -123,5 +124,5 @@ root.TDC={offered,key,seed,held,available,left,used,act}
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=604';document.head.append(script)
+ script.src='support.js?v=621';document.head.append(script)
 }

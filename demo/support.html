@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help &amp; Support • The Digital Canteen</title>
+<script>
+const q=new URLSearchParams(location.search)
+const screens={Parent:'parentsaccount',Student:'studentaccount',Kitchen:'kitchendashboard',Canteen:'canteenmanagerdashboard',School:'schoolmanagerdashboard',TDC:'adminpaneldashboard'}
+q.set('help','1')
+location.replace((Object.hasOwn(screens,q.get('role'))?screens[q.get('role')]:screens.Parent)+'.html?'+q)
+</script>
+</head><body><a href="demo.html">Return to demo</a></body></html>

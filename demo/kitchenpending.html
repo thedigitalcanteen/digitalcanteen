@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
     
-        <script src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">    
         <script src="jquery.min.js"></script>
         <style>
@@ -1194,7 +1194,7 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 </style>
 
-<link rel="stylesheet" href="interface.css"><script defer src="interface.js?v=603"></script><link rel="stylesheet" href="kitchen603.css?v=603"></head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js?v=603"></script><link rel="stylesheet" href="kitchen603.css?v=621"></head>
 <script>
 $(document).ready(function(){
 
@@ -1350,7 +1350,7 @@ $(document).ready(function(){
                             <div class="item-count">
                                 <i class="fa-solid fa-basket-shopping"></i> 3 Items
                             </div>
-                            <button class="view-details-btn" onclick="showModal()">View Details</button>
+                            <button class="view-details-btn" >View Details</button>
                         </div>
                     </div>
 
@@ -1372,7 +1372,7 @@ $(document).ready(function(){
                             <div class="item-count">
                                 <i class="fa-solid fa-basket-shopping"></i> 1 Item
                             </div>
-                            <button class="view-details-btn" onclick="showModal()">View Details</button>
+                            <button class="view-details-btn" >View Details</button>
                         </div>
                     </div>
 
@@ -1552,7 +1552,7 @@ $(document).ready(function(){
             </style>
         </div>
         <!-- Modal Overlay -->
-        <div class="modal-overlay" id="orderModal">
+        <dialog class="modal-overlay" id="orderModal">
             <div class="modal">
                 <div class="res-div">
                     <button class="popup-btn-staff" id="StaffAvailable">
@@ -1579,7 +1579,7 @@ $(document).ready(function(){
                     <p class="text-gray-500 text-sm px-10">Choose how you would like to proceed with this premium order.</p>
                     
                     <div class="order-summary-box">
-                        <img src="https://placehold.co/100x100?text=Burger" alt="Wagyu Burger & Iced Matcha">
+                        
                         <div>
                             <div class="font-bold text-gray-800 text-sm">Wagyu Burger & Iced Matcha</div>
                             <div class="text-gray-400 text-xs">Total: $25.00 • 2 Items</div>
@@ -1594,7 +1594,7 @@ $(document).ready(function(){
                         <i class="fa-solid fa-circle-check"></i> Cancel and Refund
                     </button>
 
-                    <button class="popup-btn-primary" onclick="hideModal()">
+                    <button class="popup-btn-primary" >
                         <i class="fa-solid fa-close"></i> Close
                     </button>
 
@@ -1758,7 +1758,7 @@ $(document).ready(function(){
                     }
                 }
         </style>
-        </div>
+        </dialog>
 
         
 
@@ -1766,7 +1766,7 @@ $(document).ready(function(){
 
             </div>
 
-<script src="school.js"></script><script src="operations.js"></script><script src="service.js?v=603" data-tools></script><script src="linked.js?v=603"></script></body>
+<script src="school.js?v=621"></script><script src="operations.js?v=621"></script><script src="service.js?v=621" data-tools></script><script src="linked.js?v=621"></script></body>
 </html>
 <style>
     .orders-container{grid-template-columns: 1.5fr 0fr;}

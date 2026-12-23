@@ -1,0 +1,52 @@
+body.profilePage{margin:0;color:#302f2b;background:#f7f7f8;font:15px/1.45 "Poppins",system-ui,sans-serif}
+.profilePage *{box-sizing:border-box}
+.profilePage a{color:inherit;text-decoration:none}
+.profilePage aside{background:white;display:flex;flex-direction:column;align-items:stretch;padding:16px;border-right:1px solid #eceae5}
+.profilePage .logo{text-align:center}
+.profilePage aside ul{list-style:none;margin:14px 0;padding:0;color:#696861}
+.profilePage aside li a{border-radius:13px;font-weight:500}
+.profilePage aside li a.active{background:linear-gradient(115deg,#c9ae50,#e2d9a9);color:#312b19}
+.profilePage .plan-card{background:#333;color:white;border-radius:14px}
+.profilePage .plan-card h3{font-weight:500;margin:0 0 8px}
+.profilePage .update-btn{display:block;padding:10px;text-align:center;background:#d9c375;color:#29251a;border-radius:9px;font-weight:600}
+.profilePage header,.profilePage .header-right,.profilePage .header-right a{display:flex;align-items:center;gap:12px}
+.profilePage header{padding-right:24px}
+.profilePage .header-right a{border-radius:8px;justify-content:center;width:40px;height:40px;background:white}
+#profileContent{max-width:1120px;margin:auto;padding:clamp(16px,3vw,38px)}
+#profileContent:has(.accountLinks){max-width:750px}
+#profileContent :is(h1,h2,h3,p){margin:0}
+#profileContent>p{color:#67665f;margin:5px 0 23px}
+#profileContent h1{font-size:clamp(23px,3vw,30px);letter-spacing:-.6px}
+#profileContent .person{display:flex;align-items:center;gap:12px}
+#profileContent .person>div{min-width:0;overflow-wrap:anywhere}
+#profileContent .initials{display:grid;place-items:center;flex:none;width:48px;aspect-ratio:1;background:#faefcf;color:#805e1a;font-weight:700;border-radius:50%;font-size:17px}
+#profileContent small{display:block;font-size:13px;font-weight:400;color:#68665f;margin-top:2px}
+#profileContent .accountLinks,#profileContent article{border:1px solid #ebe9e4;border-radius:19px;background:white;box-shadow:0 3px 12px #53431305}
+#profileContent .accountLinks{margin:22px 0;padding:0 18px}
+#profileContent .accountLinks a{display:flex;gap:15px;align-items:center;padding:17px 0;font-size:16px;font-weight:600;transition:color .18s}
+#profileContent .accountLinks a+a{border-top:1px solid #f1efea}
+#profileContent .accountLinks a:after{content:"›";margin-left:auto;font:24px Arial;color:#918c7f}
+#profileContent .accountLinks svg{flex:none;color:#997429}
+#profileContent a:hover{color:#856117;text-decoration:underline}
+#profileContent .profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:20px}
+#profileContent article{padding:clamp(16px,2vw,25px);display:flex;flex-direction:column;gap:16px}
+#profileContent h2{font-size:18px;line-height:1.25}
+#profileContent .state{background:#e5f6e9;color:#23643b;margin-left:auto;border-radius:20px;font-weight:600;font-size:12px;padding:5px 9px}
+#profileContent .off{background:#f8eadf;color:#863b1d}
+#profileContent .amounts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#profileContent .amounts>div{font-size:13px;background:#f7f7f7;padding:13px;border-radius:12px}
+#profileContent .amounts>div:first-child{background:#fcf5df;color:#725818}
+#profileContent .amounts strong{display:block;font-size:clamp(16px,1.5vw,21px);margin-top:4px}
+#profileContent .activity{overflow-wrap:anywhere}
+#profileContent h3{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#887039;margin-bottom:5px}
+#profileContent .bounds{border-top:1px solid #eeeae3;padding-top:13px;font-size:14px;line-height:1.8;margin-top:auto}
+#profileContent .bounds strong{float:right}
+#profileContent summary{cursor:pointer}
+#profileContent .bounds a{color:#816017;font-weight:600;text-decoration:underline}
+#profileContent .profileActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#profileContent .profileActions a{display:grid;place-items:center;min-height:44px;padding:8px;flex:auto;font-weight:600;font-size:14px;border-radius:10px;background:#f7f6f3;transition:background .2s}
+#profileContent a.primary{background:#dac578;color:#30270a}
+#profileContent .profileActions a:hover{background:#f3e6bd;color:#604d16}
+@media(max-width:450px){#profileContent article{gap:13px}#profileContent .initials{width:38px;font-size:14px}#profileContent .person{gap:8px}#profileContent h2{font-size:16px}#profileContent small{font-size:12px}#profileContent .profileActions a{font-size:13px}#profileContent .amounts>div{padding:10px;font-size:12px}}
+
+html body.profilePage[data-layout=bottom] main>.familyBrand #headerCart{margin-left:auto!important}

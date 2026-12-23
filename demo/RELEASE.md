@@ -1,0 +1,33 @@
+# The Digital Canteen 0.6.2.1
+
+This package includes the 0.6.1 kitchen changes. The source baseline is 0.6.0.4, Git commit f2240d2da2b3c7cb64e72658f26713cf5727c109. The GitHub backup branch is backup/demo-0.6.0.4-before-0.6.1.
+
+## Review the demo
+
+Extract the folder, serve it over HTTP and open demo.html. For example, in the extracted directory run `python -m http.server 8000 --bind 127.0.0.1` and open http://127.0.0.1:8000/demo.html. Keep the same browser profile and origin when switching roles. Use fictional records only. The demo uses browser storage. The reset action clears local demo data.
+
+1. In Kitchen, check Current Orders, Overview and Upcoming Orders. Open Preparation List. Switching views and closing the pop-up keeps you on the same page.
+2. In Parents, open My Children. Use the child-specific links to order, review history or access support. Grade is derived from the class when no separate grade is provided. Available balance excludes held wallet funds. Weekly spending totals paid orders by service date less refunds.
+3. In parent Settings, choose Blocked foods, expand a child, select items and save. Check both the parent and student menus. The controls apply to new orders and changes. Existing orders are flagged for manual review and remain in effect until edited or cancelled. Review existing orders before service. Item blocking is independent of allergen verification.
+4. On phones and touch tablets, open Account from the last navigation tab. Try the support shortcut at the top and the link in Account. On desktop use the sidebar.
+5. Open Top Up & Cards, add a demo card, choose the default and test the checkout and wallet flows. Only fictional payment choices are available.
+6. Follow SUPPORT.md for the shared ticket and refund walkthrough.
+
+## Family checks
+
+Tested the two account routes and parent-only child profiles in local Chromium. Checked layouts at 320, 390, 820, 1024 and 1366 pixels. Verified that selecting a child's order or history changes the active child and that support receives the child filter. Blocked menu items for one child remained available for the sibling. Tested the student menu, parent menu, reorder, scheduled meal warning, order edits, replacement, wallet and card validation, removal of a block and the absence of parent controls in student Settings.
+
+## Scope
+
+The RFP v1.4 and the approved 0.6.1 and 0.6.2 list guided this update. Separate student login controls, independent child linking and management dashboard redesigns are outside this release. Browser simulations do not validate live payment processing, school authorization, secure student records, real email delivery or physical printers and scanners.
+
+## 0.6.2.1
+
+- Keep the dashboard navigation during support and meal issue reviews. Parents can select any linked child.
+- Restore saved card colours and keep the quick cart available on the weekly schedule until meal selection begins.
+- Align kitchen settings with the overview and retain print preferences.
+- Ignore the old independent ordering flag in demo ordering. Inactive accounts and food restrictions remain in effect.
+
+## Open decisions before backend development
+
+Confirm school control of student ordering under RFP 4.2 and review ownership of support tickets and escalation stages under section 12. Confirm who can cancel orders and approve refunds under section 6.1. Demo controls do not grant production permissions.

@@ -57,6 +57,8 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
   return rows.filter(l=>l.q>0)
  }
  function problem(rows){
+  const blocked=rows.find(l=>Ops.blocked(s,s.active,l.i))
+  if(blocked)return s.menu[blocked.i].name+' is blocked for '+child().name+'. Remove it to continue.'
   if(!Ops.open(s,d,b))return 'Ordering is closed.'
   const issue=rows.find(l=>l.q>Ops.left(s,d,b,l.i))
   return issue?'Insufficient stock for '+s.menu[issue.i].name:''
