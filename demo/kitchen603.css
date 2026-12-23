@@ -317,11 +317,7 @@ dialog:is(.pSetup,.prep5) [role=status]{font-size:13px;margin:10px 0 5px;line-he
  dialog.prep5 .pLine{gap:5px}
  dialog.prep5 h2{font-size:18px}
 }
-@media(prefers-color-scheme:dark){
- html body dialog:is(.prep5,.pSetup){--p-bg:#222426;--p-ink:#f8f8f7;--p-line:#505255;--p-on:#43381f;--p-gold:#f3d27e;color-scheme:dark}
- html body dialog.prep5 th{background:#343639;color:inherit}
- html body dialog.prep5 :is(h2,h3,p,table,td,summary){color:inherit;border-color:var(--p-line)}
-}
+
 
 /* Kitchen operations */
 html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-bar.bar624{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;padding:14px!important;margin:16px 0!important}
@@ -354,7 +350,7 @@ body dialog.op624 .aux624{justify-content:flex-start;margin-top:12px!important}
 body dialog.op624 .aux624 button{font-size:13px!important;padding:6px!important}
 body dialog.op624 :is(.primary624,.choice624){width:100%!important;margin-top:8px}
 html body main :is(.queue-card,.stat-card,.preparing-card,.ready-card,.kDates button,.kPlan button,.bag624,.btn-ready,.bar624 button){transition:all .3s ease!important;animation:none!important}
-@media(hover:hover){html body main :is(.preparing-card,.ready-card,.stat-card,.kDates button,.bag624):hover{transform:translateY(-3px)!important;box-shadow:0 6px 18px #0001}
+@media(hover:hover){html body main :is(.preparing-card,.ready-card,.stat-card,.kDates button,.bag624):hover{transform:translateY(-5px)!important;box-shadow:0 12px 30px rgba(0,0,0,.15)!important}
 body :is(.op624,.mode624,.bag624,.bar624,.column-header) :is(button,a.action-link):not(:disabled):hover{filter:brightness(.95)}}
 @media(max-width:1100px){
 html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-bar.bar624{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:'search room' 'prep labels' 'breaks breaks'!important}
@@ -371,20 +367,26 @@ html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-
 html body main .bar624 button.tdbtn{font-size:12px!important;padding:8px 2px!important;white-space:normal!important}
 .mode624 svg{display:none}.mode624 b{font-size:15px}body .mode624{padding:10px;gap:6px}.mode624 button{font-size:12px!important;padding:7px!important}
 }
-@media(prefers-color-scheme:dark){
-body .mode624,body .bag624,body dialog.op624{background:#252625;color:#faf5e8;color-scheme:dark}
-body .kDates button,body .kDates #workDate,body .kPlan section,body .kPlan details,body .kUrgent,body main .filter-bar.bar624{background:#242523!important;color:#faf5e8!important}
-body :is(.kDates,.kPlan,.kUrgent) :is(button,small,label,select),html body main .bar624 :is(input,select,.filter-buttons button.btn[aria-pressed=false]){color:#faf5e8!important;background:#292a28!important;color-scheme:dark}
-body .kDates button[aria-pressed=true]{border-color:#dfbd65!important;background:#534326!important}
-}
+
 html body main .column-header a.action-link:not([aria-disabled=true]){background:#dbbd63!important;color:#302510!important}
-@media(prefers-color-scheme:dark){
-html body:is(.kitchendashboard,.kitchenpending) :is(main.content,.main-wrapper,.orders-container){background:#181a1b!important;color:#f5f5f4!important}
-html body:is(.kitchendashboard,.kitchenpending) :is(.stat-card,.queue-card,.preparing-card,.kStages button:not([aria-pressed=true]),.pagination-container,.column-header){background:#242523!important;color:#f5f5f4!important;border-color:#434340!important}
-html body:is(.kitchendashboard,.kitchenpending) :is(.welcome-title,.column-title,.stat-value,.stat-label,.stat-info,.student-info h4,.student-info p,.prep-student,.prep-items,.pickup-time-label,#workDate,.kPlan h3,.kPlan p,.td-empty){color:#f1efe8!important}
-html body main .kDates button small{background:transparent!important}
-html body main .bar624 input::placeholder{color:#bbb}
-html body main .kUrgent summary{color:#efcc76}
-html body main .ready-card{background:#193d2d!important;color:#effbf4!important}
-html body main .ready-info :is(h5,p,span){color:#def6e7!important}
-}
+
+
+html body main :is(.stat-card,.preparing-card):hover{border-width:0!important}
+body .bag624 details{margin-top:12px;background:white;border:1px solid #e8ddbf;border-radius:10px;padding:10px}
+body .bag624 summary{cursor:pointer;font-weight:600}
+body .bag624 .row625{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0;border-top:1px solid #eee;color:#34322c}
+.row625 span{flex:1 1 150px}.row625 small{display:block}
+body .bag624 .row625 b{font-size:12px;background:#faf2d7;color:#725a19;padding:3px 7px;border-radius:8px}
+body .bag624 .row625 b[data-state=Ready]{color:#226240;background:#e4f7eb}
+body .bag624 details button{margin-top:8px;background:white!important}
+html body.kitchenpending .welcome-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+html body.kitchenpending .kDates{grid-template-columns:repeat(4,minmax(0,1fr))}
+html body.kitchenpending #tdDate{display:inline-flex;align-items:center;gap:8px;background:white;color:#43391f;min-height:42px;border-radius:9px;border:1px solid #d8c990;padding:8px 12px;font:600 14px Inter,sans-serif;cursor:pointer}
+.cal625{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin-top:10px}
+body dialog.op624 .cal625 button{padding:3px!important;min-height:38px;min-width:0}
+body dialog.op624 .cal625 button[aria-pressed=true]{background:#d9bc68!important}
+body dialog.op624 .cal625 button:disabled{background:#f6f6f6!important;border-color:#eee!important;color:#999!important;cursor:default}
+html body main .bar624 .filter-buttons{background:#f5f4ef;border-radius:11px;padding:3px;gap:2px!important}
+html body main .bar624 .filter-buttons button.btn[aria-pressed=false]{border-color:transparent!important;color:#49463d!important}
+html body main .bar624 .filter-buttons button.btn[aria-pressed=false]:hover{background:white!important}
+@media(max-width:650px){html body.kitchenpending .kDates{grid-template-columns:repeat(2,minmax(0,1fr))}}

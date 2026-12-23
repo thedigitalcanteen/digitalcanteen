@@ -490,4 +490,6 @@ body dialog.tdShortfall{box-sizing:border-box;margin:auto;width:min(420px,94vw);
 .tdShortfall .fundActions button:hover{background:#fbf1d5;color:#332b13}
 .tdShortfall .fundActions button[type=submit]{background:#d5bd6a;color:#30260c}
 .tdShortfall .fundActions button[type=submit]:hover{background:#c8ac51}
-@media(prefers-color-scheme:dark){body dialog.tdShortfall{background:#242527;color:#fafafa}.tdShortfall [role=alert]{color:#ffb2a2}.tdShortfall input{background:#fff;color:#202020}}
+
+
+body dialog.tdShortfall{color-scheme:light}body .tdShortfall input{color:#302d27;background:white}

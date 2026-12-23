@@ -65,7 +65,7 @@ const photo=(m,i)=>m.photo||(i<5&&i!==3?'images/menu/'+[3,2,1,3,4][i]+'.jpg':'')
 const photoTag=(m,i)=>photo(m,i)?'<img class="thumb" alt="" src="'+escape(photo(m,i))+'">':''
 const allDays=()=>Ops.schoolDays.filter(x=>x>=s.day)
 const days=(id,val,arr=allDays())=>select(id,arr.map(x=>[x,date(x)]),val)
-const slots=(id,val,both=true)=>select(id,[...(both?[[-1,'All breaks']]:[]),...s.breaks.map((b,i)=>[i,b.name])],val)
+const slots=(id,val,both=true)=>select(id,[...(both?[[-1,'All Breaks']]:[]),...s.breaks.map((b,i)=>[i,b.name])],val)
 const rooms=()=>select('room',[['','All classes'],...s.classes],room)
 const search=placeholder=>'<label class="search">'+icon(5)+input('term',term,'search','placeholder="'+placeholder+'" aria-label="'+placeholder+'"')+'</label>'
 const filters=(...xs)=>'<div class="tools">'+xs.join('')+'</div>'
@@ -102,7 +102,7 @@ function render(){
  return
  }
  const intro=page==='Orders'?s.orders.filter(o=>o.day===day&&matches(o)):null
- const sub=intro?(slot<0?'All breaks':s.breaks[slot].name+' · '+s.breaks[slot].service)+' · '+intro.length+' orders · '+intro.filter(o=>['Collected','Delivered'].includes(o.status)).length+' completed':escape(s.school)+' · '+date(s.day)
+ const sub=intro?(slot<0?'All Breaks':s.breaks[slot].name+' · '+s.breaks[slot].service)+' · '+intro.length+' orders · '+intro.filter(o=>['Collected','Delivered'].includes(o.status)).length+' completed':escape(s.school)+' · '+date(s.day)
  $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'Canteen':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+slots('slot',slot)+(!manager?bell():'')+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(page==='Orders'||page==='Upcoming'?btn(icon(7)+'Prep list','go:Prep list','gold'):page==='Dashboard'?btn('Kitchen view','go:Kitchen','gold'):'')+'</div><div id="view"></div></div>'
  $('#view').innerHTML=({Dashboard:dashboard,Orders:orders,Upcoming:orders,History:orders,'Prep list':prep,Staff:staff,Menu:menu,Stock:stock,Reports:reports,Requests:requests,Alerts:requests,Settings:settings})[page]()
 }
@@ -140,7 +140,7 @@ function board(){
  if(term&&!groups[states.indexOf(stage)].length&&groups.some(a=>a.length))stage=states[groups.findIndex(a=>a.length)]
  const tile=(label,value,caption,to)=>btn('<span>'+label+'</span><strong>'+value+'</strong><small>'+caption+'</small>',to,'stat602')
  return '<header class="bar602"><a class="brand" href="demo.html"><img src="images/canteen_logo.png" alt="Switch dashboards"></a><strong>Kitchen</strong><i></i>'+btn(s.time+' · '+date(s.day),'profile','clock602')+bell()+btn(icon(13)+'<span>Settings</span>','go:Settings','gear')+'</header><div class="wrap board602"><h1>Welcome Back, '+escape(actor().name.split(' ')[0])+'</h1><div class="summary602">'+tile("Today’s orders",all.length,done+' completed ↗','completed')+tile('Pending',groups[0].length,'Awaiting preparation','showStage:In Queue')+tile('Ready',groups[2].length,delivery?'Class delivery':'Canteen pickup','showStage:Ready')+'</div>'+
- '<div class="filter602">'+search('Search by order ID or student name')+btn('Scan ID','scan')+btn(icon(7)+'Preparation list','go:Prep list')+btn('Print labels','labels')+'<div class="break602">'+['All slots','Morning break','Lunch'].map((v,i)=>btn(v,'filterSlot:'+(i-1),slot===i-1?'gold':'outline')).join('')+rooms()+'</div></div>'+
+ '<div class="filter602">'+search('Search by order ID or student name')+btn('Scan ID','scan')+btn(icon(7)+'Preparation list','go:Prep list')+btn('Print labels','labels')+'<div class="break602">'+['All Breaks','Break 1','Break 2'].map((v,i)=>btn(v,'filterSlot:'+(i-1),slot===i-1?'gold':'outline')).join('')+rooms()+'</div></div>'+
  (n?'<div class="alert602"><strong>'+notice.length+' updates</strong> #'+n.id+' · '+escape(person(n).name)+' · '+escape(n.issue||status(n))+btn('View order','inspect:'+n.id,'gold')+btn(n.issue?'Alerts':'Dismiss',n.issue?'go:Alerts':'ack:'+n.id)+'</div>':'')+
  '<div id="work"><div class="stage602">'+['Queue','Preparing','Ready','Sent'].map((v,i)=>i===3&&!groups[i].length?'':btn(v+' '+groups[i].length,'showStage:'+states[i],states[i]===stage?'on':'')).join('')+'</div><div class="boardGrid">'+section(0)+'<div>'+section(1)+section(2)+(groups[3].length?section(3):'')+'</div></div></div></div>'
 }
@@ -163,7 +163,7 @@ function dashboard(){
  const orders=now.filter(o=>o.b===b),finished=orders.filter(o=>['Collected','Delivered'].includes(o.status)).length
  return '<article><div class="line"><h3>'+br.name+' · '+br.service+'</h3><i></i>'+btn('View orders','break:'+b)+'</div><p>'+finished+' of '+orders.length+' fulfilled · '+(s.delivery[s.day+'-'+b]?'Class delivery':'Pickup')+'</p><progress max="'+(orders.length||1)+'" value="'+finished+'"></progress></article>'
  }).join('')
- return '<div class="serviceBand"><div><small>SERVICE TODAY</small><strong>'+done+' / '+now.length+'</strong>Orders fulfilled</div>'+service+'</div><div class="metrics">'+metric(all.length,'Today’s orders','go:Orders')+stages.map(k=>metric(count(k),k,'overview:'+k)).join('')+metric(done,'Completed','overview:Completed')+metric(next.length,'Next school day','overview:Upcoming')+metric(lows.length,'Low / sold out','low',lows.length?'warn':'')+metric(alerts().length,'Needs attention','go:Requests','warn')+'</div><div class="grid">'+box('Needs attention',alerts().slice(0,3).map(o=>'<p>#'+o.id+' · '+escape(o.issue||o.kitchenChange||o.status)+'</p>').join('')+lows.slice(0,4).map(x=>'<p>'+escape(x.m.name)+' · B'+(x.b+1)+' · '+x.left+' left</p>').join('')+bar(btn('Requests','go:Requests')+btn('Stock','go:Stock')))+box('Next school day',nextDay()?date(nextDay())+' · '+next.length+' orders'+table(['Meal','Units'],totals(next).slice(0,4))+bar(btn('Review requirements','nextPrep')):'No later school day')+box('Quick actions',bar(btn('Add meal','editMeal:new')+btn('Print labels','labels')+btn('View reports','go:Reports')))+ '</div>'
+ return '<div class="serviceBand"><div><small>SERVICE TODAY</small><strong>'+done+' / '+now.length+'</strong>Orders fulfilled</div>'+service+'</div><div class="metrics">'+metric(all.length,'Today’s orders','go:Orders')+stages.map(k=>metric(count(k),k,'overview:'+k)).join('')+metric(done,'Completed','overview:Completed')+metric(next.length,'Next school day','overview:Upcoming')+metric(lows.length,'Low / sold out','low',lows.length?'warn':'')+metric(alerts().length,'Needs attention','go:Requests','warn')+'</div><div class="grid">'+box('Needs attention',alerts().slice(0,3).map(o=>'<p>#'+o.id+' · '+escape(o.issue||o.kitchenChange||o.status)+'</p>').join('')+lows.slice(0,4).map(x=>'<p>'+escape(x.m.name)+' · Break '+(x.b+1)+' · '+x.left+' left</p>').join('')+bar(btn('Requests','go:Requests')+btn('Stock','go:Stock')))+box('Next school day',nextDay()?date(nextDay())+' · '+next.length+' orders'+table(['Meal','Units'],totals(next).slice(0,4))+bar(btn('Review requirements','nextPrep')):'No later school day')+box('Quick actions',bar(btn('Add meal','editMeal:new')+btn('Print labels','labels')+btn('View reports','go:Reports')))+ '</div>'
 }
 let scope='Current',historyType='All'
 const historic=o=>Ops.historyGroup(o)||(['Incorrect','Damaged','Refund review'].includes(o.status)?'Uncollected':'')
@@ -245,7 +245,7 @@ function scan(){
  const id=$v('scan').toLowerCase().replace(/^#/,'')
  assert(id,'Enter a code.')
  const list=s.orders.filter(o=>o.day===s.day&&(slot<0||slot===o.b)&&[o.id,person(o).code].some(x=>x.toLowerCase()===id))
- $('#found').innerHTML=list.map(o=>bar(btn('#'+o.id+' · '+escape(person(o).name)+' · B'+(o.b+1)+' · '+status(o),'locate:'+o.id))).join('')||warn('No order in this break.')
+ $('#found').innerHTML=list.map(o=>bar(btn('#'+o.id+' · '+escape(person(o).name)+' · Break '+(o.b+1)+' · '+status(o),'locate:'+o.id))).join('')||warn('No order in this break.')
 }
 function verify(o){
  assert(s.permissions.collect&&!cls(o)&&status(o)==='Ready'&&o.day===s.day,'Pickup is unavailable.')
@@ -258,7 +258,7 @@ function makeCase(o,cancel){
 function requests(){
  const cases=s.orders.filter(o=>o.issue||o.kitchenChange||o.newOrder||o.cancelReason||o.status==='Cancelled').filter(o=>matches(o)).reverse()
  const visible=cases.filter(o=>showAll||alerts().includes(o))
- return filters(search('Order, student or meal'),rooms(),btn(showAll?'Open only':'Include history','allCases'))+visible.map(o=>box('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(roomOf(o))+' · '+escape(describe(o))+'</p>'+warn(escape([o.issue,o.cancelReason,o.kitchenChange&&!o.acknowledged?o.kitchenChange:'',o.newOrder&&!o.seen?'New order':''].filter(Boolean).join(' · ')||status(o)))+'<p>'+escape(o.verdict||o.caseStatus||'Open')+'</p>'+(o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+bar(btn('View','info:'+o.id)+btn('Acknowledge','ack:'+o.id)+(o.issue&&!o.closed&&!o.verdict?btn('Record outcome','outcome:'+o.id,'gold'):'')))).join('')+(visible.length?'':empty('No matching requests.'))+box('Stock alerts',low().filter(x=>slot<0||slot===x.b).map(({m,b,left})=>'<p>'+escape(m.name)+' · B'+(b+1)+' · '+left+' left</p>').join('')||'Stock levels are above thresholds.')
+ return filters(search('Order, student or meal'),rooms(),btn(showAll?'Open only':'Include history','allCases'))+visible.map(o=>box('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(roomOf(o))+' · '+escape(describe(o))+'</p>'+warn(escape([o.issue,o.cancelReason,o.kitchenChange&&!o.acknowledged?o.kitchenChange:'',o.newOrder&&!o.seen?'New order':''].filter(Boolean).join(' · ')||status(o)))+'<p>'+escape(o.verdict||o.caseStatus||'Open')+'</p>'+(o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+bar(btn('View','info:'+o.id)+btn('Acknowledge','ack:'+o.id)+(o.issue&&!o.closed&&!o.verdict?btn('Record outcome','outcome:'+o.id,'gold'):'')))).join('')+(visible.length?'':empty('No matching requests.'))+box('Stock alerts',low().filter(x=>slot<0||slot===x.b).map(({m,b,left})=>'<p>'+escape(m.name)+' · Break '+(b+1)+' · '+left+' left</p>').join('')||'Stock levels are above thresholds.')
 }
 let showAll=false
 function outcome(o){
@@ -279,7 +279,7 @@ function prep(){
  printRows=rows
  const count=totals(rows).reduce((a,x)=>a+x[1],0)
  const preliminary=dates.some(d=>s.breaks.some((_,b)=>(slot<0||b===slot)&&Ops.open(s,d,b)))
- caption=(preliminary?'Preliminary':'Final')+' · '+date(dates[0])+(dates.length>1?' – '+date(dates.at(-1)):'')+' · '+(slot<0?'All breaks':s.breaks[slot].name)+' · '+(room||'All classes')+' · '+rows.length+' orders · '+count+' items'+(term?' · Filtered':'')
+ caption=(preliminary?'Preliminary':'Final')+' · '+date(dates[0])+(dates.length>1?' – '+date(dates.at(-1)):'')+' · '+(slot<0?'All Breaks':s.breaks[slot].name)+' · '+(room||'All classes')+' · '+rows.length+' orders · '+count+' items'+(term?' · Filtered':'')
  let t=''
  if(group==='Individual order'){
  reportRows=[['Date','Order','Student / ID','Class','Break','Meals','Status'],...rows.map(o=>[date(o.day),o.id,person(o).name+' · '+person(o).code,roomOf(o),o.b+1,describe(o)+(o.note?' · '+o.note:''),status(o)])]
@@ -297,18 +297,21 @@ function prep(){
  }
  }
  reportHtml=t
- return filters(days('day',day),select('range',['Day','Week'],range),rooms(),search('Meal, class or order'))+tabs(['Food item','Classroom','Individual order'].map(v=>[v,v]),group,'group')+warn(caption)+bar(select('paper',papers,format)+btn('Print view','print','gold')+btn('CSV','csv')+btn('Meal labels','labels')+btn(document.body.classList.contains('full')?'Exit full screen':'Full screen','full'))+box('Preparation quantities',t||'No orders for these filters.')
+ return filters(days('day',day),select('range',['Day','Week'],range),rooms(),search('Meal, class or order'))+tabs(['Food item','Classroom','Individual order'].map(v=>[v,v]),group,'group')+warn(caption)+bar(select('paper',papers,format)+btn('Print','print','gold')+btn('CSV','csv')+btn('Meal labels','labels')+btn(document.body.classList.contains('full')?'Exit full screen':'Full screen','full'))+box('Preparation quantities',t||'No orders for these filters.')
 }
 function csv(){
  const cell=v=>{const t=String(v??'');return '"'+(/^[=+@-]/.test(t)?"'":'')+t.replaceAll('"','""')+'"'}
  const a=document.createElement('a');a.download='TDC-'+page+'-'+day+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+reportRows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function preview(html,css,after,rollWidth){
- const win=window.open('','_blank');assert(win,'Allow the preview window to print.')
+ const frame=document.createElement('iframe')
+ frame.setAttribute('aria-hidden','true');frame.tabIndex=-1
+ frame.style.cssText='position:fixed;left:-200vw;top:0;width:900px;height:1000px;border:0;pointer-events:none'
+ document.body.append(frame)
+ const win=frame.contentWindow
  win.document.title='TDC · Print preview'
  win.document.head.innerHTML='<meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:11pt/1.3 Arial;color:#181818}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border-bottom:1px solid #aaa;text-align:left;overflow-wrap:anywhere;padding:5px}article,tr{break-inside:avoid}h3{break-after:avoid}summary{font-weight:bold}aside{padding:12px;background:#fff3cb}button{padding:11px;margin:6px;font-weight:bold}@media print{aside{display:none}}'+css+'</style>'
- win.document.body.innerHTML='<aside><button>Print</button>Match the paper size in your printer settings. Use actual size and disable browser headers and footers.</aside>'+html
- const printButton=win.document.querySelector('button')
+ win.document.body.innerHTML=html
  const labels=Array.from(win.document.querySelectorAll('article'))
  if(rollWidth){
   const height=Math.ceil(Math.max(...labels.map(el=>el.scrollHeight))*25.4/96)+3
@@ -321,12 +324,15 @@ function preview(html,css,after,rollWidth){
   const tooTall=()=>Array.from(label.children).reduce((n,x)=>n+x.getBoundingClientRect().height,0)>label.clientHeight-12
   while(tooTall()&&size>8){size=Math.max(8,size-.5);label.style.fontSize=size+'px'}
   if(tooTall()){
-   printButton.disabled=true
-   win.document.querySelector('aside').append(' A label is too long. Choose a larger size to print.')
-   return
+   frame.remove();throw Error('A label is too long. Choose a larger size to print.')
   }
  }
- printButton.onclick=()=>{win.print();if(after&&win.confirm('Did the labels print successfully?')){try{after();printButton.disabled=true}catch(e){win.alert(e.message)}}}
+ const origin=document.activeElement
+ win.onafterprint=()=>setTimeout(()=>{
+  frame.remove();origin?.focus({preventScroll:true})
+  if(after&&confirm('Did the labels print successfully? Select Cancel to leave print history unchanged.')){try{after()}catch(e){fail(e)}}
+ },0)
+ try{win.print()}catch(e){frame.remove();throw e}
 }
 function reportPrint(){
  assert(reportRows.length>1,'No rows to print.')
@@ -340,7 +346,7 @@ function labelDialog(o){
  labels=(o?[o]:page==='Prep list'?printRows:page==='Overview'?orderList():page==='Dashboard'?s.orders.filter(o=>o.day===s.day&&(slot<0||slot===o.b)):orderList().filter(x=>status(x)===stage)).filter(printable).sort((a,b)=>a.day.localeCompare(b.day)||a.b-b.b||roomOf(a).localeCompare(roomOf(b))||a.id.localeCompare(b.id))
  assert(labels.length,'No active orders to label.')
  const grade=[...new Set(labels.map(o=>roomOf(o).replace(/\D/g,'')))]
- pop('Print Order Labels',field('Format',select('labelFormat',sizes,labelFormat))+'<div id="dimensions" class="grid">'+field('Width in mm',input('width',localStorage.kWidth||60,'number'))+field('Height in mm',input('height',localStorage.kHeight||40,'number'))+'</div>'+field('Grade',select('grade',[['','All grades'],...grade],''))+field('Classroom',select('labelRoom',[['','All Classrooms'],...new Set(labels.map(roomOf))],''))+field('Break',slots('labelSlot',o?o.b:slot))+field('Selection',select('which',['All matching','Unprinted only','Reprints only'],o?'All matching':'Unprinted only'))+'<div id="labelCount"></div>'+bar(btn('Preview labels','preview','gold')+btn('Print history','printLog')))
+ pop('Print Order Labels',field('Format',select('labelFormat',sizes,labelFormat))+'<div id="dimensions" class="grid">'+field('Width in mm',input('width',localStorage.kWidth||60,'number'))+field('Height in mm',input('height',localStorage.kHeight||40,'number'))+'</div>'+field('Grade',select('grade',[['','All grades'],...grade],''))+field('Classroom',select('labelRoom',[['','All Classrooms'],...new Set(labels.map(roomOf))],''))+field('Break',slots('labelSlot',o?o.b:slot))+field('Selection',select('which',['All matching','Unprinted only','Reprints only'],o?'All matching':'Unprinted only'))+'<div id="labelCount"></div>'+bar(btn('Print Labels','preview','gold')+btn('Print history','printLog')))
  modal.onchange=labelCount;labelCount()
 }
 function labelCount(){
@@ -375,7 +381,7 @@ function printLabels(bag){
  const [w,h]=labelFormat==='Custom'?[+$v('width'),+$v('height')]:labelFormat.match(/\d+/g).map(Number)
  assert(w>=40&&w<=210&&(roll||h>=28&&h<=297),'Choose 40–210 mm wide and 28–297 mm high.')
  const first=rows[0]
- const html=bag?'<article><b>TDC · Classroom Delivery</b><strong>Grade '+escape(roomOf(first))+'</strong><div>'+date(first.day)+' · '+escape(s.breaks[first.b].name)+'</div><strong>'+bag.length+' orders</strong></article>':rows.map(o=>'<article><b>TDC · #'+o.id+' · B'+(o.b+1)+'</b><strong>'+escape(person(o).name)+' · '+escape(roomOf(o))+'</strong><div>'+escape(person(o).code)+' · '+date(o.day)+'</div><div>'+escape(describe(o))+'</div><b>'+(cls(o)?'Class delivery':'Pickup')+'</b>'+barcode(o.id)+'</article>').join('')
+ const html=bag?'<article><b>TDC · Classroom Delivery</b><strong>Grade '+escape(roomOf(first))+'</strong><div>'+date(first.day)+' · '+escape(s.breaks[first.b].name)+'</div><strong>'+bag.length+' orders</strong></article>':rows.map(o=>'<article><b>TDC · #'+o.id+' · Break '+(o.b+1)+'</b><strong>'+escape(person(o).name)+' · '+escape(roomOf(o))+'</strong><div>'+escape(person(o).code)+' · '+date(o.day)+'</div><div>'+escape(describe(o))+'</div><b>'+(cls(o)?'Class delivery':'Pickup')+'</b>'+barcode(o.id)+'</article>').join('')
  const version=raw
  preview(html,'@page{size:'+(roll?'auto':w+'mm '+h+'mm')+';margin:0}article{width:'+(roll?w-8:w)+'mm;'+(roll?'':'height:'+h+'mm;')+'padding:1.6mm;display:flex;flex-direction:column;justify-content:center;font-size:'+(roll?10:h<=32?7.4:h<=45?9:11)+'pt;line-height:1.16;overflow-wrap:anywhere}article>*{flex-shrink:0}article svg{height:5mm;width:100%;max-width:65mm;margin:0 auto}strong{font-size:1.12em}article+article{break-before:page}@media screen{article{outline:1px dashed #999;margin:8px}}',()=>{
  assert(version===raw,'Orders changed. Check history before reprinting.')
@@ -450,7 +456,7 @@ function reports(){
  reportRows=[['Date','Break','Class','Order','Meals','Status','Issue'],...rows.map(o=>[date(o.day),o.b+1,roomOf(o),o.id,describe(o),status(o),o.issue||''])]
  const report=box('Orders by class',table(['Class','B1','B2','Completed'],s.classes.map(r=>{const a=rows.filter(o=>roomOf(o)===r);return [escape(r),a.filter(o=>o.b===0).length,a.filter(o=>o.b===1).length,a.filter(o=>done.includes(o)).length]})))+box('Meal demand',table(['Meal','Units'],totals(rows.filter(active)).map(([n,v])=>[escape(n),v])))+box('Exceptions',table(['Order','Outcome'],exceptions.map(o=>[o.id,escape(o.issue||o.status)])))
  reportHtml=report
- return filters(days('day',day,Ops.schoolDays),select('range',['Day','Week'],range),rooms(),select('paper',papers,format),btn('Print view','print'),btn('CSV','csv'))+warn(caption+' · '+rows.filter(o=>o.cancelReason||['Cancelled','Refunded'].includes(o.status)).length+' cancellations / refunds · '+rows.filter(o=>historic(o)==='Uncollected').length+' uncollected · '+exceptions.length+' issues')+'<div class="grid">'+report+'</div>'
+ return filters(days('day',day,Ops.schoolDays),select('range',['Day','Week'],range),rooms(),select('paper',papers,format),btn('Print','print'),btn('CSV','csv'))+warn(caption+' · '+rows.filter(o=>o.cancelReason||['Cancelled','Refunded'].includes(o.status)).length+' cancellations / refunds · '+rows.filter(o=>historic(o)==='Uncollected').length+' uncollected · '+exceptions.length+' issues')+'<div class="grid">'+report+'</div>'
 }
 function settings(){
  return box('Preferences',field('Default print size',select('paper',papers,format))+field('Operator',select('operator',s.staff.filter(v=>v.role===role&&!v.disabled).map(v=>[v.code,v.name]),actor().code))+btn('Apply operator','operator'))+box('School service',s.breaks.map((br,b)=>'<p>'+br.name+' · Order by '+br.cut+' · Serve '+br.service+' · '+(s.delivery[s.day+'-'+b]?'Classroom delivery':'Fast Lane pickup')+'</p>').join('')+'<p>Distribution is managed by the school.</p>')+bar(btn('Print history','printLog')+'<a href="demo.html">Switch dashboard</a>')
@@ -487,10 +493,11 @@ async function act(action){
   const bags=classOrders(o,status(o))
   assert(cls(o)&&bags.length,'No matching classroom bag.')
   const options=field('Format',select('labelFormat',sizes,labelFormat))+'<div id="dimensions" class="grid">'+field('Width in mm',input('width',localStorage.kWidth||60,'number'))+field('Height in mm',input('height',localStorage.kHeight||40,'number'))+'</div>'
-  pop('Classroom Bag Label',options+bar(btn('Back','advance:'+o.id)+btn('Preview bag label','bagPreview:'+o.id,'gold')))
+  pop('Classroom Bag Label',options+bar(btn('Back','advance:'+o.id)+btn('Print Bag Label','bagPreview:'+o.id,'gold')))
   modal.onchange=()=>{if($('#dimensions'))$('#dimensions').style.display=$v('labelFormat')==='Custom'?'grid':'none'}
   modal.onchange();return
  }
+ case 'printClass':return printLabels(s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&['In Queue','Preparing','Ready'].includes(status(r))))
  case 'bagPreview':return printLabels(classOrders(o,status(o)))
  case 'dispatch':case 'hold':case 'deliver':return distribute(o,cmd)
  case 'inspect':return inspect(o)
@@ -599,6 +606,11 @@ if(embedded){
  if(command==='settingsData')return {papers,sizes,openAlerts:alerts().length}
  if(command==='printLog'){labels=s.orders;page='Settings';return printLog()}
  if(command==='alerts')return pop('Alerts',requests())
+ if(command==='classBag'){
+  const rows=s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&['In Queue','Preparing','Ready'].includes(status(r)))
+  assert(rows.length&&cls(o),'No active classroom orders.')
+  return pop('Classroom Bag Label',field('Format',select('labelFormat',sizes.filter(x=>x!=='Custom'),labelFormat))+'<p>'+escape(roomOf(o))+' · '+rows.length+' orders</p>'+btn('Print Bag Label','printClass:'+o.id,'gold'))
+ }
  if(command==='dispatch')return dispatch(o)
  if(command==='labels'){page='Prep list';printRows=s.orders.filter(o=>opts.ids.includes(o.id));return labelDialog()}
  if(command==='export'||command==='report'){

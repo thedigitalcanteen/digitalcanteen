@@ -204,6 +204,23 @@ function kitchenHistory(){
  $('#lookup').oninput=$('#histDay').onchange=$('#histSlot').onchange=show;show()
 }
 function kitchen(){
+ // Only seed unoccupied student/break combinations, once per demo reset.
+ if(!s.futureExamples625&&!location.search.includes('help=1')){
+  const active=s.active
+  Ops.schoolDays.filter(day=>day>s.day).slice(0,4).forEach((d,j)=>{
+   for(let k=0;k<[12,9,6,4][j];k++){
+    const child=4+j*15+k,b=k%2,i=(k*3+j)%16,q=k%5?1:2
+    if(!s.students[child]||s.students[child].disabled||Ops.blocked(s,child,i)||Ops.left(s,d,b,i)<q||s.orders.some(o=>o.day===d&&o.child===child&&o.b===b))continue
+    s.active=child
+    try{
+     s=Ops.apply(s,{type:'confirm',method:'card',key:'sample625',entries:[{d,b,i,q}]})
+     Object.assign(s.orders.at(-1),{demoExample:true,newOrder:false,seen:true})
+    }catch(err){console.warn('Scheduled example skipped',err.message)}
+   }
+  })
+  s.active=active;s.futureExamples625=true;save()
+ }
+
  // One-time scenarios use dedicated orders, leaving existing orders and wallet balances intact.
  if(page==='kitchendashboard'&&!s.alertExamples623&&!location.search.includes('help=1')){
   const examples=s.orders.filter(o=>o.day===s.day&&o.child>2&&o.status==='Reserved'&&/^T1[34]\d\d$/.test(o.id))
@@ -323,7 +340,7 @@ function kitchen(){
  if(title)title.remove()
  main.prepend(nav)
  filters=document.createElement('div');filters.className='filter-bar'
- filters.innerHTML='<div class="filter-search"><input type="search" placeholder="Search orders or students"></div><div class="filter-buttons"><button class="btn">All Breaks</button><button class="btn">Morning Break</button><button class="btn">Lunch</button></div>'
+ filters.innerHTML='<div class="filter-search"><input type="search" placeholder="Search orders or students"></div><div class="filter-buttons"><button class="btn">All Breaks</button><button class="btn">Break 1</button><button class="btn">Break 2</button></div>'
  nav.after(filters)
  }
  filters.after(tools)
@@ -386,7 +403,7 @@ function kitchen(){
  '<div class="pFilters">'+picker('prepDate',Ops.schoolDays.filter(v=>v>=s.day).map(v=>opt(v,dayName(v),date)).join(''))+picker('prepBreak',opt(-1,'All Breaks',period)+s.breaks.map((v,i)=>opt(i,v.name,period)).join(''))+btn('All Classrooms','rooms')+'<input type="search" aria-label="Search preparation list"></div>'+
  '<div class="pTabs">'+tabs.map((x,i)=>btn(x,'tab'+i)).join('')+'</div>'+
  '<div class="pLine">'+picker('span603',opt('Day','Day','Day')+opt('Week','Week','Day'))+
- tool('paper','Print View',icon('M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z'),'Print View')+
+ tool('paper','Print',icon('M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z'),'Print')+
  tool('labels','Print Order Labels',icon('M3 3h9l10 10-9 9L3 12zM8 8h.1'),'Print Labels')+
  tool('csv','Export CSV',icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'))+
  '</div><p role="status"></p></div><div class="pane"></div>'
@@ -447,7 +464,7 @@ function kitchen(){
   panel.innerHTML='<div class="pLine"><h3>'+title+'</h3>'+tool('close','Close',close)+'</div>'+
    (choose?'<label><input type="checkbox" id="pAll"> Select all classrooms</label><div class="pList">'+options.map(({room,n},i)=>'<label><input type="checkbox" value="'+i+'" '+(!rooms.length||rooms.includes(room)?'checked':'')+'> '+esc(room)+'<small>'+n+(n===1?' order':' orders')+'</small></label>').join('')+'</div>':'')+
    (print?'<label>Paper size '+picker('paper603',['A4','A5','Letter','58 mm','80 mm'].map(x=>opt(x,x,paper)).join(''))+'</label>'+(view===1?'<label><input id="pSeparate" type="checkbox" '+(separate?'checked':'')+'> Start each classroom on a separate page</label>':''):'')+
-   '<p role="status"></p>'+btn(print?'Print Preview':'Apply','apply')
+   '<p role="status"></p>'+btn(print?'Print':'Apply','apply')
   document.body.append(panel)
   const pick=x=>panel.querySelector(x),all=pick('#pAll'),boxes=[...panel.querySelectorAll('.pList input')],chosen=()=>boxes.filter(x=>x.checked).map(x=>options[x.value])
   function sync(){
@@ -589,7 +606,10 @@ function kitchen(){
    const item=document.createElement('article');item.className='bag624'
    item.innerHTML='<strong>Grade '+esc(room)+' · '+esc(s.breaks[o.b].name)+'</strong><p>'+ready.length+' of '+rows.length+' orders ready</p><progress value="'+ready.length+'" max="'+rows.length+'"></progress><button '+(ready.length!==rows.length?'disabled':'')+'>'+(ready.length===rows.length?'Dispatch Classroom':'Awaiting '+(rows.length-ready.length)+' orders')+'</button>'
    item.querySelector('button').onclick=()=>kTools('dispatch',{id:o.id})
-   host.append(item)
+   const list=document.createElement('details')
+   list.innerHTML='<summary>View Classroom Orders</summary>'+rows.map(r=>'<div class="row625"><span><strong>'+esc(grades(r).name)+'</strong><small>#'+esc(r.id)+' · '+esc(describe(r))+'</small></span><b data-state="'+stage(r)+'">'+stage(r)+'</b></div>').join('')+'<button>Print Bag Label</button>'
+   list.querySelector('button').onclick=()=>kTools('classBag',{id:o.id})
+   item.append(list);host.append(item)
   }
  }
  const future=Ops.schoolDays.filter(x=>x>s.day)
@@ -606,7 +626,9 @@ function kitchen(){
  const dates=document.createElement('div')
  if(upcoming){
  
- dates.className='kDates';filters.before(dates);dates.append($('#workDate'))
+ dates.className='kDates';filters.before(dates);const picker625=$('#workDate')
+ picker625.innerHTML='<button id="tdDate"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>Select Date</button>'
+ main.querySelector('.welcome-title').append(picker625)
  search.placeholder='Search orders, student or ID'
  }else if(!dashboard){
  main.querySelectorAll(':scope > .column-header,.pagination-container').forEach(x=>x.remove())
@@ -673,15 +695,29 @@ function kitchen(){
  for(const o of s.orders)if(stage(o)==='Scheduled'&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&[o.id,grades(o).name,grades(o).code,grades(o).room,describe(o)].join(' ').toLowerCase().includes(q))counts.set(o.day,(counts.get(o.day)||0)+1)
  const count=v=>counts.get(v)||0
  const next=future.find(v=>v>d&&count(v))||future.find(count)
- const work=$('#workDate')
- work.innerHTML='<label for="tdDate">More dates</label>'+picker('tdDate',future.map(v=>opt(v,dayName(v)+' · '+count(v),d)).join(''))
- dates.replaceChildren(work)
+ dates.replaceChildren()
  const selectDay=v=>{d=v;number=1;draw()}
- $('#tdDate').onchange=e=>selectDay(e.target.value)
+ $('#tdDate').onclick=()=>{
+  const el=popup('Select Date','<p>Upcoming school days</p>')
+  for(const month of new Set(future.map(v=>v.slice(0,7)))){
+   const first=new Date(month+'-01T12:00:00Z'),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate()
+   const grid=document.createElement('div');grid.className='cal625'
+   grid.innerHTML='Mon Tue Wed Thu Fri Sat Sun'.split(' ').map(t=>'<small>'+t+'</small>').join('')
+   for(let i=1;i<=last;i++){
+    const v=month+'-'+String(i).padStart(2,'0'),button=document.createElement('button')
+    if(i===1)button.style.gridColumnStart=1+(first.getUTCDay()+6)%7
+    button.textContent=i;button.disabled=!future.includes(v)
+    button.setAttribute('aria-pressed',v===d);button.ariaLabel=dayName(v)+' · '+count(v)+' orders'
+    button.onclick=()=>{el.close();selectDay(v)}
+    grid.append(button)
+   }
+   el.insertAdjacentHTML('beforeend','<b>'+first.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})+'</b>');el.append(grid)
+  }
+ }
  for(const v of future.slice(0,4)){
  const el=document.createElement('button');el.setAttribute('aria-pressed',d===v)
  el.innerHTML='<strong>'+dayName(v)+'</strong><small>'+count(v)+' order'+(count(v)===1?'':'s')+'</small>'
- el.onclick=()=>selectDay(v);work.before(el)
+ el.onclick=()=>selectDay(v);dates.append(el)
  }
  for(const o of rows)o.lines.forEach((l,i)=>{if(i!==o.refundLine){const key=l.name||s.menu[l.i].name;totals.set(key,(totals.get(key)||0)+l.q)}})
  board.innerHTML='<section><h3>'+dayName(d)+' · '+rows.length+' scheduled</h3>'+(rows.length?rows.map(o=>'<button data-order="'+o.id+'"><span><b>'+esc(grades(o).name)+'</b><small>#'+o.id+' · '+esc(grades(o).room)+'</small></span><span>'+esc(s.breaks[o.b].name)+'</span><span>'+esc(describe(o))+(blockedNotice(o)?'<strong class="kWarning">'+esc(blockedNotice(o))+'</strong>':'')+'</span><b>›</b></button>').join(''):'<p>No scheduled orders for this selection.</p>'+(next?'<button class="kNext">Go to '+dayName(next)+' · '+count(next)+' scheduled →</button>':'<button class="kNext">Reset filters</button>'))+'</section><details '+((openTotals??!compact.matches)?'open':'')+'><summary>Scheduled quantities · '+[...totals.values()].reduce((a,b)=>a+b,0)+'</summary>'+([...totals].sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div>'+esc(name)+'<b>× '+n+'</b></div>').join('')||'<p>No items</p>')+'</details>'

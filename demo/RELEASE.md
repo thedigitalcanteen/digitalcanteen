@@ -59,3 +59,11 @@ RFP review before production: confirm student top-up authority and school-specif
 - Preparation reports support multiple classrooms, optional page breaks, print formats and a single label per order. Removed manual comparison snapshots. Meal issues links remain independent of order filters.
 - Family checkout offers simulated top-ups without discarding the order. No live payments or production settings.
 - Rollback branch backup/demo-0.6.2.3-before-0.6.2.4.
+
+## 0.6.2.5
+
+- Restore light kitchen and checkout colours, original queue hover and stable borders.
+- View classroom orders and print bag labels during preparation. Dispatch still requires all orders ready.
+- Send reports and labels to browser printing in place. Confirm successful label printing before logging it.
+- Upcoming Orders uses the demo school calendar and up to 31 simulated card reservations across four future days, once per demo reset. Existing orders stay intact. Break 1 and Break 2 retain their times.
+- Rollback branch backup/demo-0.6.2.4-before-0.6.2.5.
