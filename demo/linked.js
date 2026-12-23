@@ -521,11 +521,11 @@ function kitchen(){
  function details(o,studentCode=false){
   const c=grades(o),br=s.breaks[o.b],st=stage(o),delivery=s.delivery[o.day+'-'+o.b]
   const pick=st==='Ready'&&!delivery,done=['Collected','Delivered'].includes(st)
-  const action=({'In Queue':'Start Preparing',Preparing:'Mark Ready',Ready:delivery?'Review Classroom':'Confirm Pickup',Dispatched:'Confirm Delivery'})[st]
+  const action=({'In Queue':'Start Preparing',Preparing:'Mark Ready',Ready:delivery?'Review Classroom':'Confirm Pickup',Dispatched:delivery?'Confirm Delivery':null})[st]
   const el=popup('Order #'+o.id,
    '<div class="person624"><b>'+esc(c.name)+'</b><p>Grade '+esc(c.room)+' · ID '+esc(c.code)+'</p><p>'+dayName(o.day)+' · '+esc(br.name)+' · '+clock(br.service)+'</p><strong>'+esc(done?'Already '+st.toLowerCase():st)+'</strong></div>'+
    o.lines.filter((l,i)=>i!==o.refundLine).map(l=>'<p>'+l.q+' × '+esc(l.name||s.menu[l.i].name)+'</p>').join('')+
-   [blockedNotice(o),o.note,o.issue].filter(Boolean).map(t=>'<p class="kWarning">'+esc(t)+'</p>').join('')+
+   [blockedNotice(o),o.note,o.issue,st==='Dispatched'&&!delivery?'Switch back to Classroom Delivery to confirm this bag.':''].filter(Boolean).map(t=>'<p class="kWarning">'+esc(t)+'</p>').join('')+
    (pick?'<fieldset>'+(studentCode?'<strong>Student ID matched</strong>':'<label>Verification<select id="how624"><option value="">Student ID · demo</option><option>Recognized by staff</option><option>Verified by school staff</option><option>Forgotten ID · identity checked manually</option></select></label><label id="codeRow">Student ID<input id="code" autocomplete="off" placeholder="Any demo ID"></label>')+'<label><input type="checkbox" id="given624"> Identity checked and meal handed over</label></fieldset>':'')+
    '<div class="aux624"><button id="print624">'+printer+' Print Label</button>'+(!o.issue&&!o.refund&&active(o)?'<button id="report624">Report issue</button>':'')+
    (action&&st!=='Dispatched'||st==='Scheduled'?'<button id="cancel624">'+(o.status==='Reserved'?'Cancel reservation':'Cancel & request review')+'</button>':'')+'</div>'+
@@ -583,8 +583,8 @@ function kitchen(){
   const target=on?'Canteen Pickup':'Classroom Delivery'
   modeBar.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8">'+(on?'<path d="M2 17V5h12v12H7M14 9h5l3 5v3h-2M14 17h2"/><circle cx="5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>':'<path d="M4 7h16l1 14H3zM9 10V5a3 3 0 0 1 6 0v5"/>')+'</svg><div><small>Active distribution method</small><b>'+name+'</b>'+(mixed?methods.map((v,i)=>esc(s.breaks[i].name)+' · '+(v?'Delivery':'Pickup')).join(' / '):'')+'</div><button>Switch Mode</button>'
   modeBar.querySelector('button').onclick=()=>{
-   if(s.orders.some(o=>o.day===d&&o.status==='Dispatched'))return popup('Delivery in progress','<p>Confirm the returned classroom bags before switching modes.</p>')
-   ask('Switch to '+target+'?',name+' → '+target+'. Applies to open orders for all breaks today. Completed orders stay unchanged.','Confirm Switch',()=>{
+   const outstanding=s.orders.filter(o=>o.day===d&&o.status==='Dispatched').length
+   ask('Switch to '+target+'?',name+' → '+target+'. Applies to open orders for all breaks today. Completed orders stay unchanged.'+(on&&outstanding?' '+outstanding+' dispatched orders will stay saved. Switch back to Classroom Delivery to confirm them.':''),'Confirm Switch',()=>{
     try{
      const next=structuredClone(s)
      next.breaks.forEach((_,i)=>next.delivery[d+'-'+i]=!on)
@@ -604,12 +604,27 @@ function kitchen(){
    const rows=s.orders.filter(r=>r.day===d&&r.b===o.b&&grades(r).room===room&&['Ready','Preparing','In Queue'].includes(stage(r)))
    const ready=rows.filter(r=>stage(r)==='Ready')
    const item=document.createElement('article');item.className='bag624'
-   item.innerHTML='<strong>Grade '+esc(room)+' · '+esc(s.breaks[o.b].name)+'</strong><p>'+ready.length+' of '+rows.length+' orders ready</p><progress value="'+ready.length+'" max="'+rows.length+'"></progress><button '+(ready.length!==rows.length?'disabled':'')+'>'+(ready.length===rows.length?'Dispatch Classroom':'Awaiting '+(rows.length-ready.length)+' orders')+'</button>'
-   item.querySelector('button').onclick=()=>kTools('dispatch',{id:o.id})
-   const list=document.createElement('details')
-   list.innerHTML='<summary>View Classroom Orders</summary>'+rows.map(r=>'<div class="row625"><span><strong>'+esc(grades(r).name)+'</strong><small>#'+esc(r.id)+' · '+esc(describe(r))+'</small></span><b data-state="'+stage(r)+'">'+stage(r)+'</b></div>').join('')+'<button>Print Bag Label</button>'
-   list.querySelector('button').onclick=()=>kTools('classBag',{id:o.id})
-   item.append(list);host.append(item)
+   const complete=ready.length===rows.length
+   const title='Grade '+room+' · '+s.breaks[o.b].name
+   const progress='<div class="bagProgress"><b>'+esc(title)+'</b><span>'+ready.length+' of '+rows.length+' ready</span></div><progress class="'+(complete?'complete626':'')+'" aria-label="Orders ready"  value="'+ready.length+'" max="'+rows.length+'"></progress>'
+   const dispatchButton='<button class="send626" '+(complete?'':'disabled')+'>Dispatch Classroom</button>'
+   const dispatch=()=>kTools('dispatch',{id:o.id})
+   item.innerHTML=progress+'<div class="bagActions"><button class="view626">View Classroom Orders</button>'+dispatchButton+'</div>'
+   item.querySelector('.send626').onclick=dispatch
+   item.querySelector('.view626').onclick=()=>{
+    const el=popup('Classroom Orders',progress+
+     '<div class="bagList" tabindex="0" aria-label="Classroom orders">'+rows.map(r=>{
+      const state=stage(r)
+      const note=[blockedNotice(r),r.note,r.issue&&!r.verdict?r.issue:''].filter(Boolean).join(' · ')
+      return '<div class="bagLine"><div><strong>'+esc(grades(r).name)+'</strong><small>#'+esc(r.id)+' · '+esc(describe(r))+'</small>'+(note?'<small class="kWarning">'+esc(note)+'</small>':'')+'</div><b data-state="'+state+'">'+state+'</b></div>'
+     }).join('')+'</div>'+
+     (!complete?'<small class="remaining626">'+(rows.length-ready.length)+' remaining before dispatch</small>':'')+
+     '<footer><button class="print626">'+printer+' Print Bag Label</button>'+dispatchButton+'</footer>')
+    el.classList.add('class626')
+    el.querySelector('.print626').onclick=()=>kTools('classBag',{id:o.id})
+    el.querySelector('.send626').onclick=()=>{el.close();dispatch()}
+   }
+   host.append(item)
   }
  }
  const future=Ops.schoolDays.filter(x=>x>s.day)
@@ -892,12 +907,13 @@ function kitchen(){
  if(!upcoming)$('#workDate').innerHTML='<b>'+dayName(d)+'</b>'
  tools.innerHTML=''
  if(d===s.day&&!upcoming){
- const sent=s.orders.filter(o=>o.day===d&&o.status==='Dispatched'&&(slot===-1||slot===o.b))
+ const sent=s.orders.filter(o=>o.day===d&&s.delivery[d+'-'+o.b]&&o.status==='Dispatched'&&(slot===-1||slot===o.b)&&(!roomFilter||roomFilter===(o.room||grades(o).room)))
  const seen=new Set()
  for(const o of sent){
  const label=(o.room||grades(o).room)+' · '+s.breaks[o.b].name
  if(seen.has(label))continue
- seen.add(label);tools.insertAdjacentHTML('beforeend',box('Bag dispatched · '+esc(label)+' '+btn('Confirm Delivery','review:'+o.id)))
+ seen.add(label)
+ tools.insertAdjacentHTML('beforeend','<article class="sent626"><span>Bag dispatched · Grade '+esc(label)+'</span>'+btn('Confirm Delivery','review:'+o.id)+'</article>')
  }
  }
 

@@ -67,3 +67,7 @@ RFP review before production: confirm student top-up authority and school-specif
 - Send reports and labels to browser printing in place. Confirm successful label printing before logging it.
 - Upcoming Orders uses the demo school calendar and up to 31 simulated card reservations across four future days, once per demo reset. Existing orders stay intact. Break 1 and Break 2 retain their times.
 - Rollback branch backup/demo-0.6.2.4-before-0.6.2.5.
+
+## 0.6.2.6
+
+Kitchen cards share the queue hover transition in both distribution modes. Open View Classroom Orders to check the full class before dispatch, print a bag label or review dispatch when all orders are ready. In the demo, switching to pickup keeps dispatched bags and saved exceptions available on return to Classroom Delivery.

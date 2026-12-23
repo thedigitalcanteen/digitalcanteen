@@ -329,7 +329,7 @@ html body main .bar624 button.btn[aria-pressed=true]{background:#fff3d0!importan
 html body main .bar624 button[data-op=prep]{background:#d9bd67!important;color:#302610!important;border-color:#d9bd67!important}
 html body main .bar624 button[data-op=labels603]{gap:6px}
 html body main .bar624 button:disabled{opacity:.45;cursor:default}
-body .mode624,body .bag624{display:flex;align-items:center;gap:14px;background:#fffaec;color:#594517;padding:14px 18px;border:1px solid #d4af5066;border-radius:14px;margin:14px 0}
+body .mode624{display:flex;align-items:center;gap:14px;background:#fffaec;color:#594517;padding:14px 18px;border:1px solid #d4af5066;border-radius:14px;margin:14px 0}
 .mode624>div{flex:1}.mode624 b,.mode624 small{display:block}.mode624 small{font-size:12px}.mode624 b{font-size:18px}
 .mode624 button,.bag624 button,body .op624 button,body main .column-header :is(.action-link,#readyBatch),body .orders-container .ready-card .check-btn{display:inline-flex!important;justify-content:center;align-items:center;gap:6px;font:600 14px/1.3 Inter,sans-serif!important;color:#604615!important;border:1px solid #d2b55d!important;border-radius:9px!important;padding:10px 13px!important;background:#fff9e5!important;width:auto!important;height:auto!important;cursor:pointer;text-decoration:none!important;min-height:42px;transition:all .3s ease!important}
 body main .column-header a.action-link,body dialog.op624 button.gold,.bag624 button{background:#dbbd63!important;color:#2e250f!important}
@@ -349,8 +349,8 @@ body dialog.op624 :is(select,input:not([type=checkbox])){border:1px solid #aaa7;
 body dialog.op624 .aux624{justify-content:flex-start;margin-top:12px!important}
 body dialog.op624 .aux624 button{font-size:13px!important;padding:6px!important}
 body dialog.op624 :is(.primary624,.choice624){width:100%!important;margin-top:8px}
-html body main :is(.queue-card,.stat-card,.preparing-card,.ready-card,.kDates button,.kPlan button,.bag624,.btn-ready,.bar624 button){transition:all .3s ease!important;animation:none!important}
-@media(hover:hover){html body main :is(.preparing-card,.ready-card,.stat-card,.kDates button,.bag624):hover{transform:translateY(-5px)!important;box-shadow:0 12px 30px rgba(0,0,0,.15)!important}
+html body main :is(.btn-ready,.bar624 button){transition:all .3s ease!important;animation:none!important}
+@media(hover:hover){
 body :is(.op624,.mode624,.bag624,.bar624,.column-header) :is(button,a.action-link):not(:disabled):hover{filter:brightness(.95)}}
 @media(max-width:1100px){
 html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-bar.bar624{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:'search room' 'prep labels' 'breaks breaks'!important}
@@ -371,14 +371,14 @@ html body main .bar624 button.tdbtn{font-size:12px!important;padding:8px 2px!imp
 html body main .column-header a.action-link:not([aria-disabled=true]){background:#dbbd63!important;color:#302510!important}
 
 
-html body main :is(.stat-card,.preparing-card):hover{border-width:0!important}
-body .bag624 details{margin-top:12px;background:white;border:1px solid #e8ddbf;border-radius:10px;padding:10px}
-body .bag624 summary{cursor:pointer;font-weight:600}
-body .bag624 .row625{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0;border-top:1px solid #eee;color:#34322c}
-.row625 span{flex:1 1 150px}.row625 small{display:block}
-body .bag624 .row625 b{font-size:12px;background:#faf2d7;color:#725a19;padding:3px 7px;border-radius:8px}
-body .bag624 .row625 b[data-state=Ready]{color:#226240;background:#e4f7eb}
-body .bag624 details button{margin-top:8px;background:white!important}
+
+
+
+
+
+
+
+
 html body.kitchenpending .welcome-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 html body.kitchenpending .kDates{grid-template-columns:repeat(4,minmax(0,1fr))}
 html body.kitchenpending #tdDate{display:inline-flex;align-items:center;gap:8px;background:white;color:#43391f;min-height:42px;border-radius:9px;border:1px solid #d8c990;padding:8px 12px;font:600 14px Inter,sans-serif;cursor:pointer}
@@ -390,3 +390,51 @@ html body main .bar624 .filter-buttons{background:#f5f4ef;border-radius:11px;pad
 html body main .bar624 .filter-buttons button.btn[aria-pressed=false]{border-color:transparent!important;color:#49463d!important}
 html body main .bar624 .filter-buttons button.btn[aria-pressed=false]:hover{background:white!important}
 @media(max-width:650px){html body.kitchenpending .kDates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep motion independent of card layout and break selection. */
+body .bag624,body .sent626{box-sizing:border-box;width:100%;min-width:0;padding:15px 16px;margin:10px 0;border:1px solid #e7dfc4;border-radius:13px;background:#fffdf6;color:#382f19;line-height:1.4}
+body .bag624{display:block;container-type:inline-size}
+body .sent626,.bagProgress,.bagActions,.bagLine{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+body .sent626{font-weight:600;background:#fff9e7}
+.bagProgress{font-size:15px;gap:4px 10px}
+.bagProgress span,.remaining626{font-size:13px;color:#70684f}
+body :is(.bag624,.class626) progress{display:block;width:100%;height:7px;appearance:none;border:0;background:#ecebe4;border-radius:6px;overflow:hidden;margin:12px 0 14px}
+body :is(.bag624,.class626) progress::-webkit-progress-bar{background:#ecebe4}
+body :is(.bag624,.class626) progress::-webkit-progress-value{background:#c5a041;border-radius:6px}
+body :is(.bag624,.class626) progress[value]:not([value="0"])::-moz-progress-bar{background:#c5a041}
+body :is(.bag624,.class626) progress.complete626::-webkit-progress-value{background:#56956b}
+body .bagActions{gap:8px}
+body .bag624 .bagActions button{flex:1 1 auto;font-size:13px!important;padding:9px!important}
+body .bag624 button.view626,body dialog.class626 button.print626{background:white!important}
+body :is(.bag624,dialog.class626) button.send626:enabled{background:#dbbd63!important;color:#34280e!important}
+body :is(.bag624,dialog.class626) button.send626:disabled{background:#f2f1ed!important;color:#756f60!important;opacity:1;border-color:#dedbd2!important;cursor:not-allowed}
+body dialog.class626[open]{display:flex;flex-direction:column;box-sizing:border-box;width:min(540px,94vw);max-height:min(90dvh,740px);padding:20px 24px;gap:0}
+body dialog.class626>header{margin-bottom:12px!important}
+body dialog.class626>header h2{font-size:21px}
+body dialog.class626>:not(.bagList){flex-shrink:0}
+.bagList{overflow:auto;min-height:65px;overscroll-behavior:contain;border-block:1px solid #eee9dc}
+.bagLine{flex-wrap:nowrap;padding:13px 3px;font-size:15px}
+.bagLine+.bagLine{border-top:1px solid #eceae4}
+.bagLine small{display:block;font-size:13px;color:#676354}
+.bagLine b{font-size:12px;white-space:nowrap;padding:4px 8px;border-radius:8px;color:#605e56;background:#f1f1ee}
+.bagLine [data-state="Ready"]{background:#e6f5eb;color:#226240}
+.bagLine [data-state="Preparing"]{background:#fff0d6;color:#845212}
+.remaining626{margin-top:10px}
+body dialog.class626 footer{padding-top:14px!important}
+@container (max-width:340px){.bagActions{display:grid;grid-template-columns:1fr}}
+@media(max-width:460px){body dialog.class626[open]{padding:14px}body dialog.class626 footer button{flex:auto;font-size:13px!important;padding:9px!important}.bagLine{font-size:14px}.bagLine small{font-size:12px}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html body main :is(.stat-card,.preparing-card,.ready-card){border:1px solid transparent;box-sizing:border-box}
+ html body main :is(.queue-card,.stat-card,.preparing-card,.ready-card,.bag624,.sent626,.kDates button,.kPlan button[data-order]){
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease,background-color .3s ease!important;
+  animation:none!important
+ }
+ html body main :is(.queue-card,.stat-card,.preparing-card,.ready-card,.bag624,.sent626,.kDates button,.kPlan button[data-order]):hover{
+  transform:translateY(-5px)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.15)!important;
+  border-color:var(--primary-yellow,#d4af37)!important
+ }
+}
+@media(hover:none),(prefers-reduced-motion:reduce){
+ html body main :is(.queue-card,.stat-card,.preparing-card,.ready-card,.bag624,.sent626,.kDates button,.kPlan button[data-order]):hover{transform:none!important;transition:none!important}
+}
