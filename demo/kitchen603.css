@@ -285,3 +285,106 @@ html body.kitchenpending main .filter-bar{display:flex!important;flex-wrap:wrap}
 @media(min-width:768px){
  html body .kDates #workDate{grid-area:auto}
 }
+html body dialog:is(.prep5,.pSetup){--p-bg:#fff;--p-ink:#292a2a;--p-line:#dbdbd7;--p-on:#fff6db;--p-gold:#6f5112;color:var(--p-ink);background:var(--p-bg)}
+html body dialog.pSetup{margin:auto;padding:18px;border:0;border-radius:16px;width:min(420px,94vw);max-height:90dvh;overflow:auto;font:500 15px/1.45 Inter,sans-serif}
+.pSetup::backdrop{background:#0007}
+dialog.pSetup label,.pLine,.pTabs,.pFilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+dialog.pSetup label{padding:8px 0;min-height:44px;cursor:pointer;flex-wrap:nowrap}
+dialog.pSetup input{accent-color:#846419;width:19px;height:19px;flex:none}
+dialog.pSetup .pList{max-height:36vh;overflow:auto;border-block:1px solid var(--p-line)}
+.pSetup :is(small,select){margin-left:auto}
+.pSetup h3{font-size:18px;font-weight:700;margin-right:auto;flex:1}
+dialog.prep5 :is(.pFilters,.pTabs){margin:10px 0}
+dialog.prep5 .pFilters>*{flex:1 1 140px}
+dialog.prep5 .pFilters input{flex-grow:2}
+html body dialog:is(.prep5,.pSetup) :is(button,select,input[type=search]){margin:0;min-width:0;max-width:100%;background:var(--p-bg);color:var(--p-ink);border:1px solid var(--p-line);border-radius:9px;min-height:42px;font:500 14px/1.25 Inter,sans-serif;padding:8px 12px;transition:background .3s,border-color .3s}
+html body dialog:is(.prep5,.pSetup) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+html body dialog:is(.prep5,.pSetup) button:disabled{opacity:.45;cursor:default}
+html body dialog:is(.prep5,.pSetup) button:is([data-op=paper],[data-op=apply]){background:#d7b75e;border-color:#d7b75e;color:#231e11;font-weight:700}
+html body dialog.pSetup button[data-op=apply]{width:100%}
+html body dialog:is(.prep5,.pSetup) button:is([aria-pressed=true],:enabled:hover){border-color:#c3a14c;background:var(--p-on);color:var(--p-gold)}
+dialog.prep5 #span603{margin-right:auto}
+dialog:is(.pSetup,.prep5) [role=status]{font-size:13px;margin:10px 0 5px;line-height:1.45}
+@media(max-width:620px){
+ html body dialog.prep5>div:first-child{max-height:none;overflow:visible}
+ html body dialog.prep5[open]{overflow:auto;display:block;height:94dvh}
+ html body dialog.prep5.full[open]{height:100dvh}
+ dialog.prep5 .pFilters{display:grid;grid-template-columns:1fr 1fr}
+ dialog.prep5 .pTabs{display:grid;grid-template-columns:1fr 1fr 1fr}
+ html body dialog.prep5 :is(button,select,input[type=search]){font-size:13px;padding:6px;min-height:44px}
+ dialog.prep5 .pTabs button{height:100%}
+ dialog.prep5 .pane table{font-size:13px}
+ dialog.prep5 .pLine{gap:5px}
+ dialog.prep5 h2{font-size:18px}
+}
+@media(prefers-color-scheme:dark){
+ html body dialog:is(.prep5,.pSetup){--p-bg:#222426;--p-ink:#f8f8f7;--p-line:#505255;--p-on:#43381f;--p-gold:#f3d27e;color-scheme:dark}
+ html body dialog.prep5 th{background:#343639;color:inherit}
+ html body dialog.prep5 :is(h2,h3,p,table,td,summary){color:inherit;border-color:var(--p-line)}
+}
+
+/* Kitchen operations */
+html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-bar.bar624{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;padding:14px!important;margin:16px 0!important}
+html body main .bar624 .filter-search{flex:1 1 230px!important;max-width:none!important}
+html body main .bar624 #kRoom{width:auto!important;max-width:100%!important}
+html body main .bar624 .filter-buttons{margin:0!important;gap:5px!important}
+html body main .bar624 button.btn[aria-pressed]{background:transparent!important;color:inherit!important;border:1px solid #9996!important}
+html body main .bar624 button.btn[aria-pressed=true]{background:#fff3d0!important;border-color:#bb9536!important;color:#604615!important}
+html body main .bar624 button[data-op=prep]{background:#d9bd67!important;color:#302610!important;border-color:#d9bd67!important}
+html body main .bar624 button[data-op=labels603]{gap:6px}
+html body main .bar624 button:disabled{opacity:.45;cursor:default}
+body .mode624,body .bag624{display:flex;align-items:center;gap:14px;background:#fffaec;color:#594517;padding:14px 18px;border:1px solid #d4af5066;border-radius:14px;margin:14px 0}
+.mode624>div{flex:1}.mode624 b,.mode624 small{display:block}.mode624 small{font-size:12px}.mode624 b{font-size:18px}
+.mode624 button,.bag624 button,body .op624 button,body main .column-header :is(.action-link,#readyBatch),body .orders-container .ready-card .check-btn{display:inline-flex!important;justify-content:center;align-items:center;gap:6px;font:600 14px/1.3 Inter,sans-serif!important;color:#604615!important;border:1px solid #d2b55d!important;border-radius:9px!important;padding:10px 13px!important;background:#fff9e5!important;width:auto!important;height:auto!important;cursor:pointer;text-decoration:none!important;min-height:42px;transition:all .3s ease!important}
+body main .column-header a.action-link,body dialog.op624 button.gold,.bag624 button{background:#dbbd63!important;color:#2e250f!important}
+body main .column-header{flex-wrap:wrap;gap:8px}
+body main .column-header :is([aria-disabled=true],:disabled),.bag624 button:disabled{opacity:.5;cursor:default}
+body .orders-container .ready-card{flex-wrap:wrap;gap:8px}
+body .orders-container .ready-card .check-btn{color:#155336!important;background:#e5f6e9!important;border-color:#77b891!important}
+.bag624{display:block;margin:8px 0}.bag624 progress{width:100%;height:12px;accent-color:#509c70;display:block;margin:6px 0 12px}
+body dialog.op624{position:fixed;inset:0;margin:auto;width:min(460px,94vw);max-height:90dvh;overflow:auto;border:none;border-radius:18px;background:white;color:#2c2c2c;padding:22px;font:15px/1.5 Inter,sans-serif;box-shadow:0 14px 80px #0003;overflow-wrap:anywhere}
+.op624::backdrop{background:#12121280}
+body dialog.op624 :is(header,footer,.aux624){position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:none!important;color:inherit!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important}
+body dialog.op624 header h2{font:bold 20px/1.3 Inter,sans-serif;flex:1}
+body dialog.op624 header button{border:0!important;font-size:24px!important;background:none!important;color:inherit!important}
+body dialog.op624 p{margin:8px 0}body dialog.op624 .person624,body dialog.op624 fieldset{background:#c9ad5417;border:0;border-radius:10px;padding:14px;margin:12px 0;min-width:0}
+body dialog.op624 :is(select,input:not([type=checkbox])){border:1px solid #aaa7;background:transparent;color:inherit;width:100%;padding:10px;border-radius:8px;font:inherit;margin:6px 0}
+.op624 label[hidden]{display:none!important}.op624 [role=alert]{color:#c54a30}
+body dialog.op624 .aux624{justify-content:flex-start;margin-top:12px!important}
+body dialog.op624 .aux624 button{font-size:13px!important;padding:6px!important}
+body dialog.op624 :is(.primary624,.choice624){width:100%!important;margin-top:8px}
+html body main :is(.queue-card,.stat-card,.preparing-card,.ready-card,.kDates button,.kPlan button,.bag624,.btn-ready,.bar624 button){transition:all .3s ease!important;animation:none!important}
+@media(hover:hover){html body main :is(.preparing-card,.ready-card,.stat-card,.kDates button,.bag624):hover{transform:translateY(-3px)!important;box-shadow:0 6px 18px #0001}
+body :is(.op624,.mode624,.bag624,.bar624,.column-header) :is(button,a.action-link):not(:disabled):hover{filter:brightness(.95)}}
+@media(max-width:1100px){
+html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-bar.bar624{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:'search room' 'prep labels' 'breaks breaks'!important}
+html body main .bar624 .filter-search{grid-area:search!important}
+html body main .bar624 #kRoom{grid-area:room!important;width:100%!important}
+html body main .bar624 [data-op=prep]{grid-area:prep!important}
+html body main .bar624 [data-op=labels603]{grid-area:labels!important}
+html body main .bar624 .filter-buttons{grid-area:breaks!important;display:grid!important;grid-template-columns:1fr 1.42fr 1fr!important}
+html body main .bar624 #workDate:has(b){display:none}
+html body main .bar624 :is(.tdbtn,.filter-buttons button.btn){width:100%!important;min-width:0!important}
+}
+@media(max-width:540px){
+html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-bar.bar624{grid-template-areas:'search search' 'room room' 'prep labels' 'breaks breaks'!important;padding:9px!important;gap:7px!important}
+html body main .bar624 button.tdbtn{font-size:12px!important;padding:8px 2px!important;white-space:normal!important}
+.mode624 svg{display:none}.mode624 b{font-size:15px}body .mode624{padding:10px;gap:6px}.mode624 button{font-size:12px!important;padding:7px!important}
+}
+@media(prefers-color-scheme:dark){
+body .mode624,body .bag624,body dialog.op624{background:#252625;color:#faf5e8;color-scheme:dark}
+body .kDates button,body .kDates #workDate,body .kPlan section,body .kPlan details,body .kUrgent,body main .filter-bar.bar624{background:#242523!important;color:#faf5e8!important}
+body :is(.kDates,.kPlan,.kUrgent) :is(button,small,label,select),html body main .bar624 :is(input,select,.filter-buttons button.btn[aria-pressed=false]){color:#faf5e8!important;background:#292a28!important;color-scheme:dark}
+body .kDates button[aria-pressed=true]{border-color:#dfbd65!important;background:#534326!important}
+}
+html body main .column-header a.action-link:not([aria-disabled=true]){background:#dbbd63!important;color:#302510!important}
+@media(prefers-color-scheme:dark){
+html body:is(.kitchendashboard,.kitchenpending) :is(main.content,.main-wrapper,.orders-container){background:#181a1b!important;color:#f5f5f4!important}
+html body:is(.kitchendashboard,.kitchenpending) :is(.stat-card,.queue-card,.preparing-card,.kStages button:not([aria-pressed=true]),.pagination-container,.column-header){background:#242523!important;color:#f5f5f4!important;border-color:#434340!important}
+html body:is(.kitchendashboard,.kitchenpending) :is(.welcome-title,.column-title,.stat-value,.stat-label,.stat-info,.student-info h4,.student-info p,.prep-student,.prep-items,.pickup-time-label,#workDate,.kPlan h3,.kPlan p,.td-empty){color:#f1efe8!important}
+html body main .kDates button small{background:transparent!important}
+html body main .bar624 input::placeholder{color:#bbb}
+html body main .kUrgent summary{color:#efcc76}
+html body main .ready-card{background:#193d2d!important;color:#effbf4!important}
+html body main .ready-info :is(h5,p,span){color:#def6e7!important}
+}

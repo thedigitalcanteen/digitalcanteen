@@ -81,7 +81,7 @@ function act(s,a){
  o.prep=a.type==='prepare'?'Preparing':'Ready';record(s,o,o.prep);return
  }
  if(a.type==='collect'){
-  check(a.student===s.students[o.child].code,'Verify the student ID.')
+  check(a.student===s.students[o.child].code||(a.demoPickup===true&&!!String(a.manual||a.student||'').trim()),'Verify the student ID.')
   check(s.permissions?.collect!==false&&!s.delivery?.[o.day+'-'+o.b],'Pickup unavailable.')
   if(o.status==='Reserved'&&o.prep==='Ready')settleReservation(s,o)
  }

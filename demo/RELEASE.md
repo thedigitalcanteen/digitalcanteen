@@ -50,3 +50,12 @@ RFP review before production: confirm student top-up authority and school-specif
 - Parent and student Top-Up restore the 0.5.7.1 wallet summary, retaining simulated cards.
 - Kitchen Overview adds three incident examples once on first visit with seeded reservations. Select All Slots. Missing meal opens Meal issues. Acknowledge the two order changes individually. Demo data only.
 - Rollback branch backup/demo-0.6.2.2-before-0.6.2.3.
+
+## 0.6.2.4
+
+- Kitchen Overview replaces Current Orders. Previous links redirect to the corresponding stage. Search students, IDs, classrooms and orders. Exact order or student code plus Enter opens a matching order or a choice of orders for the selected day.
+- Demo pickup accepts a nonempty test ID or a staff verification reason. Confirm physical handover separately. Production requires school-approved identity verification and authorization.
+- Switch Mode affects today's open orders. Complete dispatched bags before switching. Each classroom and break has its own readiness count, bag label, dispatch and returned-bag confirmation with individual exceptions.
+- Preparation reports support multiple classrooms, optional page breaks, print formats and a single label per order. Removed manual comparison snapshots. Meal issues links remain independent of order filters.
+- Family checkout offers simulated top-ups without discarding the order. No live payments or production settings.
+- Rollback branch backup/demo-0.6.2.3-before-0.6.2.4.

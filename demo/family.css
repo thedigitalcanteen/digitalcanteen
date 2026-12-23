@@ -474,3 +474,20 @@ body dialog.mealConfirm{position:fixed;inset:0;margin:auto;width:90%;max-width:4
 .mealConfirm .dismissMeal{position:absolute;top:10px;right:15px;font-size:20px;background:none;border:none;cursor:pointer}
 .mealConfirm .acceptMeal{margin-top:15px;padding:10px 20px;background:white;color:black;border:1px solid #d9a507;border-radius:6px;cursor:pointer}
 .mealConfirm .acceptMeal:hover{background:#d9a507;color:white}
+/* Checkout top-up, shared by immediate, scheduled and header cart orders. */
+body dialog.tdShortfall{box-sizing:border-box;margin:auto;width:min(420px,94vw);max-height:90dvh;overflow:auto;background:#fff;color:#2c2b27;border:none;border-radius:18px;padding:clamp(16px,4vw,26px);box-shadow:0 14px 56px #0003;font:14px/1.45 Inter,sans-serif}
+.tdShortfall::backdrop{background:#17171770}
+.tdShortfall h2{font-size:23px;font-weight:700;margin:0}
+.tdShortfall p,.tdShortfall dl,.tdShortfall dd{margin:0}
+.tdShortfall dl{margin:16px 0;background:#fcf7e9;border-radius:12px;padding:12px;color:#413420}
+.tdShortfall dl div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tdShortfall dl div:last-child{font-weight:700;padding-top:8px;margin-top:8px;border-top:1px solid #e6dabe}
+.tdShortfall label{display:block;font-weight:600}
+.tdShortfall input{display:block;box-sizing:border-box;width:100%;min-height:44px;border:1px solid #dedbd1;margin:6px 0;border-radius:9px;font-size:16px;padding:8px}
+.tdShortfall [role=alert]{color:#a33221}
+.tdShortfall .fundActions{display:flex;gap:10px}
+.tdShortfall .fundActions button{flex:1;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid #cfba72;font-weight:600;background:transparent;color:inherit;transition:background .3s}
+.tdShortfall .fundActions button:hover{background:#fbf1d5;color:#332b13}
+.tdShortfall .fundActions button[type=submit]{background:#d5bd6a;color:#30260c}
+.tdShortfall .fundActions button[type=submit]:hover{background:#c8ac51}
+@media(prefers-color-scheme:dark){body dialog.tdShortfall{background:#242527;color:#fafafa}.tdShortfall [role=alert]{color:#ffb2a2}.tdShortfall input{background:#fff;color:#202020}}
