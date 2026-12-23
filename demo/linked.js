@@ -204,6 +204,21 @@ function kitchenHistory(){
  $('#lookup').oninput=$('#histDay').onchange=$('#histSlot').onchange=show;show()
 }
 function kitchen(){
+ // One-time scenarios use dedicated orders, leaving existing orders and wallet balances intact.
+ if(page==='kitchendashboard'&&!s.alertExamples623&&!location.search.includes('help=1')){
+  const examples=s.orders.filter(o=>o.day===s.day&&o.child>2&&o.status==='Reserved'&&/^T1[34]\d\d$/.test(o.id))
+  if(examples.length>=3){
+   const add=(source,attrs,kind)=>{
+    const o={id:'T'+(++s.serial),child:source.child,day:s.day,b:source.b,lines:structuredClone(source.lines),item:source.item,total:source.total,method:'card',demoExample:true,...attrs}
+    s.orders.push(o);s.log.push({id:o.id,at:s.day+' '+s.time,kind})
+   }
+   add(examples[0],{status:'Missing',issue:'Missing meal',fulfilment:'Missing'},'Missing meal reported during classroom delivery')
+   add(examples[1],{status:'Cancelled',kitchenChange:'Cancelled during preparation',cancelReason:'Parent cancelled during preparation'},'Parent cancelled during preparation')
+   add(examples[2],{status:'Preparing',kitchenChange:'Meal modified',note:'Pack separately'},'Meal modified · Pack separately')
+   s.alertExamples623=true;save()
+  }
+ }
+
  document.body.classList.add(page)
  const managerView=new URLSearchParams(location.search).get('manager')==='1'
  const managerSuffix=managerView?'&manager=1':''
@@ -475,7 +490,11 @@ function kitchen(){
  const issue=needsReview(o)
  return '<div><button data-info="'+o.id+'"><strong>'+esc(issue?String(o.issue).slice(0,65):active(o)?'Meal modified':'Cancelled during preparation')+'</strong><br>#'+o.id+' · '+esc(grades(o).name)+' · '+esc(grades(o).room)+'</button>'+(!issue?btn('Acknowledge','ack:'+o.id):'')+'</div>'
  }).join('')+'<button class="kAll">View all alerts →</button>':''
- alertPanel.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>kTools('info:'+x.dataset.info))
+ alertPanel.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>{
+  const id=x.dataset.info,o=rows.find(r=>r.id===id)
+  if(needsReview(o)&&!managerView)location.href='kitchendashboard.html?help=1&role=Kitchen&from=kitchendashboard.html&order='+encodeURIComponent(id)
+  else kTools('info:'+id)
+ })
  if(rows.length)alertPanel.querySelector('.kAll').onclick=()=>kTools('alerts')
  placeAlerts()
  }
@@ -708,7 +727,7 @@ function kitchen(){
   show()
  }
  $('.tksbox')?.remove()
- const incoming=new URLSearchParams(location.search).get('order')
+ const incoming=!new URLSearchParams(location.search).has('help')&&new URLSearchParams(location.search).get('order')
  if(incoming){query=incoming;const o=s.orders.find(r=>r.id===incoming&&r.day===d);if(o)details(o)}
  draw()
  const openPrep=()=>{if(/^#prep(?:%20| )list$/i.test(location.hash)&&!$('dialog.prep5'))preparation()}

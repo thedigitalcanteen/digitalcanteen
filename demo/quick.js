@@ -42,8 +42,27 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
   if(!commit(next=>next.active=+e.target.value))e.target.value=s.active
   reset()
  }
- const food=familyMenu(q('.foodHost'),()=>({s,d,b,open:!!d,stock:i=>Ops.left(s,d,b,i),rows:basket(),add:i=>adjust(i,1),thumbnail,cash}))
+ const food=familyMenu(q('.foodHost'),()=>({s,d,b,blacklist:student?null:confirmRestriction,open:!!d,stock:i=>Ops.left(s,d,b,i),rows:basket(),add:i=>adjust(i,1),thumbnail,cash}))
  q('#recentLink').onclick=()=>q('.qmRecent').scrollIntoView({block:'start'})
+ function confirmRestriction(i,blocked,focus){
+  const selected=s.active
+  const popup=document.createElement('dialog')
+  popup.className='mealConfirm'
+  popup.setAttribute('aria-labelledby','mealConfirmTitle')
+  popup.innerHTML='<form method="dialog"><button class="dismissMeal" aria-label="Close" value="cancel">×</button><h3 id="mealConfirmTitle">Blacklist</h3><p>Are you sure you want to '+(blocked?'allow':'blacklist')+' this meal?</p><button class="acceptMeal" value="yes">'+(blocked?'Yes, Allow':'Yes, Blacklist')+'</button></form>'
+  document.body.append(popup)
+  popup.onclick=e=>{if(e.target===popup)popup.close()}
+  popup.onclose=()=>{
+   popup.remove()
+   if(popup.returnValue!=='yes'||selected!==s.active){focus.focus();return}
+   if(commit(next=>{
+    const c=next.students[selected],items=new Set(c.blockedItems||[])
+    if(blocked)items.delete(i);else items.add(i)
+    c.blockedItems=[...items]
+   })){render();q('[data-restrict="'+i+'"]')?.focus({preventScroll:true})}
+  }
+  popup.showModal()
+ }
  function reset(){food.reset();render()}
  buttons.forEach((el,i)=>el.onclick=()=>{b=i;reset()})
  function list(){food.draw()}

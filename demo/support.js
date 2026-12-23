@@ -290,7 +290,8 @@ function page(){
  })
  try{
   const id=params.get('order')
-  if(id&&family)newCase(id);else list()
+  const linked=id&&kitchen&&db.list.find(t=>t.order===id&&visible(t)&&open(t))
+  if(linked)detail(linked);else if(id&&family)newCase(id);else list()
  }catch(e){list();error(e)}
 }
 function url(id='',childIndex){

@@ -39,7 +39,19 @@ function familyMenu(host,source){
  summary.textContent='Meal information';info.append(summary)
  for(const t of [m.description,m.ingredients&&'Ingredients: '+m.ingredients,m.allergens&&'Allergens: '+m.allergens,m.nutrition])if(t){const p=document.createElement('p');p.textContent=t;info.append(p)}
  row.children[1].append(info)}
- button.ariaLabel=(blocked?'Blocked item ':'Add ')+m.name;button.onclick=()=>add(i);rows.append(row)
+ button.ariaLabel=(blocked?'Blocked item ':'Add ')+m.name;button.onclick=()=>add(i)
+   const restrict=source().blacklist
+   if(restrict){
+    const label=document.createElement('label')
+    label.className='mealSwitch'
+    label.innerHTML='<input type="checkbox"><span></span>Blacklisted'
+    const toggle=label.firstChild
+    toggle.checked=blocked;toggle.dataset.restrict=i
+    toggle.setAttribute('aria-label','Blacklisted · '+m.name)
+    toggle.onchange=()=>{toggle.checked=blocked;restrict(i,blocked,toggle)}
+    row.append(label)
+   }
+   rows.append(row)
   }
   if(!count)rows.textContent='No matching meals. Try another category or search.'
   more.hidden=count<=limit

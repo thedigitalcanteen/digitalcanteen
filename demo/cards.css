@@ -75,3 +75,13 @@ html body main .walletContent #topup .icon-top{display:grid;place-items:center;p
 html body main .walletContent #topup .stats-grid .stat-card{border:1px solid #d0af4e;background:linear-gradient(0deg,#e4dab7,#fffcf2 50%,#f0e8cc);padding:16px!important}
 html body main .walletContent #topup .stat-value{margin:0}
 }
+
+@media(min-width:993px){
+html body main .walletContent #topup .payment-section:has(.stats-grid){padding:30px;border-radius:12px;margin-top:0}
+html body main .walletContent #topup .card-header{display:flex;align-items:center;justify-content:space-between;margin:0 0 24px}
+html body main .walletContent #topup .stats-grid{display:flex!important;flex-wrap:wrap;gap:15px!important;margin-bottom:40px}
+html body main .walletContent #topup .stats-grid .stat-card{width:max-content!important;max-width:100%;min-height:132px!important;flex:0 1 auto;color:#333}
+html body main .walletContent #topup .stats-grid .stat-label{color:#333;margin:0 40px 15px 0;font:600 11px/18px Inter,sans-serif}
+html body main .walletContent #topup .stats-grid .stat-value{font:700 28px/42px Inter,sans-serif;margin:0;color:#333}
+html body main .walletContent #topup .stats-grid .icon-top{top:20px;right:20px;color:#c1a95f}
+}

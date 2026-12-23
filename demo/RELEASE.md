@@ -43,3 +43,10 @@ Rollback branch backup/demo-0.6.2.1-before-0.6.2.2 at b6d813f31c8ae7b662e113d8e6
 - Demo-only exception to the clock. A verified pickup or class dispatch before cutoff settles just those reservations once. The clock and other reservations stay unchanged.
 
 RFP review before production: confirm student top-up authority and school-specific fulfilment times, settlement timing and exception handling. No production policy is established by these simulations.
+
+## 0.6.2.3
+
+- Parent Order Here restores the per-meal Blacklisted switch and Blacklist / Allow confirmation. Restrictions use the existing child settings.
+- Parent and student Top-Up restore the 0.5.7.1 wallet summary, retaining simulated cards.
+- Kitchen Overview adds three incident examples once on first visit with seeded reservations. Select All Slots. Missing meal opens Meal issues. Acknowledge the two order changes individually. Demo data only.
+- Rollback branch backup/demo-0.6.2.2-before-0.6.2.3.
