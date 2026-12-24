@@ -382,7 +382,7 @@ function kitchen(){
  search.oninput=()=>{query=search.value.trim();number=1;draw()}
  }
  $('.notification-dot')?.remove()
- css.textContent+='#orderModal .modal{height:auto!important;max-height:85vh;overflow:auto;margin:auto!important}@media(min-width:1050px){main.content .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}.orders-container{padding-bottom:70px}.orders-container>*{min-width:0}.prep-items,.prep-student,.ready-info{overflow-wrap:anywhere}.Preparingflex{max-height:430px;overflow:auto}.page-btn:disabled{opacity:.5;cursor:default}.ready-card .check-btn{flex-shrink:0;cursor:pointer}.td-empty{color:#848484;font-size:14px;padding:12px 0}.orders-container .action-link[aria-disabled=true]{opacity:.55}.tdrow input[type=search]{flex:1;min-width:160px}'
+ css.textContent+='#orderModal .modal{height:auto!important;max-height:85vh;overflow:auto;margin:auto!important}@media(min-width:1050px){main.content .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}.orders-container{padding-bottom:70px}.orders-container>*{min-width:0}.prep-items,.prep-student,.ready-info{overflow-wrap:anywhere}.page-btn:disabled{opacity:.5;cursor:default}.ready-card .check-btn{flex-shrink:0;cursor:pointer}.td-empty{color:#848484;font-size:14px;padding:12px 0}.orders-container .action-link[aria-disabled=true]{opacity:.55}.tdrow input[type=search]{flex:1;min-width:160px}'
  const clock=t=>{const [h,m]=t.split(':');return (+h%12||12)+':'+m+(+h>=12?' PM':' AM')}
  const minutes=t=>{const [h,m]=t.split(':');return +h*60 + +m}
  function blockedNotice(o){
@@ -691,10 +691,10 @@ function kitchen(){
  const needsReview=o=>o.issue&&!o.closed&&!o.verdict&&!/^Refund request/i.test(o.issue)
  const rows=s.orders.filter(o=>o.day===d&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&
  (needsReview(o)||o.kitchenChange&&!o.acknowledged)).reverse().sort((a,b)=>Number(!!needsReview(b))-Number(!!needsReview(a)))
- alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary>'+rows.slice(0,3).map(o=>{
+ alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary><section class="kScroll628 alerts628" aria-label="Operational alerts">'+rows.map(o=>{
  const issue=needsReview(o)
  return '<div><button data-info="'+o.id+'"><strong>'+esc(issue?String(o.issue).slice(0,65):active(o)?'Meal modified':'Cancelled during preparation')+'</strong><br>#'+o.id+' · '+esc(grades(o).name)+' · '+esc(grades(o).room)+'</button>'+(!issue?btn('Acknowledge','ack:'+o.id):'')+'</div>'
- }).join('')+'<button class="kAll">View all alerts →</button>':''
+ }).join('')+'</section><button class="kAll">View all alerts →</button>':''
  alertPanel.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>{
   const id=x.dataset.info,o=rows.find(r=>r.id===id)
   if(needsReview(o)&&!managerView)location.href='kitchendashboard.html?help=1&role=Kitchen&from=kitchendashboard.html&order='+encodeURIComponent(id)
@@ -909,6 +909,19 @@ function kitchen(){
  prep.className='kPreparing';ready.className='kReady'
  while(right.firstChild!==second)prep.append(right.firstChild)
  ready.append(...right.childNodes);right.append(prep,ready);classes624(ready,visible);urgent()
+ // Keep the controls and pagination outside each independently scrolling stage.
+ for(const [host,selector,key,label] of [
+  [board.querySelector('.queue-column'),'.queue-card','queue','Orders in queue'],
+  [prep,'.Preparingflex','prep','Preparing'],
+  [ready,'.ready-card,.bag624','ready','Ready orders']
+ ]){
+  const cards=[...host.children].filter(node=>node.matches(selector))
+  if(!cards.length)continue
+  const list=document.createElement('div')
+  list.className='kScroll628 '+key+'628'
+  list.setAttribute('aria-label',label)
+  cards[0].before(list);list.append(...cards)
+ }
  stages.replaceChildren()
  ;['In Queue','Preparing','Ready'].forEach((name,i)=>{
  const tab=document.createElement('button');tab.textContent=name+' '+group(name).length;tab.onclick=()=>chooseStage(i);stages.append(tab)
@@ -947,7 +960,7 @@ function kitchen(){
    section.className='sent627'
    section.open=tools.dataset.folded!=='yes'
    section.ontoggle=()=>{if(section.isConnected)tools.dataset.folded=section.open?'no':'yes'}
-   section.innerHTML='<summary>Dispatched Classrooms <b>'+bags.size+'</b></summary><div>'+[...bags].map(([label,batch])=>{
+   section.innerHTML='<summary>Dispatched Classrooms <b>'+bags.size+'</b></summary><div class="kScroll628 dispatched628" aria-label="Dispatched classrooms">'+[...bags].map(([label,batch])=>{
      const o=batch[0],time=batch.map(r=>r.dispatchedAt).filter(Boolean).sort()[0],issues=batch.filter(r=>r.exception&&r.exception!=='Delivered').length
      return '<article class="sent626"><span><strong>Grade '+esc(label)+'</strong><small>'+batch.length+' order'+(batch.length===1?'':'s')+(time?' · Dispatched at '+esc(time.slice(-5)):'')+(issues?' · '+issues+' flagged':'')+'</small></span><em>Awaiting confirmation</em>'+btn('Review','review:'+o.id)+'</article>'
    }).join('')+'</div>'
@@ -1658,8 +1671,8 @@ function familyHistory(){
   modal.showModal()
  }
  bill.innerHTML=box(studentPick()+'<b>'+cash(TDC.available(s,s.active))+' available</b><span>'+cash(TDC.held(s,s.active))+' reserved · '+cash(child().balance)+' wallet</span>'+btn('Wallet activity','ledger'))+
- '<section class="hsPanel"><h2>Transaction History</h2><div class="hsFilters"><label>Search<input type="search" placeholder="Order number or meal"></label><label>From<input type="date"></label><label>To<input type="date"></label></div><div class="hsList"></div><div class="hsPages"></div></section>'
- const [term,start,end]=bill.querySelectorAll('.hsFilters input')
+ '<section class="hsPanel"><h2>Transaction History</h2><div class="hsFilters"><label>Search<input type="search" placeholder="Order number or meal"></label><select aria-label="Date range"><option>Last 30 days</option><option>Today</option><option>Last 7 days</option><option>This month</option><option>All transactions</option><option>Custom range</option></select></div><div class="range628"></div><div class="hsList"></div><div class="hsPages"></div></section>'
+ const term=bill.querySelector('.hsFilters input'),start={},end={}
  let num=0
  function drawRows(){
   const query=term.value.trim().toLowerCase()
@@ -1671,31 +1684,57 @@ function familyHistory(){
   pages.innerHTML=rows.length>8?'<button '+(!num?'disabled':'')+'>Previous</button> '+(num+1)+' / '+Math.ceil(rows.length/8)+' <button '+((num+1)*8>=rows.length?'disabled':'')+'>Next</button>':''
   pages.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{num+=i?1:-1;drawRows()})
  }
- for(const control of [term,start,end])control.oninput=()=>{num=0;drawRows()}
- drawRows()
- if(cal){
- const grid=$('#calendarGrid')
- const dates=Array.from({length:31},(_,i)=>Ops.day(i-10))
- if(grid){
-  grid.innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<b>'+x+'</b>').join('')+'<span class="hsPad"></span>'.repeat(4)
-  for(const d of dates){
-   const rows=list.filter(o=>o.day===d)
-   const cell=document.createElement('div');cell.className='calendar-day'+(rows.length?' hsPopulated':'')
-   cell.innerHTML='<div class="day-num">'+d.slice(-2)+'</div>'
-   for(const o of rows){
-    const button=document.createElement('button');button.className='hsCalendar'
-    button.textContent='Break '+(o.b+1)+' · '+describe(o)+' · '+state(o)
-    button.onclick=()=>detail(o);cell.append(button)
+ function grid628(el,selected,choose,orders=[]){
+  let month=selected.slice(0,7)+'-01'
+  function draw(){
+   const d=new Date(month)
+   el.innerHTML='<div class="nav628"><button aria-label="Previous month">‹</button><b>'+d.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})+'</b><button aria-label="Next month">›</button></div><div class="grid628">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<b>'+x+'</b>').join('')+'<span></span>'.repeat((d.getUTCDay()+6)%7)+'</div>'
+   el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{month=iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(i?1:-1),1));draw()})
+   const g=el.lastElementChild
+   for(let i=0;i<31;i++){
+    const date=shift(month,i);if(date.slice(0,7)!==month.slice(0,7))break
+    const b=document.createElement('button');b.textContent=i+1;b.dataset.date=date;b.setAttribute('aria-label',pretty(date))
+    const rows=orders.filter(o=>o.day===date)
+    if(rows.length)b.className='pop628'
+    for(const o of rows)b.insertAdjacentHTML('beforeend','<small data-kind="'+esc(money(o))+'">Break '+(o.b+1)+' · '+esc(describe(o))+' · '+esc(state(o))+'</small>')
+    b.onclick=()=>{g.querySelector('.on628')?.classList.remove('on628');b.classList.add('on628');selected=date;choose(date,rows)}
+    g.append(b)
+    if(orders===list&&(date===selected||(!i&&!selected.startsWith(month.slice(0,7)))))b.click()
+    else if(date===selected)b.classList.add('on628')
    }
-   grid.append(cell)
   }
+  draw()
  }
- txt('#monthYear','January 2027')
- all('#prevMonth,#nextMonth,#calendar .page-header .action-buttons,#calendar .stat-subtext,#calendar .action-btns button').forEach(x=>x.remove())
- txt('#calendar .calendar-legend',child().name)
- txt('#calendar .page-title p','Select an order to view its details.')
- all('#calendar .stat-value').forEach((x,i)=>set(x,['',list.filter(o=>o.status==='Reserved').length,cash(child().balance)][i]))
- const spent=cal.querySelector('.stat-card');if(spent)spent.style.display='none'
+ const iso=t=>new Date(t).toISOString().slice(0,10),shift=(d,n)=>iso(Date.parse(d)+86400000*n)
+ const pretty=d=>new Date(d).toLocaleDateString('en-GB',{dateStyle:'medium',timeZone:'UTC'})
+ const period=bill.querySelector('.hsFilters select'),range=bill.querySelector('.range628')
+ function dates(){
+  const p=period.selectedIndex
+  if(p!==5){start.value=[shift(s.day,-29),s.day,shift(s.day,-6),s.day.slice(0,8)+'01',''][p];end.value=p===4?'':s.day}
+  else if(!start.value){start.value=shift(s.day,-29);end.value=s.day}
+  range.innerHTML=p===4?'':p===5?'<button>From '+pretty(start.value)+'</button><button>To '+pretty(end.value)+'</button>':pretty(start.value)+' – '+pretty(end.value)
+  range.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+   const dlg=document.createElement('dialog'),target=i?end:start
+   dlg.className='hsDetail dates628';dlg.innerHTML='<div class="nav628"><b>Choose '+(i?'end':'start')+' date</b><button aria-label="Close">×</button></div><section></section>'
+   document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.querySelector('button').onclick=()=>dlg.close()
+   grid628(dlg.lastElementChild,target.value,date=>{target.value=date;dlg.close();dates()});dlg.showModal()
+  })
+  num=0;drawRows()
+ }
+ period.onchange=dates;term.oninput=()=>{num=0;drawRows()};dates()
+ if(cal){
+  cal.classList.add('history628')
+  cal.innerHTML='<div class="nav628"><h2>My Orders</h2>'+studentPick().replace('tdchild','historyChild')+'</div><div class="nav628">Upcoming orders · '+list.filter(o=>o.status==='Reserved'&&o.day>=s.day).length+'<b>'+cash(child().balance)+' wallet balance</b></div><section class="month628"></section><section class="day628"></section>'
+  const select=$('#historyChild')
+  if(select){select.ariaLabel='Choose child';select.onchange=()=>{const next=structuredClone(s);next.active=+select.value;try{write(next,false)}catch(err){select.value=s.active;return alert(err.message)}familyHistory();switchTab('calendar')}}
+  grid628(cal.querySelector('.month628'),cal.dataset.date||s.day,(date,rows)=>{
+   cal.dataset.date=date
+   const out=cal.querySelector('.day628')
+   out.innerHTML='<b>'+pretty(date)+'</b>'+(rows.length?'':' · No orders on this date')
+   for(const o of rows){
+    const b=document.createElement('button');b.className='hsRow';b.innerHTML='<span>'+esc(describe(o))+' · Break '+(o.b+1)+'</span>'+status(o)+'<span>›</span>';b.onclick=()=>detail(o);out.append(b)
+   }
+  },list)
  }
   function switchTab(name){all('.tab-content').forEach(x=>{x.style.display=x.id===name?'block':'none';x.classList.toggle('active',x.id===name)});all('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===name))}
  all('[data-tab]').forEach(x=>handle(x,()=>switchTab(x.dataset.tab)))
@@ -2080,7 +2119,7 @@ function integrations(){
  panel.innerHTML=`<small>ACCOUNT PREFERENCES</small><h1>Settings</h1>
  <form><div class="prefGrid"><section id="notifications"><h2>Notifications</h2>
  <div class="prefContact" id="contact"><label>Mobile number<input type="tel" required minlength="7" maxlength="24" value="${esc(prefs.phone||'+971 (55) 012-3456')}"></label><span>Verified</span></div>
- ${alerts.map((label,i)=>'<label class="prefLine">'+label+'<input type="checkbox" '+((prefs.flags?.[i]??i!==2)?'checked':'')+'></label>').join('')}
+ ${alerts.map((label,i)=>'<label class="prefLine">'+label+'<input type="checkbox" role="switch" '+((prefs.flags?.[i]??i!==2)?'checked':'')+'></label>').join('')}
  <p>Demo only. No messages are sent.</p></section>
  ${student?'':'<section id="limits"><h2>Daily spending limits</h2><p>Set a daily limit per child. Enter 0 for no limit.</p>'+s.students.slice(0,2).map(c=>'<label class="prefLimit">'+esc(c.name)+' · '+esc(c.room)+'<span>AED<input required type="number" min="0" step="0.01" value="'+((c.cap||0)/100).toFixed(2)+'"></span></label>').join('')+'</section>'}</div>
  <div class="prefSave"><output role="status"></output><button>Save settings</button></div></form>`
@@ -2130,7 +2169,16 @@ function integrations(){
  const target=$(location.hash)
  if(target){target.style.scrollMarginTop='95px';target.scrollIntoView({block:'start'});target.querySelector('input')?.focus({preventScroll:true})}
  }
- panel.querySelector('form').oninput=()=>set(panel.querySelector('output'),'')
+ const preferencesForm=panel.querySelector('form')
+ const readFields=()=>JSON.stringify([...preferencesForm.querySelectorAll('input')].map(el=>el.type==='checkbox'?el.checked:el.value))
+ let savedFields=readFields()
+ const updateSave=()=>{
+  const changed=readFields()!==savedFields
+  preferencesForm.querySelector('.prefSave button').disabled=!changed
+  set(preferencesForm.querySelector('output'),changed?'Unsaved changes':'Settings saved')
+ }
+ preferencesForm.oninput=updateSave
+ updateSave()
  panel.querySelector('form').onsubmit=e=>{
  e.preventDefault()
  const next=structuredClone(s)
@@ -2138,7 +2186,7 @@ function integrations(){
  next.alertPrefs??={}
  next.alertPrefs[id]={phone:phone.value,flags:all('#preferences .prefLine input[type=checkbox]').map(el=>el.checked)}
  if(!student)all('.prefLimit input').forEach((el,i)=>next.students[i].cap=Math.round(+el.value*100))
- try{write(next,false);set(panel.querySelector('output'),'Settings saved')}catch(error){alert(error.message)}
+ try{write(next,false);savedFields=readFields();updateSave()}catch(error){alert(error.message)}
  }
  }
  if(page==='schoolmanageruser')action=users()

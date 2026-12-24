@@ -479,3 +479,15 @@ html body dialog:is(.prep5,.pSetup){border-radius:15px;box-shadow:0 14px 44px #2
 html body dialog:is(.prep5,.pSetup) .pLine h2{font-size:19px;line-height:1.3}
 html body dialog:is(.prep5,.pSetup) button{transition:background-color .3s ease,border-color .3s ease}
 html body dialog:is(.prep5,.pSetup) button[data-op=exit]{border-color:transparent}
+
+/* Keep the stage controls outside overflow. Single-stage mobile tabs scroll
+   naturally with the document. Leave room for the original hover lift. */
+body main .kScroll628{min-width:0;scrollbar-width:thin;scrollbar-color:#c3b79d transparent}
+body main .sent627>.dispatched628,body main .alerts628{max-height:clamp(290px,40dvh,570px);overflow:auto}
+body main .alerts628{display:block}
+@media(min-width:768px){
+ body main .kScroll628:is(.prep628,.ready628,.queue628){overflow:auto;padding:10px;margin:-10px;max-height:clamp(540px,58dvh,790px)}
+ body main .kScroll628.queue628{max-height:clamp(730px,98dvh,1480px)}
+ body main .kScroll628.ready628{max-height:clamp(480px,68dvh,1020px)}
+ body main .kScroll628.prep628 .Preparingflex{max-height:none;overflow:visible}
+}

@@ -80,3 +80,10 @@ Kitchen cards share the queue hover transition in both distribution modes. Open 
 - Family checkout retains the payment model. Parent Settings manages each child's blocked items alongside the existing Order Here controls. Reserved funds and saved meals remain accessible.
 - History supports date and meal filters, order details, demo receipt printing, eligible cancellations and contextual support. No monthly spending summary.
 - Open policy questions include verification alternatives, school break timing, classroom reporting responsibilities and formal invoice issuance.
+
+## 0.6.2.8
+- Align wallet details across devices and group Save Settings with change feedback.
+- Default billing to the last 30 demo days and support preset or custom ranges.
+- Restore monthly order navigation, parent child selection and daily details. Remove the redundant new order prompt.
+- Isolate scheduling calendar styles and improve spacing on small screens.
+- Keep long kitchen lists scrollable in both distribution modes while preserving mobile tabs.

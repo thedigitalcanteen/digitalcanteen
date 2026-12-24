@@ -570,12 +570,55 @@ body dialog.paid627 .tdbtn{width:100%;min-height:44px;margin-top:16px}
 body dialog.hsDetail .hsActions button{display:block;width:100%;text-align:left;color:#78591b;background:white!important;border:none;font-size:14px;padding:8px 2px;box-shadow:none}
 body dialog.hsDetail .hsActions button.hsCancel{color:#a53e33}
 body dialog.hsDetail .hsActions button:hover{text-decoration:underline}
-#calendar .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-#calendarGrid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
-#calendarGrid .calendar-day{min-width:0;min-height:58px;height:auto;overflow-wrap:anywhere}
-#calendarGrid .hsCalendar{display:block;margin-top:4px;font:inherit;font-size:12px;white-space:normal;background:#faf5e6;border:0;border-radius:6px;color:#664e1b;padding:5px;cursor:pointer;max-width:100%}
-@media(max-width:850px){#calendarGrid{grid-template-columns:1fr!important}#calendarGrid>:is(b,.hsPad,.calendar-day:not(.hsPopulated)){display:none!important}#calendarGrid .calendar-day.hsPopulated{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px}#calendarGrid:not(:has(.hsPopulated)):after{content:"No orders in January"}}
+.history628 .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 @media print{body:has(dialog.hsDetail[open])>*:not(dialog.hsDetail),dialog.hsDetail :is(button,.hsActions){display:none!important}body dialog.hsDetail[open]{position:static!important;max-height:none;overflow:visible;box-shadow:none;width:100%}dialog.hsDetail::backdrop{background:none}dialog.hsDetail:before{content:"The Digital Canteen · Demo receipt";font-weight:bold}}
-body #calendarGrid .calendar-day{height:auto!important;min-height:60px!important;justify-content:flex-start;gap:5px}
-body #calendarGrid .day-num{color:#605d55!important;opacity:1}
-@media(max-width:850px){body #calendarGrid .calendar-day.hsPopulated{height:auto!important;min-height:54px!important;gap:10px!important}body #calendarGrid .hsCalendar{flex:1 1 150px;text-align:left}}
+
+/* Schedule keeps the full seven-day grid, including months without orders. */
+body #calendar:has(#calendarGrid.scheduleGrid) .calendar-container{
+ box-sizing:border-box;width:100%;padding:clamp(12px,1.7vw,24px)!important
+}
+body #calendar:has(.scheduleGrid) .calendar-nav{margin:0 0 14px;align-items:center}
+body #calendar:has(.scheduleGrid) .calKey{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
+body #calendar:has(.scheduleGrid) .calHelp{margin:0 0 10px}
+body #calendar #calendarGrid.scheduleGrid .calendar-header{padding:11px 2px;min-width:0}
+body #calendar #calendarGrid.scheduleGrid .calendar-day{height:auto;overflow-wrap:anywhere}
+@media(max-width:600px){
+ body #calendar:has(.scheduleGrid) .calendar-nav{display:flex;flex-wrap:wrap;gap:8px}
+ body #calendar:has(.scheduleGrid) .calKey .pill5{margin:0}
+}
+
+/* Match compact wallet metrics to the desktop cards. */
+@media(max-width:992px){
+ html body[data-layout] main .walletContent #topup .stats-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important;gap:12px!important}
+ html body[data-layout] main .walletContent #topup .stats-grid .stat-card{background:white;border:1px solid #eee;padding:18px!important;box-shadow:0 4px 15px #00000005;color:#333}
+ html body[data-layout] main .walletContent #topup .stats-grid .stat-label{font:600 11px/18px Inter,sans-serif;color:#333;margin:0 32px 10px 0}
+ html body[data-layout] main .walletContent #topup .stats-grid .stat-value{font:700 clamp(20px,4vw,28px)/1.35 Inter,sans-serif;float:none;color:#333}
+ html body[data-layout] main .walletContent #topup .stats-grid .icon-top{color:#c1a95f;top:13px;right:14px}
+}
+#preferences .prefLine{cursor:pointer;flex-wrap:nowrap}
+#preferences .prefLine input[type=checkbox]{appearance:none;flex:none;cursor:pointer;padding:0!important;min-height:0!important;width:44px;height:25px;border:none;border-radius:20px;margin:0;background:#85827c;transition:background .25s}
+#preferences .prefLine input[type=checkbox]::before{content:"";display:block;position:static;width:19px;height:19px;margin:3px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .25s}
+#preferences .prefLine input[type=checkbox]:checked{background:#ac811f}
+#preferences .prefLine input[type=checkbox]:checked::before{transform:translateX(19px)}
+#preferences .prefLine input[type=checkbox]:focus-visible{outline:2px solid #76560d;outline-offset:3px}
+#preferences .prefSave{background:white;padding:12px 16px;border-radius:14px;border:1px solid #ebe6dc;justify-content:space-between;gap:8px;margin-top:12px}
+#preferences .prefSave output{font-size:13px;color:#68501a;padding:0}
+#preferences .prefSave button:disabled{background:#efede7;color:#6c665a;cursor:default;transform:none}
+@media(max-width:430px){#preferences .prefSave button{width:100%}}
+body .hsFilters,.nav628,.range628{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:12px 0}
+.range628{justify-content:flex-start;font-size:14px;color:#715924}
+.hsFilters select,.range628 button,.nav628 button,.nav628 select{border:1px solid #dfd8c7;border-radius:9px;min-height:42px;padding:8px 12px;color:#3a3429;background:white;font:inherit;max-width:100%;min-width:0}
+.hsFilters label{flex:2 1 220px}.hsFilters select{flex:1 1 155px}
+.month628,.day628{background:white;border:1px solid #eee9df;border-radius:14px;padding:16px}
+.grid628{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.grid628 b{padding:6px 0;color:#776d57;font-size:13px}
+body .grid628 button{display:block;min-width:0;padding:7px;min-height:60px;text-align:left;background:#fbfbfa;color:#363328;border:1px solid #eeeae4;border-radius:8px;cursor:pointer;transition:background .3s}
+.grid628 small{display:block;white-space:normal;overflow-wrap:anywhere;background:#e8f5ec;color:#24563b;border-radius:6px;font-size:12px;padding:4px;margin-top:3px}
+.grid628 small[data-kind=Reserved]{background:#fff2cc;color:#705516}.grid628 small[data-kind=Cancelled]{background:#faebe7;color:#76352d}
+body .grid628 button:is(.on628,:hover),body dialog.dates628 .grid628 button:is(.on628,:hover){background:#fff2ce;border-color:#cb9e39}
+body .nav628 button{font-size:23px;padding:0 14px;cursor:pointer}
+.day628{margin:12px 0 100px}
+body main .day628 button.hsRow{grid-template-columns:1fr auto auto;margin-top:10px}
+body dialog.dates628{width:min(390px,96vw);padding:12px}
+body dialog.dates628 .grid628 button{padding:0;min-height:38px;text-align:center}
+@media(max-width:980px){.month628{padding:9px}.grid628 small{display:none}.grid628{gap:2px}body .grid628 button{padding:0;min-height:44px;text-align:center}.grid628 .pop628:after{content:'';display:block;width:6px;height:6px;border-radius:50%;margin:3px auto;background:#b48b2b}.range628 button{font-size:13px;padding:6px}}
