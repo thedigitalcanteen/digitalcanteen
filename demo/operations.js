@@ -116,8 +116,9 @@ function change(s,a){
  if(a.type==='dispatch')batch.forEach(r=>TDC.settleReservation(s,r))
  for(const r of batch){
  r.room=a.room
- if(a.type==='deliver')demand(['Delivered','Missing','Incorrect','Damaged','Absent'].includes(a.exceptions?.[r.id]||'Delivered'),'Unknown outcome.')
+ if(a.type==='deliver')demand(['Delivered','Missing','Incorrect','Damaged','Absent','Returned'].includes(a.exceptions?.[r.id]||'Delivered'),'Unknown outcome.')
  r.status=a.type==='dispatch'?'Dispatched':a.exceptions?.[r.id]||'Delivered'
+ if(r.status==='Returned'){r.status='Review';r.issue=r.issue||'Meal returned · classroom'}
  if(r.status==='Delivered')r.collected=s.day+' '+s.time
  if(['Missing','Incorrect','Damaged','Absent'].includes(r.status))r.issue=r.issue||(r.status==='Missing'?'Missing meal':r.status+' · classroom')
  if(r.status==='Dispatched')r.dispatchedAt=s.day+' '+s.time

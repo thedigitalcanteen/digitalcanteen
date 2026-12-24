@@ -71,3 +71,12 @@ RFP review before production: confirm student top-up authority and school-specif
 ## 0.6.2.6
 
 Kitchen cards share the queue hover transition in both distribution modes. Open View Classroom Orders to check the full class before dispatch, print a bag label or review dispatch when all orders are ready. In the demo, switching to pickup keeps dispatched bags and saved exceptions available on return to Classroom Delivery.
+
+## 0.6.2.7
+
+- Pickup uses the selected break for an exact student ID. With All Breaks, the demo uses the latest service time reached, defaulting to Break 1 before service. Exact order references remain searchable. For duplicate ready orders in one break, use an order reference.
+- Staff can confirm handover in one action after verification. Manual alternatives and dummy identity checks remain demo-only.
+- Classroom dispatch groups bags by class and break. Labelled returns save immediately and go to review without automatic refunds. Confirming a bag records distribution, not individually verified handover.
+- Family checkout retains the payment model. Parent Settings manages each child's blocked items alongside the existing Order Here controls. Reserved funds and saved meals remain accessible.
+- History supports date and meal filters, order details, demo receipt printing, eligible cancellations and contextual support. No monthly spending summary.
+- Open policy questions include verification alternatives, school break timing, classroom reporting responsibilities and formal invoice issuance.

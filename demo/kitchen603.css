@@ -438,3 +438,44 @@ body dialog.class626 footer{padding-top:14px!important}
 @media(hover:none),(prefers-reduced-motion:reduce){
  html body main :is(.queue-card,.stat-card,.preparing-card,.ready-card,.bag624,.sent626,.kDates button,.kPlan button[data-order]):hover{transform:none!important;transition:none!important}
 }
+
+/* Compact shared order and verification panel */
+body dialog.op624.order627{width:min(500px,94vw)}
+body dialog.order627 .person624{background:#faf6e9;color:#382f21}
+body dialog.order627 :is(.who627,.line627){display:flex;align-items:center;justify-content:space-between;gap:10px}
+body dialog.order627 .who627 b{font-size:17px}
+body dialog.order627 .who627 strong{background:white;border-radius:8px;padding:4px 9px;font-size:12px}
+body dialog.order627 .person624 p{font-size:14px;margin:4px 0 0;color:#615c51}
+body dialog.order627 h3{font-size:13px;margin:15px 0 4px;color:#706c64}
+body dialog.order627 .line627{padding:6px 0}
+body dialog.order627 .line627 span{white-space:nowrap}
+body dialog.order627 .match627{color:#246641;background:#edf7f0;font-weight:600}
+body dialog.order627 .visual627{background:#fbf6e6;color:#67521a}
+body dialog.order627 :is(.visual627,.match627){padding:10px 12px;border-radius:8px;font-size:14px}
+body dialog.order627 fieldset{padding:12px;margin:10px 0;background:#f8f8f7}
+body dialog.order627 fieldset label{font-size:14px;display:block}
+body dialog.order627 fieldset :is(input#code,select#how624){height:auto;min-height:44px;box-sizing:border-box;width:100%;max-width:100%;background:white;font-size:16px}
+body dialog.order627 small{display:block;color:#66625b}
+body dialog.order627 .hint627{text-align:center;padding-top:7px}
+body dialog.order627 .primary624{min-height:46px}
+body dialog.order627 .primary624:disabled{opacity:.55;cursor:default}
+html body dialog.op624.order627 .aux624{justify-content:space-between!important;gap:3px;border-top:1px solid #eee9de;padding-top:7px!important}
+html body dialog.op624.order627 .aux624 button{border:0!important;background:transparent!important;min-height:42px}
+html body dialog.op624.order627 #cancel624{color:#9e392f!important}
+body dialog.order627 :is(.aux624,[role=alert]):empty{display:none!important}
+@media(max-width:500px){body dialog.op624.order627{padding:14px}html body dialog.op624.order627 .aux624{justify-content:center!important}}
+
+/* Classroom batches stay compact while more rooms are dispatched. */
+body main .sent627{margin:14px 0;padding:0 15px;border:1px solid #e8e4d9;background:white;border-radius:12px;color:#343128}
+.sent627 summary{font-weight:600;cursor:pointer;padding:14px 0}
+.sent627 summary b{margin-left:6px;font-size:13px;background:#faf2db;padding:4px 8px;border-radius:7px}
+.sent627>div{max-height:260px;overflow:auto;padding:6px}
+body main .sent627 .sent626{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;background:white;padding:9px;margin:0;border:1px solid transparent;border-top-color:#eee;border-radius:7px}
+.sent627 .sent626 small{display:block;font-size:13px;color:#686459;font-weight:400}
+.sent627 .sent626 em{background:#faf2d9;color:#805f15;font:500 12px/1.4 Arial;padding:5px 9px;border-radius:9px;justify-self:start}
+body main .sent627 .sent626 button{background:#fff;border:1px solid #cbb46c;border-radius:9px;min-height:42px;color:#76591e;padding:8px 14px}
+@media(max-width:700px){body main .sent627 .sent626{grid-template-columns:1fr auto;padding:9px 1px}.sent627 .sent626 em{grid-row:2}.sent627 .sent626 button{grid-column:2;grid-row:1/3}}
+html body dialog:is(.prep5,.pSetup){border-radius:15px;box-shadow:0 14px 44px #251e121f}
+html body dialog:is(.prep5,.pSetup) .pLine h2{font-size:19px;line-height:1.3}
+html body dialog:is(.prep5,.pSetup) button{transition:background-color .3s ease,border-color .3s ease}
+html body dialog:is(.prep5,.pSetup) button[data-op=exit]{border-color:transparent}

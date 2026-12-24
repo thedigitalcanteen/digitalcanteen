@@ -188,3 +188,26 @@ dialog .ticket{display:block;position:static;padding:0;box-shadow:none;border:no
 @media(min-width:768px) and (max-width:999px){.boardGrid>div{max-height:calc(100dvh - 165px)}}
 @media(max-width:360px){.filter602 .search{min-width:160px;flex:1}.filter602{padding:7px}.break602 button{font-size:11px}.queueCard .line:last-child{gap:4px}.queueCard .line:last-child button{padding:0 5px}}
 @media(min-width:1321px) and (max-width:1490px){.filter602{gap:6px}.filter602 button,.filter602 select{padding-inline:9px}}
+
+/* Classroom dispatch and bag reconciliation */
+dialog:has(.distribution627){background:#fff;color:#302f2a;color-scheme:light;padding:20px;width:min(510px,96vw)}
+dialog:has(.distribution627)>.line{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:12px}
+dialog:has(.distribution627)>.line h2{font-size:20px;margin:0}
+dialog:has(.distribution627)>.line button{background:none;font-size:25px;border:0;min-width:40px;padding:0;min-height:40px}
+.distribution627{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.distribution627 small{display:block;font:400 13px/1.4 Arial;color:#6b675e}
+.distribution627 .bagInfo627{background:#fbf6e8;color:#604816;border-radius:11px;padding:14px}
+.distribution627 .bagInfo627 small{margin-top:4px}
+.distribution627 .bagLink627{border:none;background:white;color:#735919;padding:7px 8px}
+.distribution627 .bagCounts627,.distribution627 .order627{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.distribution627 .order627{border-top:1px solid #edeae4;padding:9px 0}
+.distribution627 .order627:first-child{border:0}
+.distribution627 .scroll627{overflow:auto;max-height:min(32dvh,280px)}
+.distribution627 summary{cursor:pointer;font-weight:600;padding:10px 0;border-block:1px solid #eeeae4}
+.distribution627 .reason627{color:#954423;font-weight:600}
+.distribution627 .field{width:100%;margin:0}
+.distribution627 input,.distribution627 select{width:100%;min-width:0;padding:9px;border:1px solid #d6d2c9;border-radius:9px;background:white}
+.distribution627 button{margin:0;min-height:44px}
+.distribution627 .scroll627 button{display:block;width:100%;text-align:left;padding:10px;background:white;border:1px solid #efede6;border-radius:9px;margin-bottom:4px}
+.distribution627 .scroll627 button[aria-pressed=true]{background:#fff7df;border-color:#bf9d3e}
+@media(max-width:480px){dialog:has(.distribution627){padding:12px}.distribution627{gap:10px}}

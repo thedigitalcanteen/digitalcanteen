@@ -4,7 +4,7 @@ const icons=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3','M7 4H4v17h16V4h-3M8 2h8
 icons.push('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h18v14H3zM3 10h18M9 10v9','M4 21v-4c0-6 13-6 13 0v4M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M20 15v6','M3 5h18v13H9l-6 4zM7 10h10M7 14h6','M4 20V9M11 20V3M18 20v-7','M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M8 15v6','M4 3v6l3 3 3-3V3M7 3v18M19 21V3q-7 4-5 11h5')
 const embedded=document.currentScript.hasAttribute('data-tools')
 const scopeRoot=embedded?document.body.appendChild(document.createElement('div')).attachShadow({mode:'open'}):document
-if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=603"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
+if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=627"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
 const $=q=>scopeRoot.querySelector(q),$$=q=>Array.from(scopeRoot.querySelectorAll(q))
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
 const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'
@@ -216,29 +216,83 @@ function transition(ids,target){
  }},ids.length+' order(s) updated')
 }
 function classOrders(o,state){return s.orders.filter(r=>r.day===s.day&&r.b===o.b&&roomOf(o)===roomOf(r)&&status(r)===state)}
+const outcome627={Returned:'Meal returned',Absent:'Student absent',Missing:'Missing meal',Incorrect:'Incorrect meal',Damaged:'Damaged meal'}
+function bagRow627(o){
+ return '<div class="package627"><b>'+escape(person(o).name)+' · #'+escape(o.id)+'</b><small>'+escape(describe(o))+'</small></div>'
+}
+function bagModal627(title,html){
+ pop(title,'<div class="distribution627">'+html+'</div>')
+ const close=$('[data-act="close"]')
+ close.textContent='×';close.setAttribute('aria-label','Close')
+ modal.scrollTop=0
+}
 function dispatch(o){
  const sent=o.status==='Dispatched',rows=classOrders(o,status(o))
+ assert(cls(o)&&o.day===s.day&&rows.length&&(sent||status(o)==='Ready'),'This classroom is unavailable.')
  if(!sent&&s.orders.some(r=>r.day===s.day&&r.b===o.b&&roomOf(o)===roomOf(r)&&['In Queue','Preparing'].includes(status(r))))return pop('Classroom not ready','Finish preparing all orders for this class and break before dispatch.')
- const start=sent?rows.map(r=>r.dispatchedAt).filter(Boolean).sort()[0]:null
- pop('Class '+escape(roomOf(o))+' · '+s.breaks[o.b].name,'<p>'+rows.length+' meals · entire class, including orders outside search filters.</p>'+(sent?warn('Confirm once the bag is returned. Dispatched'+(start?' since '+escape(start.slice(-5)):'')+'. Allow time for missing meal reports. Mark exceptions before confirming the rest.'):'')+rows.map(r=>restriction(r)+field('#'+r.id+' · '+escape(person(r).name),sent?select('ex'+r.id,['Delivered','Missing','Incorrect','Damaged','Absent'],r.exception||'Delivered'):escape(describe(r)))).join('')+bar(btn('Print Bag Label','bag624:'+o.id)+(sent?btn('Save for later','hold:'+o.id)+btn('Confirm Delivery','deliver:'+o.id,'gold'):btn('Dispatch '+rows.length+' orders','dispatch:'+o.id,'gold'))))
+ const title='Grade '+escape(roomOf(o))+' · '+escape(s.breaks[o.b].name)
+ const print=btn('Print Bag Label','bag624:'+o.id,'bagLink627')
+ const orders=rows.map(r=>'<div class="order627">'+bagRow627(r)+restriction(r)+'</div>').join('')
+ if(!sent)return bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' ready for dispatch</strong><small>Includes the entire classroom for this break, regardless of filters.</small></div><div class="scroll627">'+orders+'</div>'+btn('Dispatch Classroom','dispatch:'+o.id,'gold')+print)
+ const start=rows.map(r=>r.dispatchedAt).filter(Boolean).sort()[0]
+ const marked=rows.filter(r=>r.exception&&r.exception!=='Delivered')
+ bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' dispatched'+(start?' at '+escape(start.slice(-5)):'')+'</strong><small>Confirm when the bag returns. Record only returned packages and known issues.</small></div>'+
+ '<div><strong>Recorded exceptions · '+marked.length+'</strong>'+marked.map(r=>'<div class="order627"><div>'+bagRow627(r)+'<small class="reason627">'+escape(outcome627[r.exception]||r.exception)+'</small></div>'+btn('Remove','unmark627:'+r.id,'bagLink627')+'</div>').join('')+(marked.length?'<small role="status">Saved automatically</small>':'')+'</div>'+
+ (marked.length<rows.length?btn('+ Record Returned Meal','return627:'+o.id):'')+
+ '<details><summary>View Orders ('+rows.length+')</summary><div class="scroll627">'+orders+'</div></details>'+
+ '<div class="bagCounts627"><span>Presumed distributed</span><b>'+(rows.length-marked.length)+' of '+rows.length+'</b></div>'+
+ btn('Confirm Distribution','deliver:'+o.id,'gold')+print)
+}
+function findReturn627(o){
+ const rows=classOrders(o,'Pending confirmation').filter(r=>!r.exception||r.exception==='Delivered')
+ bagModal627('Record Returned Meal','<strong>Grade '+escape(roomOf(o))+' · '+escape(s.breaks[o.b].name)+'</strong>'+
+ field('Package label or student',input('bagSearch627','','search','placeholder="Scan or enter order ID or student name" autocomplete="off"'))+
+ '<div class="scroll627" id="bagMatches627" aria-live="polite"></div>'+
+ field('Reason',select('bagReason627',Object.entries(outcome627),'Returned'))+
+ '<button class="gold" id="bagRecord627" disabled>Record Exception</button>'+btn('Back','advance:'+o.id,'bagLink627'))
+ const search=$('#bagSearch627'),matches=$('#bagMatches627'),save=$('#bagRecord627')
+ let selected
+ function show(){
+   const value=search.value.trim().toLowerCase().replace(/^#/,'')
+   const exact=rows.find(r=>r.id.toLowerCase()===value||r.id.toLowerCase().replace(/^t/,'')===value)
+   const found=exact?[exact]:rows.filter(r=>[person(r).name,r.id].some(x=>x.toLowerCase().includes(value)))
+   selected=exact
+   save.disabled=!selected
+   matches.innerHTML=found.map(r=>'<button type="button" aria-pressed="'+(r===selected)+'">'+bagRow627(r)+'</button>').join('')||'<small>No unreported order found in this bag.</small>'
+   matches.querySelectorAll('button').forEach((node,i)=>node.onclick=()=>{
+     matches.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===node)))
+     selected=found[i];save.disabled=false
+   })
+ }
+ search.oninput=show;search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();show()}}
+ save.onclick=()=>{try{if(selected)mark627(selected,$v('bagReason627'))}catch(e){fail(e)}}
+ show();search.focus()
+}
+function mark627(o,reason){
+ assert(s.permissions.collect&&cls(o)&&o.day===s.day&&o.status==='Dispatched','This bag is unavailable.')
+ assert(!reason||Object.hasOwn(outcome627,reason),'Invalid exception.')
+ commit(d=>{
+   const r=d.orders.find(r=>r.id===o.id)
+   if(reason)r.exception=reason
+   else delete r.exception
+   log(d,r,reason?'Pending · '+reason:'Exception removed')
+ },'Classroom review saved')
+ dispatch(current(o.id))
 }
 function distribute(o,cmd){
- assert(s.permissions.collect&&cls(o),'Check distribution permissions.')
+ assert(s.permissions.collect&&cls(o)&&o.day===s.day,'Check distribution permissions.')
  assert(cmd==='dispatch'?status(o)==='Ready':o.status==='Dispatched','This bag was already updated.')
  const rows=classOrders(o,status(o)),exceptions={}
- if(cmd!=='dispatch')for(const r of rows)exceptions[r.id]=$v('ex'+r.id)
- const count=Object.values(exceptions).filter(x=>x!=='Delivered').length
- if(cmd==='deliver'&&!confirm('Complete '+(rows.length-count)+' deliveries and record '+count+(count===1?' exception':' exceptions')+'? No automatic refunds.'))return
+ if(cmd==='deliver')for(const r of rows)exceptions[r.id]=r.exception||'Delivered'
  commit(d=>{
- if(cmd!=='hold')Object.assign(d,Ops.apply(d,{type:cmd,room:roomOf(o),b:o.b,exceptions}))
+ Object.assign(d,Ops.apply(d,{type:cmd,room:roomOf(o),b:o.b,exceptions}))
  for(const item of rows){
  const r=d.orders.find(x=>x.id===item.id)
  r.room=roomOf(item)
- if(cmd==='hold')r.exception=exceptions[r.id]
- else if(cmd==='deliver'){r.fulfilment=r.status;delete r.exception}
- log(d,r,cmd==='hold'?'Pending · '+r.exception:r.status)
+ if(cmd==='deliver'){r.fulfilment=r.status;delete r.exception}
+ log(d,r,r.status==='Delivered'?'Bulk confirmation · presumed distributed':r.status)
  }
- },cmd==='hold'?'Confirmation saved':'Class updated')
+ },cmd==='deliver'?'Distribution confirmed':'Class dispatched')
  if(!embedded&&cmd==='dispatch'){stage='Pending confirmation';render()}
 }
 function scan(){
@@ -499,7 +553,9 @@ async function act(action){
  }
  case 'printClass':return printLabels(s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&['In Queue','Preparing','Ready'].includes(status(r))))
  case 'bagPreview':return printLabels(classOrders(o,status(o)))
- case 'dispatch':case 'hold':case 'deliver':return distribute(o,cmd)
+ case 'return627':return findReturn627(o)
+ case 'unmark627':return mark627(o,null)
+ case 'dispatch':case 'deliver':return distribute(o,cmd)
  case 'inspect':return inspect(o)
  case 'filterSlot':slot=+id;ss[ns+'slot']=slot;params.set('slot',id);history.replaceState(null,'','?'+params+location.hash);break
  case 'showStage':stage=id;render();$('.lane.chosen').scrollIntoView({block:'nearest'});return

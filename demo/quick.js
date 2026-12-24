@@ -28,7 +28,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
  <a class="qmUpcoming"></a><div class="qmBreaks"><button>Break 1 · Morning</button><button>Break 2 · Afternoon</button><small></small></div>
  <div class="foodHost"></div></div>
  <div class="qmSide"><section class="qmCart" aria-live="polite"></section><section class="qmRecent"></section>
- <details class="qmStats"><summary>Account overview</summary><div></div></details></div></div>`
+ <div class="qmStats"></div></div></div>`
  root.insertAdjacentHTML('beforeend','<button id="viewCart"></button>')
  q('.qmSide').insertAdjacentHTML('afterbegin','<button id="closeCart">← Continue shopping</button>')
  q('#viewCart').onclick=()=>{root.classList.add('inCart');window.scrollTo(0,0);q('.qmSide').scrollTop=0;q('#closeCart').focus()}
@@ -112,7 +112,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
     write(result,false);s=model()
     document.querySelector('.tdmodal[open]')?.close()
     render()
-    modal('Order confirmed','<section>'+dest+'<br>'+cash(sub+fee)+' reserved · #'+esc(s.orders.at(-1).id)+'</section><a href="'+prefix+'orderhistory.html">View order history</a>')
+    modal('Order confirmed','<section class="receipt627">'+dest+'<br>'+cash(sub+fee)+' reserved · #'+esc(s.orders.at(-1).id)+'</section><a href="'+prefix+'orderhistory.html">View order history</a>')
    }catch(e){alert(e.message)}
   },button.dataset.pay))
   q('#qmSave').onclick=()=>{
@@ -167,7 +167,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
    el.textContent='Break '+(i+1)+' · '+(i?'Afternoon':'Morning')+(el.disabled?' (closed)':n?' ('+n+')':'')
   })
   q('.qmBreaks small').textContent=d?'Order by '+s.breaks[b].cut:'Closed'
-  q('.qmStats div').innerHTML='Upcoming orders · '+s.orders.filter(o=>o.child===s.active&&o.day>=s.day&&['Reserved','Queued','Preparing','Ready','Dispatched'].includes(o.status)).length+'<br>Reserved · '+cash(TDC.held(s,s.active))+'<br><a href="'+scheduled+'">Saved meals · '+Object.entries(s.plans).filter(([k])=>k.startsWith(s.active+'-')).flatMap(([,v])=>v).reduce((n,l)=>n+l.q,0)+'</a>'
+  q('.qmStats').innerHTML='<span>Reserved · '+cash(TDC.held(s,s.active))+'</span><a href="'+scheduled+'">Saved meals · '+Object.entries(s.plans).filter(([k])=>k.startsWith(s.active+'-')).flatMap(([,v])=>v).reduce((n,l)=>n+l.q,0)+'</a>'
   const upcoming=s.orders.filter(o=>o.child===s.active&&o.day>=s.day&&['Reserved','Queued','Preparing','Ready','Dispatched'].includes(o.status)).sort((x,y)=>x.day.localeCompare(y.day)||x.b-y.b)
   const first=upcoming[0],count=upcoming.flatMap(o=>o.lines).reduce((n,l)=>n+l.q,0)
   const link=q('.qmUpcoming')
