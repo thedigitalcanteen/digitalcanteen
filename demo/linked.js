@@ -205,38 +205,6 @@ function kitchenHistory(){
 }
 let kitchenOperator
 function kitchen(){
- // Only seed unoccupied student/break combinations, once per demo reset.
- if(!s.futureExamples625&&!location.search.includes('help=1')){
-  const active=s.active
-  Ops.schoolDays.filter(day=>day>s.day).slice(0,4).forEach((d,j)=>{
-   for(let k=0;k<[12,9,6,4][j];k++){
-    const child=4+j*15+k,b=k%2,i=(k*3+j)%16,q=k%5?1:2
-    if(!s.students[child]||s.students[child].disabled||Ops.blocked(s,child,i)||Ops.left(s,d,b,i)<q||s.orders.some(o=>o.day===d&&o.child===child&&o.b===b))continue
-    s.active=child
-    try{
-     s=Ops.apply(s,{type:'confirm',method:'card',key:'sample625',entries:[{d,b,i,q}]})
-     Object.assign(s.orders.at(-1),{demoExample:true,newOrder:false,seen:true})
-    }catch(err){console.warn('Scheduled example skipped',err.message)}
-   }
-  })
-  s.active=active;s.futureExamples625=true;save()
- }
-
- // One-time scenarios use dedicated orders, leaving existing orders and wallet balances intact.
- if(page==='kitchendashboard'&&!s.alertExamples623&&!location.search.includes('help=1')){
-  const examples=s.orders.filter(o=>o.day===s.day&&o.child>2&&o.status==='Reserved'&&/^T1[34]\d\d$/.test(o.id))
-  if(examples.length>=3){
-   const add=(source,attrs,kind)=>{
-    const o={id:'T'+(++s.serial),child:source.child,day:s.day,b:source.b,lines:structuredClone(source.lines),item:source.item,total:source.total,method:'card',demoExample:true,...attrs}
-    s.orders.push(o);s.log.push({id:o.id,at:s.day+' '+s.time,kind})
-   }
-   add(examples[0],{status:'Missing',issue:'Missing meal',fulfilment:'Missing'},'Missing meal reported during classroom delivery')
-   add(examples[1],{status:'Cancelled',kitchenChange:'Cancelled during preparation',cancelReason:'Parent cancelled during preparation'},'Parent cancelled during preparation')
-   add(examples[2],{status:'Preparing',kitchenChange:'Meal modified',note:'Pack separately'},'Meal modified · Pack separately')
-   s.alertExamples623=true;save()
-  }
- }
-
  document.body.classList.add(page)
  const managerView=new URLSearchParams(location.search).get('manager')==='1'
  const managerSuffix=managerView?'&manager=1':''
@@ -253,19 +221,8 @@ function kitchen(){
   const portal=new URL('canteenmanagerdashboard.html',location.href)
   const back=new URL(sessionStorage.cm630return||portal.href,location.href)
   top.classList.add('manager630')
-  top.insertAdjacentHTML('afterbegin','<a id="back630" aria-label="Return to Manager Portal"><span>← Manager<span class="wide630"> Portal</span></span><small>'+esc(actor.name)+' · Canteen Manager</small></a>')
+  top.insertAdjacentHTML('beforeend','<div class="who631"><strong>'+esc(actor.name)+'</strong><small>Canteen Manager</small></div><a id="back630" aria-label="Return to Manager Portal"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>Manager<span>Portal</span></a>')
   $('#back630').href=back.origin===portal.origin&&back.pathname===portal.pathname?back.href:portal.href
-  const style=document.createElement('style')
-  style.textContent=`
-    #back630{display:grid;align-content:center;gap:2px;text-decoration:none;color:white;font:600 15px/1.3 Inter,sans-serif;min-height:44px;margin-right:8px}
-    #back630 small{color:#efd998;font-size:12px;font-weight:400}
-    #back630:hover>span{text-decoration:underline}
-    @media(max-width:1024px){#back630{margin-left:10px;order:1}header.manager630 .header-right{order:2}}
-    @media(max-width:650px){#back630 small,#back630 .wide630{display:none}#back630{font-size:13px;white-space:nowrap;margin:0 6px}}
-    @media(max-width:475px){html body header.manager630 .kLogo{display:none!important}html body header.manager630{padding-inline:6px!important}}
-    @media(max-width:359px){html body header.manager630 #kOperator{display:none}}
-  `
-  document.head.append(style)
   all('a[href^="kitchen"]').forEach(a=>{
    const target=new URL(a.href)
    target.searchParams.set('manager','1')
@@ -276,11 +233,11 @@ function kitchen(){
     if(a.closest('aside'))a.textContent='Workspace Settings'
    }
   })
-  handle($('#kOperator'),()=>location.assign(portal.href+'#Settings'))
+  handle($('#kOperator'),()=>location.assign('kitchensettingalert.html?manager=1&slot='+(new URLSearchParams(location.search).get('slot')||'-1')))
   if(page==='kitchensettingalert')txt('.welcome-title','Workspace Settings')
  }
  document.title=({kitchenpackages:'Plans',kitchendashboard:'Overview',kitchenpending:'Upcoming Orders',kitchenorderqueue:'Current Orders · In Queue',kitchenunderprocess:'Current Orders · Preparing',kitchenreadyforpick:'Current Orders · Ready',kitchenhistory:'Order History',kitchensettingalert:'Settings'})[page]+' · Kitchen | TDC'
- $('#kOperator').ariaLabel=(managerView?'Manager settings · ':'Switch operator · ')+actor.name+' · '+dayName(s.day)+' '+s.time
+ $('#kOperator').ariaLabel=(managerView?'Workspace settings · ':'Switch operator · ')+actor.name+' · '+dayName(s.day)+' '+s.time
  $('.nav-item.active a')?.setAttribute('aria-current','page')
  if(page==='kitchenpackages'){
  $('.page-subtitle').textContent='Subscription preview · Demo only'
@@ -296,7 +253,7 @@ function kitchen(){
  <section class="kProfile">
    <div class="kInitial" aria-hidden="true">${esc(initial)}</div>
    <div><span>Active operator</span><h2>${esc(actor.name)}</h2><p>${esc(actorRole)} · ${esc(actor.code)}</p></div>
-   <button type="button" data-op="profile">${managerView?'Manager Settings':'Switch operator'}</button>
+   ${managerView?'':'<button type="button" data-op="profile">Switch operator</button>'}
  </section>
  <section class="kPrint">
    <h2>Printing</h2>
@@ -322,7 +279,7 @@ function kitchen(){
    <div><h2>Operational alerts</h2><p>Review new orders, changes, cancellations and meal issues.</p></div>
    <button type="button" data-op="alerts">View alerts${openAlerts?' ('+openAlerts+')':''}</button>
  </section>`
- all('.kSettings [data-op]').forEach(el=>handle(el,()=>managerView&&el.dataset.op==='profile'?location.assign('canteenmanagerdashboard.html#Settings'):kTools(el.dataset.op)))
+ all('.kSettings [data-op]').forEach(el=>handle(el,()=>kTools(el.dataset.op)))
  const form=$('#printDefaults'),size=$('#kSize'),saved=$('#kSaved')
  const dimensions=()=>{
   const custom=size.value==='Custom'
@@ -709,29 +666,31 @@ function kitchen(){
  }
  const alertPanel=document.createElement('details')
  alertPanel.className='kUrgent'
- alertPanel.open=!compact.matches
+ const tightScreen=matchMedia('(max-height: 900px) and (min-width: 1025px)')
+ alertPanel.open=!compact.matches&&!tightScreen.matches
+ let alertsExpanded=false
  function placeAlerts(){
  alertPanel.remove()
  if(!alertPanel.childElementCount)return
  if(compact.matches)stages.before(alertPanel)
  else board.querySelector('.right-column').prepend(alertPanel)
  }
- if(dashboard)compact.addEventListener('change',()=>{alertPanel.open=!compact.matches;placeAlerts()})
+ if(dashboard)for(const query of [compact,tightScreen])query.addEventListener('change',()=>{alertPanel.open=!compact.matches&&!tightScreen.matches;placeAlerts()})
  function urgent(){
  const needsReview=o=>o.issue&&!o.closed&&!o.verdict&&!/^Refund request/i.test(o.issue)
+ const priority=o=>needsReview(o)?2:active(o)?0:1
  const rows=s.orders.filter(o=>o.day===d&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&
- (needsReview(o)||o.kitchenChange&&!o.acknowledged)).reverse().sort((a,b)=>Number(!!needsReview(b))-Number(!!needsReview(a)))
- alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary><section class="kScroll628 alerts628" aria-label="Operational alerts">'+rows.map(o=>{
+ (needsReview(o)||o.kitchenChange&&!o.acknowledged)).reverse().sort((a,b)=>priority(b)-priority(a))
+ alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary><section class="kScroll628 alerts628" aria-label="Operational alerts">'+(alertsExpanded?rows:rows.slice(0,3)).map(o=>{
  const issue=needsReview(o)
  return '<div><button data-info="'+o.id+'"><strong>'+esc(issue?String(o.issue).slice(0,65):active(o)?'Meal modified':'Cancelled during preparation')+'</strong><br>#'+o.id+' · '+esc(grades(o).name)+' · '+esc(grades(o).room)+'</button>'+(!issue?btn('Acknowledge','ack:'+o.id):'')+'</div>'
- }).join('')+'</section><button class="kAll">View all alerts →</button>':''
+ }).join('')+'</section>'+(rows.length>3?'<button class="kAll" aria-expanded="'+alertsExpanded+'">'+(alertsExpanded?'Show less':'View more · '+(rows.length-3)+' more')+'</button>':''):'' 
  alertPanel.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>{
   const id=x.dataset.info,o=rows.find(r=>r.id===id)
-  if(needsReview(o)&&managerView)location.href='canteenmanagerdashboard.html?help=1&role=Canteen&from='+encodeURIComponent(location.pathname.split('/').pop()+location.search)+'&order='+encodeURIComponent(id)
-  else if(needsReview(o))location.href='kitchendashboard.html?help=1&role=Kitchen&from=kitchendashboard.html&order='+encodeURIComponent(id)
+  if(needsReview(o))window.tdcSupport(id)
   else kTools('info:'+id)
  })
- if(rows.length)alertPanel.querySelector('.kAll').onclick=()=>kTools('alerts')
+ if(rows.length>3)alertPanel.querySelector('.kAll').onclick=()=>{alertsExpanded=!alertsExpanded;urgent();alertPanel.querySelector('.kAll').focus({preventScroll:true})}
  placeAlerts()
  }
  function current(group){

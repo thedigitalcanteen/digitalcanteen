@@ -4,8 +4,8 @@ const file=location.pathname.split('/').pop(),K='tdc:support:1',read=()=>JSON.pa
 if(file==='demo.html')return
 const params=new URLSearchParams(location.search),dedicated=params.get('help')==='1'
 const homes={Parent:'parentsdashboard',Student:'studentdashboard',Kitchen:'kitchendashboard',Canteen:'canteenmanagerdashboard',School:'schoolmanagerdashboard',TDC:'adminpaneldashboard'}
-const role=file.startsWith('student')?'Student':file.startsWith('parent')?'Parent':file.startsWith('adminpanel')?'TDC':file.startsWith('school')?'School':file.startsWith('kitchen')&&!location.search.includes('manager=1')?'Kitchen':'Canteen'
-const family=['Parent','Student'].includes(role),admin=['TDC','School'].includes(role),kitchen=role==='Kitchen'
+const role=file.startsWith('student')?'Student':file.startsWith('parent')?'Parent':file.startsWith('adminpanel')?'TDC':file.startsWith('school')?'School':file.startsWith('kitchen')&&params.get('manager')!=='1'?'Kitchen':'Canteen'
+const family=['Parent','Student'].includes(role),admin=['TDC','School'].includes(role),kitchen=file.startsWith('kitchen'),managerKitchen=kitchen&&role==='Canteen'
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const roles=['Canteen','School','TDC'],cats=['Missing meal','Incorrect meal','Damaged meal','Pickup or delivery','Refund request','Wallet or card','Account access','Technical issue','Other']
 const meal=c=>cats.indexOf(c)>=0&&cats.indexOf(c)<4
@@ -31,7 +31,7 @@ function staffCode(by){
  return (people.find(x=>x.code===sessionStorage['ops6:'+name])||people[0])?.code
 }
 function log(t,text,internal=false,by=role){
- t.history.push({text,internal,by,at:now(),actorCode:staffCode(by)});t.updated=now()
+ t.history.push({text,internal,by,at:now(),actorCode:staffCode(by),...(kitchen&&role===by?{workspace:'Kitchen'}:{})});t.updated=now()
  if(!internal)t.unread=by!=='Student'&&by!=='Parent'
 }
 function ticket(child,id,category,by){
@@ -119,6 +119,13 @@ function orders(id){
  root.querySelector('#order').innerHTML=options([['','No order'],...s.orders.filter(o=>o.child===+val('child')).reverse().map(o=>[o.id,'#'+o.id+' · '+o.day+' · Break '+(o.b+1)+' · '+o.status])],id)
 }
 function val(id){return root.querySelector('#'+id).value.trim()}
+function managerActions(t,o){
+ if(!o||o.verdict||o.status==='Refund review'||t.owner!=='Canteen')return '<p class="sheet">The assigned team is reviewing this case. Financial decisions stay with the authorised team.</p>'
+ if(t.status==='New')return btn('Start Review','startReview',true)
+ if(!['Under Review','Manager Review'].includes(t.status))return '<p>The assigned team is handling this request.</p>'
+ return '<h3>Manager review</h3>'+field('Operational note','<textarea id="reply" maxlength="1500" placeholder="Record the findings or action taken."></textarea>')+
+ '<p>Notes are internal. Resolve only after the meal issue has been addressed. This does not issue a refund.</p><div class="row">'+btn('Add note','kitchenNote')+btn('Mark resolved','kitchenResolve',true)+'</div>'
+}
 function detail(t){
  if(!t||!visible(t))throw Error('Request unavailable.')
  selected=t.ref;view='detail'
@@ -127,11 +134,11 @@ function detail(t){
  const phone=s.alertPrefs?.['student'+t.child]?.phone||c.phone
  const info='<div class="sheet"><strong>'+esc(c.name)+' · '+esc(c.room)+'</strong><br>Student ID '+esc(c.code)+' · '+esc(s.school)+(o?'<p>#'+esc(o.id)+' · '+esc(o.day)+' · Break '+(o.b+1)+' · '+esc(o.status)+'<br>'+esc(o.lines.map(l=>l.q+' × '+(l.name||s.menu[l.i].name)).join(', '))+'</p>':'')+
  (contact?'<hr><strong>Contact details</strong><p>Student · '+esc(c.email||c.code+'@student.example.invalid (sample)')+'<br>Mobile · '+esc(phone?phone+' (unverified)':'Not provided')+'</p><p>Guardian · '+esc(p.name)+'<br>'+esc(p.email||p.code+'@guardian.example.invalid (sample)')+'<br>'+esc((c.parent===0&&s.alertPrefs?.parent?.phone)||p.phone||'No phone provided')+'</p>':'')+'</div>'
- const timeline=t.history.filter(h=>!h.internal||!family&&!kitchen||kitchen&&h.by==='Kitchen').map(h=>'<div class="entry"><small>'+esc(h.by)+' · '+time(h.at)+(h.internal?' · Internal':'')+'</small><div>'+esc(h.text)+'</div></div>').join('')
+ const timeline=t.history.filter(h=>!h.internal||!family&&!kitchen||kitchen&&(h.by==='Kitchen'||h.workspace==='Kitchen'||managerKitchen&&h.by==='Canteen')).map(h=>'<div class="entry"><small>'+esc(h.by)+(kitchen&&h.actorCode?' · '+esc(h.actorCode):'')+' · '+time(h.at)+(h.internal?' · Internal':'')+'</small><div>'+esc(h.text)+'</div></div>').join('')
  const review=t.linked&&o?.issue&&!o.verdict&&role==='School'
  const refund=t.linked&&o?.verdict==='Verified'&&role==='TDC'&&!o.refund
  const can=responsible(t)&&!family&&!kitchen
- const kitchenActions=t.status==='New'?btn('Start Review','startReview',true):t.status==='Manager Review'?'<p class="sheet">Sent to the shared canteen manager queue under '+t.ref+'.</p>':t.status==='Under Review'&&!o?.verdict?
+ const kitchenActions=managerKitchen?managerActions(t,o):t.status==='New'?btn('Start Review','startReview',true):t.status==='Manager Review'?'<p class="sheet">Sent to the shared canteen manager queue under '+t.ref+'.</p>':t.status==='Under Review'&&!o?.verdict?
  '<h3>Review outcome</h3>'+field('Note to Manager','<textarea maxlength="1500" id="reply" placeholder="Describe the issue and action taken."></textarea>')+
  '<p>Only staff see this note. Send it to the shared canteen manager queue for follow-up, or record the solution here. The same request number is kept.</p><div class="row">'+btn('Send for Manager Review','managerReview',true)+(o?.status==='Refund review'?'':btn('Mark Resolved','kitchenResolve'))+'</div>':'<p>This request is already with the reviewing team.</p>'
  show(btn('‹ Requests','list')+'<h2>'+t.ref+' · '+esc(t.category)+'</h2><p>'+esc(t.status)+' · '+esc(t.owner)+' · '+esc(t.priority)+(family?'':' · Follow up by '+time(t.due))+'</p>'+info+
@@ -178,12 +185,23 @@ function action(a){
   localStorage.setItem(TDC.key,JSON.stringify(next));refresh();return detail(db.list.find(x=>x.ref===t.ref))
  }
  if(kitchen){
-  requireOk(open(t))
+  requireOk(open(t)&&staffCode(role))
+  if(managerKitchen)requireOk(responsible(t)&&o&&!o.verdict&&o.status!=='Refund review'&&['startReview','kitchenNote','kitchenResolve'].includes(a))
   if(a==='startReview'){
    requireOk(t.status==='New')
    t.status='Under Review';log(t,'Kitchen started reviewing the meal issue.')
+  }else if(managerKitchen&&a==='kitchenNote'){
+   requireOk(['Under Review','Manager Review'].includes(t.status)&&text,'Add your operational findings first.')
+   log(t,text,true)
+   if(t.linked){
+    const next=structuredClone(s),r=next.orders.find(x=>x.id===o.id)
+    r.notes??=[];r.notes.push(t.ref+' · Kitchen · '+staffCode(role)+' · '+text)
+    t.sync=JSON.stringify([r.verdict,r.caseStatus,r.refund,r.notes.length])
+    next.audit.push(next.day+' '+next.time+' · '+staffCode(role)+' · '+t.ref+' · Operational note')
+    localStorage.setItem(TDC.key,JSON.stringify(next));s=next
+   }
   }else{
-   requireOk(t.status==='Under Review'&&['managerReview','kitchenResolve'].includes(a)&&!o?.verdict)
+   requireOk((t.status==='Under Review'||managerKitchen&&t.status==='Manager Review')&&['managerReview','kitchenResolve'].includes(a)&&!o?.verdict)
    requireOk(text,'Enter a staff note describing the action taken.')
    const manager=a==='managerReview'
    requireOk(manager||o?.status!=='Refund review','Send this cancellation to the canteen manager.')
@@ -196,9 +214,9 @@ function action(a){
     r.caseStatus=manager?'Manager review':'Resolved';r.closed=!manager
     if(!manager){r.verdict='Resolved';t.verdict='Resolved'}
     r.notes??=[]
-    r.notes.push(t.ref+' · Kitchen · '+r.caseStatus+' · '+text)
+    r.notes.push(t.ref+' · Kitchen · '+staffCode(role)+' · '+r.caseStatus+' · '+text)
     t.sync=JSON.stringify([r.verdict,r.caseStatus,r.refund,r.notes.length]);t.lastCase=r.caseStatus
-    next.audit.push(next.day+' '+next.time+' · Kitchen · '+t.ref+' · '+r.caseStatus)
+    next.audit.push(next.day+' '+next.time+' · '+staffCode(role)+' · '+t.ref+' · '+r.caseStatus)
     localStorage.setItem(TDC.key,JSON.stringify(next));s=next
    }
   }
@@ -264,7 +282,7 @@ function page(){
  const from=params.get('from')||''
  const fromPath=from.split(/[?#]/)[0]
  const back=/^(?:parent|student|school|kitchen|adminpanel|canteen)[a-z0-9_-]*\.html$/.test(fromPath)?from:homes[role]+'.html'
- byId('back').href=back
+ byId('back').href=kitchen&&(!fromPath.startsWith('kitchen')||managerKitchen!== (new URLSearchParams(from.split('?')[1]||'').get('manager')==='1'))?'kitchendashboard.html'+(managerKitchen?'?manager=1':''):back
 
  panel=byId('panel')
  if(!s||family&&(role==='Student'?s.students[identity]?.disabled:s.parents[0]?.disabled))return show('<p>Return to your dashboard to start an active demo session.</p>')
@@ -274,7 +292,7 @@ function page(){
  root.querySelector('h1').textContent=family?'Help & Support':kitchen?'Meal issues':'Support centre'
  byId('actions').innerHTML=admin?btn('Support settings','policy'):''
  byId('guide').innerHTML=family?'<h2>Frequently asked questions</h2><input aria-label="Search FAQ" id="question" type="search" placeholder="Search FAQ">'+faq.map(([q,r])=>'<details><summary>'+q+'</summary><p>'+r+'</p></details>').join('')+'<p hidden id="none">Try a different search.</p>':
- '<h2>Follow-up</h2><p>'+(kitchen?'Start a review and record your solution. For an unresolved issue, send a private note to the shared canteen manager queue.':'Use internal notes to coordinate with staff. Only public updates appear in the family view.')+'</p><div class="sheet">'+esc(db.policy.mode)+' support<br>Normal follow-up · '+db.policy.hours+' h<br>Same-day meal issues · 30 min</div>'
+ '<h2>Follow-up</h2><p>'+(managerKitchen?'Review escalated meal issues here. Record operational findings for the team. Use the Manager Portal for administrative enquiries.':kitchen?'Start a review and record your solution. For an unresolved issue, send a private note to the shared canteen manager queue.':'Use internal notes to coordinate with staff. Only public updates appear in the family view.')+'</p><div class="sheet">'+esc(db.policy.mode)+' support<br>Normal follow-up · '+db.policy.hours+' h<br>Same-day meal issues · 30 min</div>'
  root.addEventListener('click',e=>{const a=e.target.closest('[data-do]')?.dataset.do;if(a)try{action(a)}catch(err){error(err)}})
  root.addEventListener('submit',e=>{e.preventDefault();submit().catch(error)})
  root.addEventListener('input',e=>{
@@ -301,8 +319,10 @@ function page(){
  }catch(e){list();error(e)}
 }
 function url(id='',childIndex){
- const url=new URL((family?(role==='Parent'?'parentsaccount':'studentaccount'):homes[role])+'.html',location.href)
+ const url=new URL((family?(role==='Parent'?'parentsaccount':'studentaccount'):kitchen?homes.Kitchen:homes[role])+'.html',location.href)
  url.searchParams.set('help','1')
+ if(managerKitchen)url.searchParams.set('manager','1')
+ if(kitchen&&params.has('slot'))url.searchParams.set('slot',params.get('slot'))
  url.searchParams.set('role',role)
  url.searchParams.set('from',dedicated?params.get('from')||homes[role]+'.html':file+location.search+location.hash)
  if(id)url.searchParams.set('order',id)
@@ -388,13 +408,13 @@ function mount(){
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>
    <footer>Demo · Use fictional information only · Emails are simulated</footer></main>`
-  document.title='Help & Support · The Digital Canteen'
+  document.title=(kitchen?'Meal Issues':'Help & Support')+' · The Digital Canteen'
   const adminTitle=document.querySelector('.header-title h1')
   if(adminTitle){adminTitle.textContent='TDC Super Admin';const subtitle=adminTitle.parentElement.querySelector('p');if(subtitle)subtitle.textContent='Support and escalation'}
   const label=document.querySelector('.portalTitle');if(label)label.textContent='Help & Support'
   const brand=document.querySelector('.familyBrand')
   if(brand)for(const node of brand.childNodes)if(node.nodeType===3&&node.textContent.trim())node.textContent='Help & Support'
-  if(role==='Canteen'){
+  if(role==='Canteen'&&!kitchen){
    window.addEventListener('click',e=>{
     const cmd=e.target.closest('[data-act^="go:"]')?.dataset.act.slice(3)
     if(!cmd||cmd==='More'||cmd==='Kitchen')return

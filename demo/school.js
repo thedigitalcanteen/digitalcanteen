@@ -126,6 +126,16 @@ function seed(){
  s.plans={'0-0':[{d:date,b:0,i:16,q:1},{d:date,b:1,i:11,q:1},{d:date,b:1,i:18,q:1}]};s.alloc={};s.delivery={};s.permissions={prepare:true,stock:true,collect:true};s.audit=[];s.account=0
  s.log.filter(x=>x.kind==='Opening'&&x.child<2).forEach(x=>x.amount+=x.child===0?10000:6150)
  s.orders.forEach(o=>o.lines=[{i:o.item,q:1}]);s.baskets={};s.active=0;s.period=0
+ // Only fresh fictional schools receive example reservations and a reported issue.
+ const example=s.orders.find(o=>o.day===day(-3)&&o.child===5)
+ if(example){example.issue='Missing meal · Student reports a missing package';example.reportedAt=date+' 07:30';example.caseStatus='Manager review'}
+ s.stock[0][1]=used(s,0,1)+2
+ s.sampleDay631=s.day=day(1)
+ for(let j=0;j<12;j++){
+  const o=reserve(s,ids[20+j],j<8?0:1,[1,2,3,4,5,6,7,8,1,1,3,4][j])
+  o.lines=[{i:o.item,q:1}]
+ }
+ s.day=date
  return s
 }
 root.TDC={settleReservation,offered,key,seed,held,available,left,used,act}
@@ -134,5 +144,5 @@ root.TDC={settleReservation,offered,key,seed,held,available,left,used,act}
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=630';document.head.append(script)
+ script.src='support.js?v=631';document.head.append(script)
 }

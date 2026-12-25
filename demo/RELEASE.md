@@ -94,3 +94,9 @@ Kitchen cards share the queue hover transition in both distribution modes. Open 
 - Manager access to Kitchen carries operator identity, workspace navigation and notification badge preferences. Demo identity and permissions are simulated in the browser.
 - The service banner covers the full day. The break selector scopes the operational cards and lower panels. Pickup shows orders needing review unless an outstanding classroom requires confirmation.
 - School days use the existing demo calendar. No separate holiday feed or new policy timeout was added.
+
+## 0.6.3.1
+- Overview issue and availability previews use explicit modal actions. Preparation shows all next-day quantities with break filters, including empty states. Only deliberate workspace controls switch portals.
+- Sticky Manager and Kitchen switches, matched logos and reduced Manager sidebar. Manager Orders supports supervision, recorded activity and contextual review. Existing demo permissions remain simulated. No new financial authority.
+- Shared Meal Issues keep role-specific actions within Kitchen. Long operational alert lists start with three prioritized records. Tighter spacing on short displays retains queue pagination.
+- Fresh fictional schools include a reported issue, low allocation and future reservations. Existing sessions retain their records. The demo uses a fixed school calendar.
