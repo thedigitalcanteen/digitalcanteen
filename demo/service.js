@@ -4,7 +4,7 @@ const icons=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3','M7 4H4v17h16V4h-3M8 2h8
 icons.push('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h18v14H3zM3 10h18M9 10v9','M4 21v-4c0-6 13-6 13 0v4M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M20 15v6','M3 5h18v13H9l-6 4zM7 10h10M7 14h6','M4 20V9M11 20V3M18 20v-7','M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M8 15v6','M4 3v6l3 3 3-3V3M7 3v18M19 21V3q-7 4-5 11h5')
 const embedded=document.currentScript.hasAttribute('data-tools')
 const scopeRoot=embedded?document.body.appendChild(document.createElement('div')).attachShadow({mode:'open'}):document
-if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=631"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
+if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=632"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
 const $=q=>scopeRoot.querySelector(q),$$=q=>Array.from(scopeRoot.querySelectorAll(q))
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
 const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'
@@ -81,7 +81,7 @@ const title=()=>({Orders:manager&&scope==='Upcoming'?'Upcoming orders':manager&&
 const stamp=()=>s.day+' '+s.time
 const stages=['In Queue','Preparing','Ready']
 const modal=$('dialog')
-function pop(title,html){modal.innerHTML='<div class="line"><h2>'+title+'</h2>'+btn('Close','close')+'</div>'+html;if(!modal.open)modal.showModal()}
+function pop(title,html){modal.classList.toggle('alerts632',title==='Alerts');modal.innerHTML='<div class="line"><h2>'+title+'</h2>'+btn('Close','close')+'</div>'+html;if(!modal.open){modal.showModal();modal.scrollTop=0}}
 let timer
 function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3400)}
 function commit(change,msg){
@@ -92,11 +92,13 @@ function commit(change,msg){
  draft.audit.push(stamp()+' · '+actor().code+' · '+msg)
  const next=JSON.stringify(draft)
  localStorage.setItem(TDC.key,next);s=draft;raw=next
+ if(editing632!==null){dirty632=false;editing632=null;term=cat632='';state632='All meals'}
+ if(msg.endsWith('allocations saved'))drafts632.clear()
  modal.close();detail=false;render();toast(msg)
 }
 function log(d,o,text){d.log.push({id:o.id,child:o.child,kind:text+' · '+actor().code,at:stamp(),amount:0})}
 function requireRole(){assert(manager,'Canteen Manager access required.')}
-const photo=(m,i)=>m.photo||(i<5&&i!==3?'images/menu/'+[3,2,1,3,4][i]+'.jpg':'')
+const photo=(m,i)=>m.photo||(!m.noImage&&i<5&&i!==3?'images/menu/'+[3,2,1,3,4][i]+'.jpg':'')
 const photoTag=(m,i)=>photo(m,i)?'<img class="thumb" alt="" src="'+escape(photo(m,i))+'">':''
 const allDays=()=>Ops.schoolDays.filter(x=>x>=s.day)
 const days=(id,val,arr=allDays())=>select(id,arr.map(x=>[x,date(x)]),val)
@@ -141,8 +143,10 @@ function render(){
  }
  const intro=page==='Orders'?s.orders.filter(o=>o.day===day&&active(o)&&matches(o)):null
  const sub=intro&&scope==='Current'?(slot<0?'All Breaks':s.breaks[slot].name+' · '+s.breaks[slot].service)+' · '+intro.length+' orders · '+intro.filter(o=>['Collected','Delivered'].includes(o.status)).length+' completed':escape(s.school)+' · '+date(s.day)
- $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'<span class="name631">Canteen Manager<small>'+escape(actor().name)+'</small></span>':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock'].includes(page)?'':slots('slot',slot))+(!manager?bell():btn(icon(7)+'<span>Kitchen<span class="wide631"> Operations</span></span><span aria-hidden="true">→</span>','go:Kitchen','switch631'))+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(!manager&&(page==='Orders'||page==='Upcoming')?btn(icon(7)+'Prep list','go:Prep list','gold'):'')+'</div><div id="view"></div></div>'
+ $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'<span class="name631">Canteen Manager<small>'+escape(actor().name)+'</small></span>':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock','Menu'].includes(page)?'':slots('slot',slot))+(!manager?bell():btn(icon(7)+'<span>Kitchen<span class="wide631"> Operations</span></span><span aria-hidden="true">→</span>','go:Kitchen','switch631'))+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(!manager&&(page==='Orders'||page==='Upcoming')?btn(icon(7)+'Prep list','go:Prep list','gold'):'')+'</div><div id="view"></div></div>'
  $('#view').innerHTML=({Dashboard:dashboard,Orders:orders,Upcoming:orders,History:orders,'Prep list':prep,Staff:staff,Menu:menu,Stock:stock,Reports:reports,Requests:requests,Alerts:requests,Settings:settings})[page]()
+ if(page==='Menu')$('.intro').insertAdjacentHTML('beforeend',btn('＋ Add New Meal','editMeal:new','gold add632'))
+ if(page==='Stock')totals632()
 }
 
 function bell(){
@@ -567,48 +571,126 @@ function printLog(){pop('Print history',!labels.some(o=>o.printed?.length)?empty
 let stockFilter='All items',stockSlot=slot>=0?slot:0
 const categories=['Bakery','Burgers','Beverages','Chicken','Pizza','Other']
 const category=m=>m.category||categories[/burger/i.test(m.name)?1:/juice|milk|water/i.test(m.name)?2:/pizza/i.test(m.name)?4:/chicken/i.test(m.name)?3:/croissant|sandwich|wrap|bread|pancake/i.test(m.name)?0:5]
-function menu(){
- const cards=s.menu.map((m,i)=>!match(m.name,category(m))?'':'<section class="sheet"><div class="line">'+photoTag(m,i)+'<div><h3>'+escape(m.name)+'</h3><p>'+money(m.price)+' · '+category(m)+'</p></div></div><p>'+escape(m.description||'')+'</p><small>'+(m.paused?'Suspended':s.breaks.map((_,b)=>TDC.offered(s,day,b,i)?'B'+(b+1)+' · '+Ops.left(s,day,b,i)+' left':'B'+(b+1)+' · Off').join(' / '))+'</small>'+bar(btn('Edit','editMeal:'+i)+btn(m.paused?'Resume':'Suspend','pause:'+i))+'</section>').join('')
- return filters(search('Search name or category'),days('day',day),btn('Add meal','editMeal:new','gold'))+'<div class="catalog">'+(cards||empty('No matching meals.'))+'</div>'
+let layout632=localStorage.menuLayout632||'Grid',state632='All meals',cat632='',editing632=null,dirty632=false,removed632=false
+const drafts632=new Map()
+const cats632=()=>s.categories632||[...new Set(categories.concat(s.menu.map(category)))]
+const controls632=(names,value,key)=>names.map((v,i)=>btn(escape(v),key+':'+i,v===value?'gold':'outline')).join('')
+const count632=(label,n,key)=>btn('<small>'+label+'</small><strong>'+n+'</strong>',key,'metric632')
+const affected632=i=>s.orders.filter(o=>o.day>=s.day&&active(o)&&!historic(o)&&lines(o).some(l=>l.i===+i)).length
+const states632=['All meals','Active','Suspended']
+function availability632(i,d){
+ return [0,1].map(b=>'<p>Break '+(b+1)+' · '+(TDC.offered(s,d,b,+i)?Math.max(0,Ops.left(s,d,b,+i))+' left':'Unavailable')+'</p>').join('')
 }
+function menu(){
+ const paused=s.menu.filter(m=>m.paused).length
+ const cards=s.menu.map((m,i)=>{
+ if(!match(m.name,category(m))||cat632&&category(m)!==cat632||state632==='Active'&&m.paused||state632==='Suspended'&&!m.paused)return ''
+ return '<article><div class="product632">'+(photoTag(m,i)||'<span class="fallback632">'+icon(7)+'</span>')+'<div><small>'+escape(category(m))+'</small><h3>'+escape(m.name)+'</h3><b>'+money(m.price)+'</b></div></div><div class="meta632"><span class="tag632 '+(m.paused?'off':'')+'">'+(m.paused?'Suspended':'Active')+'</span> '+(m.slots||[0,1]).map(x=>'Break '+(x+1)).join(' · ')+'<p>'+(m.days||[1,2,3,4,5]).map(x=>['','Mon','Tue','Wed','Thu','Fri'][x]).join(' · ')+'</p></div><div class="actions632">'+btn('Edit meal','editMeal:'+i)+btn('View','view632:'+i)+btn('Price','price632:'+i)+btn(m.paused?'Reactivate':'Suspend','pause:'+i)+'</div></article>'
+ }).join('')
+ return '<div class="work632"><div class="metrics632">'+states632.map((n,i)=>count632(n,[s.menu.length,s.menu.length-paused,paused][i],'state632:'+i)).join('')+'</div>'+filters(search('Search meals or categories'),select('cat632',[['','All categories'],...cats632()],cat632),select('state632',states632,state632),btn('Categories','cats632'),controls632(['Grid','List'],layout632,'layout632'))+'<div class="products632 '+layout632+'">'+(cards||empty('No matching meals.'))+'</div></div>'
+}
+function manage632(){
+ pop('Manage categories',cats632().map((c,i)=>{
+ const n=s.menu.filter(m=>category(m)===c).length
+ return '<div class="actions632">'+input('rename632'+i,c,'text','aria-label="Category '+(i+1)+'" maxlength="36"')+btn('Rename','rename632:'+i)+(n?'<small>'+n+' meals</small>':btn('Delete','delete632:'+i))+'</div>'
+ }).join('')+field('New category',input('add632','','text','maxlength="36"'))+btn('Add category','rename632:new','gold'))
+}
+const nutrients632=['Energy (kcal)','Protein (g)','Carbohydrates (g)','Fat (g)']
+const declarations632=['Not yet verified','Declared allergens','No listed allergens declared by provider']
+const price632=()=>{const v=$v('price'),n=Math.round(Number(v)*100);assert(/^\d+(\.\d{1,2})?$/.test(v)&&Number.isSafeInteger(n)&&n>0,'Enter a positive AED price with up to two decimal places.');return n}
+function mealForm(i){
+ const m=s.menu[i]||{},n=affected632(i)
+ $('.add632')?.remove();editing632=i;dirty632=removed632=false
+ $('.intro h1').textContent=m.name?'Edit Meal':'Add New Meal'
+ $('#view').innerHTML='<div class="work632">'+bar(btn('← Menu Management','exit632'))+(n?warn(n+' active orders retain their original name and price. Review availability and food information before saving.'):'')+
+ '<div class="editor632"><div class="sheet">'+bar(['Meal details','Food information','Availability'].map((t,k)=>btn(t,'tab632:'+k,k?'outline':'gold')).join(''))+
+ '<section>'+field('Meal name',input('product',m.name,'text','maxlength="65"'))+'<div class="pair632">'+field('Price (AED)',input('price',m.price?m.price/100:'','number','step=".01" min=".01"'))+field('Category',select('category',cats632(),m.name?category(m):cats632()[0]))+'</div>'+field('Description',input('description',m.description,'text','maxlength="240"'))+field('Upload or replace image · JPEG or PNG',input('photo','','file','accept="image/jpeg,image/png"'))+btn('Remove image','remove632')+bar(btn('Continue →','tab632:1'))+'</section>'+
+ '<section hidden>'+field('Ingredients',input('ingredients',m.ingredients))+field('Allergen declaration',select('declaration',declarations632,m.declaration))+
+ '<div id="known632">'+checks('allergy',['Wheat','Milk','Eggs','Peanuts','Tree nuts','Soy','Sesame','Fish','Crustaceans','Mustard'].map((x,j)=>[j,x]),m.allergy||[])+field('Additional or previous declaration',input('other632',m.other632??m.allergens))+'</div>'+field('Cross-contact information',input('contact632',m.contact632))+
+ '<h3>Nutrition</h3>'+field('Values supplied by provider',select('basis',['Per portion','Per 100 g'],m.basis))+'<div class="pair632">'+nutrients632.map((v,j)=>field(v,input('nut'+j,m.values632?.[j],'number','min="0" step="any" placeholder="Not provided"'))).join('')+'</div>'+field('Additional nutrition information',input('notes632',m.notes632??m.nutrition))+bar(btn('Continue →','tab632:2'))+'</section>'+
+ '<section hidden><h3>School days</h3>'+checks('days',[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri']],m.days)+'<h3>Breaks</h3>'+checks('slots',[[0,'Break 1'],[1,'Break 2']],m.slots)+'<div class="pair632">'+field('From',input('from',m.from,'date'))+field('Until',input('until',m.until,'date'))+'</div><p>Set daily quantities in Stock & Availability.</p></section>'+
+ '<div class="actions632">'+btn('Cancel','exit632')+btn(m.name?'Save changes':'Create meal','saveMeal:'+i,'gold')+'</div></div><div class="sheet preview632"><h3>Family menu preview</h3><div class="product632"><img class="thumb" id="image632" alt=""><div id="summary632"></div></div><p id="desc632"></p><small id="schedule632"></small></div></div></div>'
+ const src=photo(m,i);if(src)$('#image632').src=src
+ $('#image632').hidden=!src
+ $('#view').oninput=e=>{
+ dirty632=true
+ if(e.target.id==='photo'&&e.target.files.length){if($('#image632').src.startsWith('blob:'))URL.revokeObjectURL($('#image632').src);$('#image632').src=URL.createObjectURL(e.target.files[0]);$('#image632').hidden=false;removed632=false}
+ preview632()
+ }
+ preview632();scrollTo(0,0)
+}
+function preview632(){
+ $('#known632').hidden=$('#declaration').selectedIndex!==1&&!$v('other632')&&!$('#known632 input:checked')
+ $('#summary632').innerHTML='<b>'+escape($v('product')||'Meal name')+'</b><p>'+escape($v('category'))+'</p>'+money(Math.round(100*+$v('price')))
+ $('#desc632').textContent=$v('description')
+ $('#schedule632').textContent=$$('#view input:checked').filter(el=>el.name!=='allergy').map(el=>el.parentNode.textContent.trim()).join(' · ')
+}
+function leave632(){
+ if((dirty632||drafts632.size)&&!confirm('Discard unsaved changes?'))return false
+ editing632=null;dirty632=false;drafts632.clear();return true
+}
+window.addEventListener('beforeunload',e=>{if(dirty632||drafts632.size){e.preventDefault();e.returnValue=''}})
 function checks(key,labels,values){
  return bar(labels.map(([n,label])=>'<label><input type="checkbox" name="'+key+'" value="'+n+'" '+(!values||values.includes(n)?'checked':'')+'>'+label+'</label>').join(''))
 }
-function mealForm(i){
- const m=s.menu[i]||{name:'',price:0}
- const upcoming=s.orders.filter(o=>o.day>=s.day&&active(o)&&!historic(o)&&lines(o).some(l=>l.i===+i))
- pop(m.name?'Edit meal':'Add meal',(upcoming.length?warn(upcoming.length+' active orders keep their original name and price. Check affected dates before changing availability.'):'')+field('Product name',input('product',escapeText(m.name),'text','maxlength="65"'))+'<div class="grid">'+field('AED',input('price',m.price/100,'number','min="0.01" step="0.01"'))+field('Category',select('category',categories,category(m)))+'</div>'+['description','ingredients','allergens','nutrition'].map(k=>field(k[0].toUpperCase()+k.slice(1),input(k,m[k]||'','text','maxlength="240"'))).join('')+field('Image · JPEG or PNG',input('photo','','file','accept="image/jpeg,image/png"'))+'<div class="grid">'+field('From',input('from',m.from,'date'))+field('Until',input('until',m.until,'date'))+'</div>'+checks('days',[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri']],m.days)+checks('slots',[[0,'B1'],[1,'B2']],m.slots)+field('Low-stock warning at',input('threshold',m.threshold??3,'number'))+bar(btn('Save meal','saveMeal:'+i,'gold')))
-}
-function escapeText(x){return x||''}
 async function saveMeal(i){
  requireRole();assert(s.permissions.stock,'Menu changes disabled.')
- const m={...s.menu[i],price:Math.round(+$v('price')*100),name:$v('product'),threshold:+$v('threshold')}
- assert(m.name&& !/[<>]/.test(m.name)&&Number.isSafeInteger(m.price)&&m.price>0&&Number.isInteger(m.threshold)&&m.threshold>=0,'Enter a valid product name, positive price and warning threshold.')
- for(const k of ['category','description','ingredients','allergens','nutrition','from','until'])m[k]=$v(k)
+ const m={...s.menu[i],price:price632(),name:$v('product')}
+ assert(m.name&&!/[<>]/.test(m.name),'Enter a valid meal name.')
+ for(const k of ['category','description','ingredients','from','until','other632','contact632','notes632','basis','declaration'])m[k]=$v(k)
+ m.allergy=$$('input[name=allergy]:checked').map(x=>+x.value)
+ const names=$$('input[name=allergy]:checked').map(x=>x.parentNode.textContent.trim()).concat(m.other632).filter(Boolean)
+ assert(m.declaration!==declarations632[1]||names.length,'Declare at least one allergen.')
+ assert(m.declaration!==declarations632[2]||!names.length,'Clear previous declarations or choose declared allergens.')
+ m.allergens=[m.declaration===declarations632[1]?'Contains':m.declaration,...names,m.contact632&&'Cross-contact: '+m.contact632].filter(Boolean).join(' · ')
+ m.values632=nutrients632.map((_,j)=>{const v=$v('nut'+j);assert(+v>=0&&Number.isFinite(+v),'Check nutritional values.');return v})
+ m.nutrition=[m.values632.some(Boolean)?m.basis:'',...m.values632.map((v,j)=>v&&nutrients632[j]+': '+v),m.notes632].filter(Boolean).join(' · ')
+ if(removed632){m.photo='';m.noImage=true}
  assert(!m.from||!m.until||m.from<=m.until,'End date precedes start.')
  for(const k of ['days','slots']){m[k]=$$('input[name='+k+']:checked').map(x=>+x.value);assert(m[k].length,'Choose days and breaks.')}
  const file=$('#photo').files[0]
  if(file){
- const image=await createImageBitmap(file),c=document.createElement('canvas')
- c.width=320;c.height=Math.min(400,Math.round(image.height*320/image.width));c.getContext('2d').drawImage(image,0,0,c.width,c.height)
+ assert(["image/png","image/jpeg"].includes(file.type),"Use JPEG or PNG.");m.noImage=false
+ const version=raw,image=await createImageBitmap(file),c=document.createElement('canvas')
+ assert(editing632===i&&version===raw,'The editor changed. Please retry.');c.width=320;c.height=Math.min(400,Math.round(image.height*320/image.width));c.getContext('2d').drawImage(image,0,0,c.width,c.height)
  m.photo=c.toDataURL('image/jpeg',.76)
  }
  commit(d=>{
- if(i==='new'){const index=d.menu.push(m)-1;d.stock.forEach(row=>row.push(0));for(const date of allDays())for(const b of [0,1])d.alloc[date+'-'+b+'-'+index]=0}
+ if(i==='new'){m.baseline632=0;d.menu.push(m);d.stock.forEach(row=>row.push(0))}
  else{
- for(const o of d.orders)for(const l of o.lines)if(l.i===+i){l.price??=d.menu[i].price;l.name??=d.menu[i].name}
+ priceChange632(d,i,m.price)
  d.menu[i]=m
  }
  },i==='new'?'Added · allocate stock to enable ordering':'Menu saved')
 }
-function stock(){
- const b=stockSlot
- const rows=s.menu.flatMap((m,i)=>{
- const n=Ops.stock(s,day,b,i),used=Ops.committed(s,day,b,i),left=n-used,off=!TDC.offered(s,day,b,i)
- if(stockFilter==='Running low'&&(off||left<=0||left>(m.threshold??3))||stockFilter==='Sold out'&&(off||left>0)||!match(m.name)||stockFilter==='Low / sold out'&&left>(m.threshold??3)||stockFilter==='Suspended'&&!off)return []
- return [[escape(m.name)+(off?'<p class="red">Unavailable'+(used?' · '+used+' committed':'')+'</p>':''),input('qty'+i,n,'number','min="0" max="999" aria-label="Allocation '+i+'" data-stock="'+i+'"'),used,'<strong class="'+(left<=(m.threshold??3)?'red':'')+'">'+left+'</strong>']]
+function stockData632(){
+ return s.menu.map((m,i)=>{
+ const n=drafts632.get(i)??Ops.stock(s,day,stockSlot,i),used=Ops.committed(s,day,stockSlot,i),left=n-used,off=!TDC.offered(s,day,stockSlot,i)
+ const status=n===''||!Number.isInteger(+n)||+n<0||+n>999?'Invalid':left<0?'Shortage':off?'Suspended':!left?'Sold out':left<=(m.threshold??3)?'Running low':'Available'
+ return {m,i,n,used,left,status,off}
  })
- return (['Running low','Sold out'].includes(stockFilter)&&day===s.day&&slot<0?bar(s.breaks.map((br,i)=>btn('Break '+(i+1)+' · '+stocks630().filter(x=>!x.off&&x.b===i&&(stockFilter==='Running low'?x.left>0:x.left<=0)).length,'stock630:'+i,stockSlot===i?'gold':'outline')).join('')):'')+filters(days('day',day),slots('stockSlot',b,false),search('Search stock'),select('stockFilter',['All items','Running low','Sold out','Low / sold out','Suspended'],stockFilter))+bar(btn('Save allocations','saveStock','gold')+btn('Copy day / week','copyStock'))+box('Digital allocation',table(['Item','Allocated','Committed','Left'],rows))
+}
+function stock(){
+ const data=stockData632()
+ const rows=data.filter(x=>match(x.m.name)&&(!stockFilter||stockFilter==='All items'||stockFilter===x.status||stockFilter==='Low / sold out'&&!x.off&&x.left<=(x.m.threshold??3))).map(({m,i,n,used})=>[
+ '<b>'+escape(m.name)+'</b>',input('qty'+i,n,'number','min="0" max="999" aria-label="Allocation '+i+'" data-stock="'+i+'"'),used,'<b id="left632'+i+'"></b>','<span id="status632'+i+'"></span>',btn('Configure','config632:'+i)])
+ return '<div class="work632"><div class="metrics632" id="totals632"></div>'+filters(days('day',day),select('stockSlot',[[0,'Break 1'],[1,'Break 2']],stockSlot),search('Search stock'),select('stockFilter',['All items','Available','Running low','Sold out','Shortage','Low / sold out','Suspended'],stockFilter))+
+ '<div class="actions632 save632"><strong id="pending632"></strong>'+btn('Reset','reset632')+btn('Copy day / week','copyStock')+btn('Save allocations','saveStock','gold')+'</div>'+box('Meal allocations',rows.length?table(['Meal','Allocated','Committed','Left','Status','Settings'],rows):empty('No matching meals.'))+'</div>'
+}
+function totals632(){
+ const data=stockData632(),count=t=>data.filter(x=>x.status===t).length
+ $('#totals632').innerHTML=['Allocated portions','Committed portions','Running low','Sold out'].map((label,i)=>count632(label,[data.reduce((a,x)=>a+(x.status==='Invalid'?0:+x.n),0),data.reduce((a,x)=>a+x.used,0),count(label),count(label)][i],'total632:'+i)).join('')
+ $('#pending632').textContent=drafts632.size+' modified'+(count('Shortage')?' · '+count('Shortage')+' shortage(s)':'')+(count('Invalid')?' · Check quantities':'')
+ for(const {i,left,status,off} of data){
+ const tag=$('#status632'+i);if(!tag)continue
+ $('#left632'+i).textContent=off||status==='Invalid'?0:Math.max(0,left)
+ tag.textContent=status+(status==='Shortage'?' · '+(-left)+' short':'')
+ tag.className='tag632 '+(status==='Available'?'':status==='Running low'?'low':'off')
+ }
+}
+function priceChange632(d,i,price){
+ for(const o of d.orders)for(const l of o.lines)if(l.i===+i){l.price??=d.menu[i].price;l.name??=d.menu[i].name}
+ d.menu[i].price=price
 }
 function allocate(changes){
  requireRole();assert(s.permissions.stock,'Stock changes disabled.')
@@ -638,6 +720,8 @@ async function act(action){
  const [cmd,id,extra]=action.split(':'),o=current(id)
  if(['editMeal','saveMeal','pause','staff','toggle','requestManager','addManager','saveStaff','copyStock','copy','saveStock'].includes(cmd))requireRole()
  if(page==='Dashboard'&&cmd==='up630')cmSlot=slot
+ if(cmd==='go'&&id!=='More'&&manager&&!leave632())return
+ if(['rename632','delete632','applyPrice632','toggle632','defaults632','confirm632'].includes(cmd)||['pause','copyStock','copy','saveStock','editMeal'].includes(cmd)){requireRole();assert(s.permissions.stock,'Menu and stock changes disabled.')}
  switch(cmd){
  case 'stock630':stockSlot=+id;break
  case 'reset630':cmReview='';term='';showAll=true;break
@@ -730,19 +814,57 @@ async function act(action){
  case 'labels':return labelDialog(o)
  case 'preview':return printLabels()
  case 'printLog':if(!embedded&&page==='Settings')labels=s.orders;return printLog()
- case 'editMeal':return mealForm(id)
+ case 'editMeal':modal.close();return mealForm(id)
  case 'saveMeal':return saveMeal(id)
+ case 'view632':{
+ const m=s.menu[id]
+ return pop('Meal details','<h3>'+escape(m.name)+'</h3>'+photoTag(m,id)+'<p>'+money(m.price)+' · '+escape(category(m))+'</p>'+[m.description,m.ingredients,m.allergens,m.nutrition].filter(Boolean).map(x=>'<p>'+escape(x)+'</p>').join('')+field('Availability',days('reviewDate632',s.day))+ '<div data-review632="'+id+'">'+availability632(id,s.day)+'</div>'+btn('Edit meal','editMeal:'+id,'gold'))
+ }
+ case 'layout632':localStorage.menuLayout632=layout632=+id?'List':'Grid';break
+ case 'state632':state632=states632[id];break
+ case 'total632':stockFilter=['All items','All items','Running low','Sold out'][id];break
+ case 'reset632':drafts632.clear();break
+ case 'cats632':return manage632()
+ case 'rename632':case 'delete632':{
+ const cats=cats632().slice(),old=cats[id],name=cmd==='delete632'?'':$v(id==='new'?'add632':'rename632'+id)
+ if(cmd==='delete632'){assert(cats.length>1&&!s.menu.some(m=>category(m)===old),'Reassign meals first.');cats.splice(+id,1)}
+ else{
+ assert(name&&!/[<>]/.test(name)&&!['all items','all categories',...cats.filter((_,k)=>k!==+id).map(x=>x.toLowerCase())].includes(name.toLowerCase()),'Choose a unique category name.')
+ if(id==='new')cats.push(name);else cats[id]=name
+ }
+ cat632=''
+ commit(d=>{d.categories632=cats;for(const m of d.menu)m.category=category(m)===old?name:category(m)},'Categories updated')
+ return manage632()
+ }
+ case 'exit632':if(!leave632())return;break
+ case 'tab632':
+ $$('.editor632 section').forEach((el,j)=>el.hidden=j!==+id)
+ $$('.editor632 .actions:first-child button').forEach((el,j)=>el.className=j===+id?'gold':'outline')
+ scrollTo(0,0);return
+ case 'remove632':removed632=dirty632=true;$('#photo').value='';$('#image632').hidden=true;return
+ case 'price632':return pop('Update price',field(escape(s.menu[id].name)+' · AED',input('price',s.menu[id].price/100,'number','step=".01"'))+warn(affected632(id)+' active orders retain their original price.')+btn('Update price','applyPrice632:'+id,'gold'))
+ case 'applyPrice632':return commit(d=>priceChange632(d,id,price632()),'Price updated')
  case 'pause':{
- assert(s.permissions.stock,'Stock changes disabled.')
- const n=s.orders.filter(o=>o.day>=s.day&&!historic(o)&&lines(o).some(l=>l.i===+id)).length
- if(!s.menu[id].paused&&!confirm('Suspend new sales? '+n+' active orders will still need fulfilment.'))return
- return commit(d=>d.menu[id].paused=!d.menu[id].paused,'Availability updated')}
- case 'saveStock':return allocate($$('[data-stock]').map(el=>[day,stockSlot,+el.dataset.stock,el.value===''?-1:+el.value]))
- case 'copyStock':return pop('Copy saved allocations',warn('Both breaks will be copied from '+date(day)+'. Unsaved edits are excluded.')+field('Period',select('copyRange',['Day','Week'],'Day'))+field('Destination',days('target',nextDay()))+btn('Review copy','copy','gold'))
- case 'copy':{
- const d=$v('target'),weekly=$v('copyRange')==='Week',source=weekly?week(day):[day],target=weekly?week(d):[d]
- assert(target[0]>=s.day&&target[0]!==source[0],'Choose a different day or full week from today onwards.')
- if(!confirm('Replace both breaks for '+target.map(date).join(', ')+'?'))return
+ const verb=s.menu[id].paused?'Reactivate':'Suspend'
+ return pop(verb+' meal',warn(escape(s.menu[id].name)+' · '+affected632(id)+' active orders remain unchanged. '+(s.menu[id].paused?'Resume sales on eligible dates.':'Stop new sales.'))+btn(verb,'toggle632:'+id,'gold'))
+ }
+ case 'toggle632':return commit(d=>d.menu[id].paused=!d.menu[id].paused,'Availability updated')
+ case 'config632':{
+ const m=s.menu[id]
+ return pop('Stock configuration','<h3>'+escape(m.name)+'</h3>'+warn('Defaults apply to future school days without saved allocations. Leave blank to retain the original baseline.')+[0,1].map(b=>field('Break '+(b+1)+' default',input('default632'+b,m.defaults632?.[b],'number','min="0" max="999"'))).join('')+field('Low-stock warning at',input('threshold',m.threshold??3,'number'))+btn('Save configuration','defaults632:'+id,'gold'))
+ }
+ case 'defaults632':return commit(d=>{
+ const m=d.menu[id],num=k=>{const v=$v(k);assert(v!==''&&Number.isInteger(+v)&&+v>=0&&+v<=999,'Use whole portions from 0 to 999.');return +v}
+ m.threshold=num('threshold')
+ m.defaults632=[0,1].map(b=>$v('default632'+b)===''?null:num('default632'+b))
+ for(const date of allDays().slice(1))for(const b of [0,1])assert(Ops.stock(d,date,b,+id)>=Ops.committed(d,date,b,+id),'Default would cause a shortage on '+date)
+ },'Stock configuration saved')
+ case 'saveStock':assert(drafts632.size,'No changed quantities.');return allocate([...drafts632].map(([i,v])=>[day,stockSlot,i,v===''?-1:+v]))
+ case 'copyStock':assert(!drafts632.size,'Save or reset changes before copying.');return pop('Copy saved allocations',warn('Copy both breaks from '+date(day)+'. Orders are never copied.')+field('Period',select('copyRange',['Day','Week'],'Day'))+field('Destination',days('target',nextDay()))+btn('Review copy','copy','gold'))
+ case 'copy':case 'confirm632':{
+ const d=id||$v('target'),weekly=id?extra==='week':$v('copyRange')==='Week',source=weekly?week(day):[day],target=weekly?week(d):[d]
+ assert(target.length===source.length&&target[0]>=s.day&&target[0]!==source[0],'Choose a different day or full week from today onwards.')
+ if(!id)return pop('Confirm copy',warn('Replace saved quantities for both breaks on '+target.map(date).join(', ')+'? Confirmed commitments are protected.')+btn('Replace allocations','confirm632:'+d+':'+(weekly?'week':'day'),'gold'))
  return allocate(source.flatMap((v,j)=>[0,1].flatMap(b=>s.menu.map((_,i)=>[target[j],b,i,Ops.stock(s,v,b,i)]))))}
  case 'staff':return pop('Kitchen staff',field('Name',input('staffName',s.staff[id]?.name||''))+btn('Save','saveStaff:'+id,'gold'))
  case 'saveStaff':case 'addManager':{
@@ -758,9 +880,20 @@ async function act(action){
  }
  render()
 }
-function fail(err){alert(err.message)}
+function fail(err){
+ if(!manager||!['Menu','Stock'].includes(page))return alert(err.message)
+ const root=modal.open?modal:$('#view')
+ root.querySelector('.err632')?.remove()
+ root.insertAdjacentHTML('afterbegin','<p role="alert" class="err632">'+escape(err.message)+'</p>')
+ root.firstChild.scrollIntoView({block:'center'})
+}
 scopeRoot.addEventListener('click',e=>{const btn=e.target.closest('[data-act]');if(btn)act(btn.dataset.act).catch(fail)})
 scopeRoot.addEventListener('input',e=>{
+ if(e.target.hasAttribute('data-stock')){
+ const i=+e.target.dataset.stock,v=e.target.value
+ if(v===String(Ops.stock(s,day,stockSlot,i)))drafts632.delete(i);else drafts632.set(i,v)
+ totals632();return
+ }
  if(embedded&&e.target.id==='term'){term=e.target.value;pop('Alerts',requests());$('#term').focus();return}
  if(e.target.id==='term'){term=e.target.value;const n=e.target.selectionStart;render();$('#term').focus({preventScroll:true});$('#term').setSelectionRange(n,n)}
 })
@@ -768,12 +901,15 @@ scopeRoot.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='scan
 scopeRoot.addEventListener('change',e=>{
  const v=e.target.value
  switch(e.target.id){
+ case 'reviewDate632':{const el=$('[data-review632]');el.innerHTML=availability632(el.dataset.review632,v);return}
+ case 'state632':state632=v;break
+ case 'cat632':cat632=v;break
  case 'badge630':localStorage['cm630badge:'+actor().code]=e.target.checked?'on':'off';return
  case 'slot':slot=+v;ss[ns+'slot']=slot;params.set('slot',v);history.replaceState(null,'','?'+params+location.hash);if(slot>=0)stockSlot=slot;break
- case 'day':day=v;break
+ case 'day':if(drafts632.size&&!leave632()){e.target.value=day;return}day=v;break
  case 'range':range=v;break
  case 'room':if(embedded){room=v;return pop('Alerts',requests())}ss[ns+'room']=room=v;break
- case 'stockSlot':stockSlot=slot=+v;ss[ns+'slot']=slot;break
+ case 'stockSlot':if(drafts632.size&&!leave632()){e.target.value=stockSlot;return}stockSlot=slot=+v;ss[ns+'slot']=slot;break
  case 'stockFilter':stockFilter=v;break
  case 'paperLabel':labelFormat=localStorage.label6=v;return
  case 'paper':format=localStorage.paper6=v;if(embedded)return;break
@@ -782,6 +918,7 @@ scopeRoot.addEventListener('change',e=>{
  detail=false;render()
 })
 function route(){
+ if(!leave632()){history.replaceState(null,'','#'+page);return}
  if(!location.hash&&file==='kitchenreadyforpick')stage='Ready'
  if(!location.hash&&file==='kitchenunderprocess')stage='Preparing'
  const hash=decodeURIComponent(location.hash.slice(1))
@@ -796,7 +933,7 @@ if(embedded){
  const o=current(opts.id)
  if(command==='settingsData')return {papers,sizes,openAlerts:alerts().length}
  if(command==='printLog'){labels=s.orders;page='Settings';return printLog()}
- if(command==='alerts')return pop('Alerts',requests())
+ if(command==='alerts'){term=room='';showAll=false;return pop('Alerts',requests())}
  if(command==='classBag'){
   const rows=s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&['In Queue','Preparing','Ready'].includes(status(r)))
   assert(rows.length&&cls(o),'No active classroom orders.')
@@ -818,7 +955,7 @@ if(embedded){
 window.addEventListener('pageshow',e=>{if(e.persisted&&raw!==localStorage.getItem(TDC.key))location.reload()})
 window.addEventListener('hashchange',route)
 window.addEventListener('resize',()=>{if(actor())nav()})
-window.addEventListener('storage',e=>{if(e.key===TDC.key){if(modal.open||page==='Stock'){toast('Data changed. Reload before saving.');return}location.reload()}})
+window.addEventListener('storage',e=>{if(e.key===TDC.key){if(modal.open||page==='Stock'||dirty632){toast('Data changed. Reload before saving.');return}location.reload()}})
 document.body.className=manager?'manager':'kitchen'
 route()
 if(manager&&ss.cm631state){

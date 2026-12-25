@@ -1,8 +1,10 @@
 function familyMenu(host,source){
  const categories=['All items','Bakery','Burgers','Beverages','Chicken','Pizza','Other']
+ const base632=categories.slice(),data632=source().s
+ if(data632.categories632)categories.splice(1,6,...data632.categories632)
  const group=name=>/burger/i.test(name)?2:/juice|milk|water/i.test(name)?3:/pizza/i.test(name)?5:/chicken/i.test(name)?4:/croissant|sandwich|wrap|bread|pancake/i.test(name)?1:6
  host.innerHTML=`<div class="qmPanel"><div class="qmTools"><input type="search" aria-label="Search the menu" placeholder="Search the menu"><select aria-label="Availability"><option value="">All items</option><option value="yes">Available</option><option value="no">Sold out</option></select></div>
- <div class="qmCategories">${categories.map(c=>'<button>'+c+'</button>').join('')}</div>
+ <div class="qmCategories">${categories.map(c=>'<button>'+c.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</button>').join('')}</div>
  <button id="recentLink">Recent orders ↓</button><h2 id="qmTitle"></h2><div class="qmRows"></div></div>`
  const get=x=>host.querySelector(x),search=get('input'),filter=get('select'),rows=get('.qmRows')
  const cats=[...host.querySelectorAll('.qmCategories button')]
@@ -20,7 +22,7 @@ function familyMenu(host,source){
   let count=0
   for(const i of [1,0,2,4,3,...s.menu.slice(5).map((_,j)=>j+5)]){
    const m=s.menu[i],blocked=Ops.blocked(s,s.active,i),n=open&&!blocked?stock(i):0
-   if(category!==categories[0]&&category!==(m.category||categories[group(m.name)])||!m.name.toLowerCase().includes(search.value.trim().toLowerCase())||filter.value&&((filter.value==='yes')!==(n>0)))continue
+   if(category!==categories[0]&&category!==(m.category||base632[group(m.name)])||!m.name.toLowerCase().includes(search.value.trim().toLowerCase())||filter.value&&((filter.value==='yes')!==(n>0)))continue
    if(++count>limit)continue
    const row=document.createElement('article'),qty=cart.find(l=>l.i===i)?.q||0
    row.className='menu-card qmItem'
@@ -33,7 +35,7 @@ function familyMenu(host,source){
    const button=row.lastChild
    button.disabled=qty>=n
    button.textContent=blocked?'Blocked':!open?(d?'Closed':'Choose day'):!n?'Sold out':qty>=n?'Limit reached':'+ Add to cart'
-   if(m.photo)row.firstChild.src=m.photo;else thumbnail(row.firstChild,i);
+   if(m.noImage)row.firstChild.hidden=true;else if(m.photo)row.firstChild.src=m.photo;else thumbnail(row.firstChild,i);
  if(m.description||m.allergens||m.ingredients||m.nutrition){
  const info=document.createElement('details'),summary=document.createElement('summary')
  summary.textContent='Meal information';info.append(summary)

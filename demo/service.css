@@ -355,3 +355,55 @@ dialog:has(.review631)::backdrop{background:#19170f85}
 .review631 .list631{max-height:23dvh}
 }
 @media(max-width:370px){.review631 .trio631{padding-inline:3px}.review631 .head631{gap:6px}}
+
+/* 0.6.3.2 catalog and allocation workspace */
+.work632{container-type:inline-size;min-width:0;overflow-wrap:anywhere}
+.work632 [hidden]{display:none!important}
+.metrics632,.products632,.editor632,.pair632{display:grid;gap:14px;margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+.metrics632 .metric632{background:white;border:1px solid #eae8e0;border-radius:15px;justify-content:space-between;text-align:left;padding:14px 18px}
+.metric632 strong{font-size:24px}
+.metric632 small,.work632 small{color:#756b59;font-size:13px}
+.products632{grid-template-columns:repeat(4,minmax(0,1fr))}
+.products632 article{border:1px solid #e8e6df;border-radius:17px;background:white;padding:15px;display:flex;flex-direction:column;gap:14px;transition:box-shadow .32s,transform .32s}
+.products632 article:hover{box-shadow:0 7px 18px #422e0a10;transform:translateY(-2px)}
+.product632,.actions632,.meta632{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.product632>div,.actions632 input{flex:1;min-width:90px}
+.product632 .thumb,.fallback632{width:64px;height:64px;border-radius:13px;object-fit:cover;background:#faf3df;color:#91722a;display:grid;place-items:center}
+.product632 h3{font-size:16px;margin:5px 0}
+.actions632{gap:5px;margin:10px 0}
+.products632 .actions632{margin:auto 0 0;border-top:1px solid #eee;padding-top:10px}
+.products632 button{font-size:13px;padding:8px;min-height:40px;flex:auto;justify-content:center}
+.products632 button:first-child,.tag632.low{background:#fff4cf;color:#745715}
+.products632.List{grid-template-columns:1fr}
+.products632.List article{display:grid;grid-template-columns:1fr 1fr auto;align-items:center}
+.products632.List .actions632{border:none;padding:0;margin:0}
+.meta632{font-size:13px;color:#716d64}
+.meta632 p{width:100%;margin:0}
+.tag632{font-size:13px;font-weight:bold;background:#e7f6ed;color:#22623e;border-radius:8px;padding:5px 8px;display:inline-block}
+.tag632.off,.err632{color:#9b392e;background:#ffefea}
+.err632{padding:15px;border-radius:10px}
+.work632 .tools,.work632 .actions{flex-wrap:wrap}
+.work632 .tools>*{min-width:0;max-width:100%}
+.editor632{grid-template-columns:2fr 1fr;align-items:start}
+.editor632>*{min-width:0;margin:0}
+.editor632 section{margin:18px 0}
+.editor632 .field{margin:12px 0}
+.editor632 input,.editor632 select{max-width:100%;min-width:0}
+.editor632 .actions632,.save632{position:sticky;bottom:0;z-index:2;border-radius:12px;background:white;padding:10px;justify-content:flex-end;border:1px solid #eee}
+.save632 strong{margin-right:auto;font-size:14px}
+.work632 [data-stock]{max-width:90px}
+.preview632{position:sticky;top:96px}
+.alerts632>.line:first-child{position:sticky;top:-1px;background:white;z-index:3;padding:10px 0}
+.alerts632 .sheet{border:1px solid #e8e4da;padding:15px;margin:12px 0;border-radius:16px}
+.alerts632 [data-act^="ack:"]{background:#f8e9ba;color:#493710}
+@container(max-width:1150px){.products632.Grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:870px){.products632.Grid{grid-template-columns:repeat(2,minmax(0,1fr))}.products632.List article{grid-template-columns:1fr 1fr}.products632.List .actions632{grid-column:1/-1}.metrics632:has(:nth-child(4)){grid-template-columns:1fr 1fr}}
+@container(max-width:680px){.editor632,.products632.Grid,.products632.List article{grid-template-columns:1fr}.metrics632{grid-template-columns:repeat(3,1fr);gap:6px}.metrics632 .metric632{flex-direction:column;padding:9px;min-width:0}.metric632 small{font-size:12px}.save632,.editor632 .actions632{position:static}.save632 button{font-size:13px;padding:8px}.products632.List .thumb,.products632.List .fallback632{width:42px;height:42px}.products632.List article{gap:6px}.work632 .tools .search{flex-basis:100%}}
+
+.products632.Grid .actions632{display:grid;grid-template-columns:1fr 1fr}
+.products632.List .actions632{max-width:295px}
+.products632.List .actions632 button{flex:1}
+.work632 .editor632 .actions632{bottom:0}
+@media(max-width:999px){.work632 .editor632 .actions632,.work632 .save632{position:static}.work632{padding-bottom:78px}}
+dialog .actions632 input{max-width:100%;border:1px solid #ddd;border-radius:9px;padding:8px}
+dialog.alerts632{scroll-padding-top:70px}

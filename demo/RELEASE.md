@@ -1,4 +1,4 @@
-# The Digital Canteen 0.6.2.2
+# The Digital Canteen 0.6.3.2
 
 This package includes the 0.6.1 kitchen changes. The source baseline is 0.6.0.4, Git commit f2240d2da2b3c7cb64e72658f26713cf5727c109. The GitHub backup branch is backup/demo-0.6.0.4-before-0.6.1.
 
@@ -100,3 +100,9 @@ Kitchen cards share the queue hover transition in both distribution modes. Open 
 - Sticky Manager and Kitchen switches, matched logos and reduced Manager sidebar. Manager Orders supports supervision, recorded activity and contextual review. Existing demo permissions remain simulated. No new financial authority.
 - Shared Meal Issues keep role-specific actions within Kitchen. Long operational alert lists start with three prioritized records. Tighter spacing on short displays retains queue pagination.
 - Fresh fictional schools include a reported issue, low allocation and future reservations. Existing sessions retain their records. The demo uses a fixed school calendar.
+
+## 0.6.3.2
+- Manager Menu includes counts, search, filters, grid/list views, school categories, quick pricing and availability review. Create and edit meals in the manager workspace. Declared food data comes from the provider. The demo does not certify food safety.
+- Stock includes break defaults, thresholds, visible drafts, protection for commitments and reviewed copy operations. Explicit values (including zero) override defaults. Only future unallocated school dates inherit defaults. Clearing a default restores the demo baseline. Physical inventory remains outside TDC.
+- Kitchen previews up to three alerts. View more and the bell open the same searchable modal.
+- Browser-local demo only. No live billing, backend or cross-device synchronization. Rollback by restoring the previous demo folder. Keep a separate copy of browser data before testing rollback.

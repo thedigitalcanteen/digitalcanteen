@@ -668,7 +668,7 @@ function kitchen(){
  alertPanel.className='kUrgent'
  const tightScreen=matchMedia('(max-height: 900px) and (min-width: 1025px)')
  alertPanel.open=!compact.matches&&!tightScreen.matches
- let alertsExpanded=false
+
  function placeAlerts(){
  alertPanel.remove()
  if(!alertPanel.childElementCount)return
@@ -681,16 +681,16 @@ function kitchen(){
  const priority=o=>needsReview(o)?2:active(o)?0:1
  const rows=s.orders.filter(o=>o.day===d&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&
  (needsReview(o)||o.kitchenChange&&!o.acknowledged)).reverse().sort((a,b)=>priority(b)-priority(a))
- alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary><section class="kScroll628 alerts628" aria-label="Operational alerts">'+(alertsExpanded?rows:rows.slice(0,3)).map(o=>{
+ alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary><section class="kScroll628 alerts628" aria-label="Operational alerts">'+rows.slice(0,3).map(o=>{
  const issue=needsReview(o)
  return '<div><button data-info="'+o.id+'"><strong>'+esc(issue?String(o.issue).slice(0,65):active(o)?'Meal modified':'Cancelled during preparation')+'</strong><br>#'+o.id+' · '+esc(grades(o).name)+' · '+esc(grades(o).room)+'</button>'+(!issue?btn('Acknowledge','ack:'+o.id):'')+'</div>'
- }).join('')+'</section>'+(rows.length>3?'<button class="kAll" aria-expanded="'+alertsExpanded+'">'+(alertsExpanded?'Show less':'View more · '+(rows.length-3)+' more')+'</button>':''):'' 
+ }).join('')+'</section>'+(rows.length>3?'<button class="kAll" aria-haspopup="dialog">View more · '+(rows.length-3)+' more</button>':''):'' 
  alertPanel.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>{
   const id=x.dataset.info,o=rows.find(r=>r.id===id)
   if(needsReview(o))window.tdcSupport(id)
   else kTools('info:'+id)
  })
- if(rows.length>3)alertPanel.querySelector('.kAll').onclick=()=>{alertsExpanded=!alertsExpanded;urgent();alertPanel.querySelector('.kAll').focus({preventScroll:true})}
+ if(rows.length>3)alertPanel.querySelector('.kAll').onclick=()=>kTools('alerts')
  placeAlerts()
  }
  function current(group){
@@ -1140,7 +1140,7 @@ function plan(weekly,quick=false){
  const pics=['🌯','🌯','🍔','🧃','🍕','🍊','🥐','🌯','🍎','🥛','🥪','🍛','🍝','🌯','🥛','🍌','🥣','🍕','🥗','🍔','🌽','🍇','🥭','🥞','🥪']
  const picture=(el,i)=>{
  el.alt=s.menu[i].name
- el.src=s.menu[i].photo|| (i<5&&i!==3?img(i):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="#fcf8ef"/><text x="60" y="64" text-anchor="middle" font-size="55">' + (pics[i]||'🍽') + '</text></svg>'))
+ el.src=s.menu[i].photo|| (!s.menu[i].noImage&&i<5&&i!==3?img(i):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="#fcf8ef"/><text x="60" y="64" text-anchor="middle" font-size="55">' + (pics[i]||'🍽') + '</text></svg>'))
  }
  css.textContent+='.planbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 22px;font-size:14px}.planbar strong{margin-right:auto}.planbar button,.meal-actions button,#orderItems button{cursor:pointer}.planbar button{padding:9px 14px;border-radius:8px;border:1px solid #dedede}.planbar .primary{background:#c9ae52;color:#191609;border:1px solid #c9ae52}.meal-actions button{background:none;border:none;font-size:19px;padding:6px}.meal-actions button:last-child{color:#b73524}#weekly .meal-icon-wrapper img{object-fit:cover;border-radius:50%;width:100%;height:100%}#weekly .meal-list[hidden]{display:none!important}#weekly .card-header h2{cursor:pointer}.summaryblock .meal-card{margin-bottom:8px}#orderItems button{padding:4px 10px;border:1px solid #ddd;border-radius:6px}.summaryblock .orderButton{cursor:pointer}.summaryblock .card .flex{display:flex;justify-content:space-between}.summaryblock .card .text-right{text-align:right}.summaryblock .card{padding:22px}.summaryblock .card .flex{margin-bottom:12px}.summaryblock #totalAmount{color:#a48526;font-weight:bold;font-size:21px}@media(max-width:700px){#weekly .card-header,#weekly .card-header-actions,#weekly .page-header{flex-wrap:wrap;gap:10px}#weekly .schedule-card{padding:16px}#weekly .meal-item{padding:10px;gap:8px}#weekly .meal-icon-wrapper{flex-shrink:0;width:36px;height:36px}#weekly .meal-actions{display:flex;gap:2px}#weekly .meal-name{font-size:15px}#weekly .tabs{display:flex;overflow:auto;gap:16px}#weekly .tab{white-space:nowrap}}'
  const modal=(title,html)=>{

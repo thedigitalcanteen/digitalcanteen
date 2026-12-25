@@ -8,7 +8,7 @@ function checkItem(s,c,i){
  demand(!blocked(s,c,i),s.menu[i].name+' is blocked for '+s.students[c].name+'. Remove it to continue.')
 }
 const paid=o=>!['Reserved','Cancelled','Refunded'].includes(o.status)
-const stock=(s,d,b,i)=>d===s.day?s.stock[b][i]:s.alloc[d+'-'+b+'-'+i]??(i===24?0:30)
+const stock=(s,d,b,i)=>d===s.day?s.stock[b][i]:s.alloc[d+'-'+b+'-'+i]??s.menu[i]?.defaults632?.[b]??s.menu[i]?.baseline632??(i===24?0:30)
 const committed=(s,d,b,i)=>s.orders.filter(o=>o.day===d&&o.b===b&&!['Cancelled','Refunded'].includes(o.status)).reduce((n,o)=>n+o.lines.filter(l=>l.i===i).reduce((v,l)=>v+l.q,0),0)
 const left=(s,d,b,i)=>TDC.offered(s,d,b,i)?stock(s,d,b,i)-committed(s,d,b,i):0
 function checkStudent(s,c,student){const x=s.students[c];demand(x&&!x.disabled,'Student inactive. Contact the School Manager.')}

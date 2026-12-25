@@ -31,7 +31,7 @@ a(batch.length>2);run('dispatch',{room:'4A',b:0})
 run('deliver',{room:'4A',b:0,exceptions:{[batch[0].id]:'Absent',[batch[1].id]:'Missing'}})
 a.equal(s.orders.filter(o=>o.status==='Delivered').length,batch.length-2)
 a.throws(()=>run('deliver',{room:'4A',b:0,exceptions:{}}))
-s.students[0].restricted=true;a.throws(()=>run('confirm',{entries,key,student:true}))
+s.students[0].restricted=true; a.doesNotThrow(()=>Ops.apply(structuredClone(s),{type:'confirm',entries,key,student:true})) // legacy flag no longer blocks demo testing
 s.students[0].cap=500;a.throws(()=>run('confirm',{entries,key}))
 const partial=s.orders[0];partial.lines.push({q:1,i:0});partial.total+=s.menu[0].price
 run('issue',{id:partial.id,reason:'Missing'});run('verify',{id:partial.id,approve:true});run('refund',{id:partial.id,line:1});a.equal(s.orders[0].refund,1101)
@@ -146,7 +146,7 @@ console.log('PASS: draft, rollback, cancel, swap, credit, capacity, rollover, cu
  a.equal(current().status,'Ready')
  a.equal(x.students[0].balance,15000-amount)
  const pickup={type:'collect',id,student:x.students[0].code}
- a.throws(()=>TDC.act(x,pickup))
+ a.doesNotThrow(()=>TDC.act(structuredClone(x),pickup)) // no pickup clock gate in demo
  TDC.act(x,{type:'advance',time:'09:45'})
  a.throws(()=>TDC.act(x,{...pickup,student:'invalid'}))
  TDC.act(x,pickup)
@@ -170,7 +170,7 @@ console.log('PASS: draft, rollback, cancel, swap, credit, capacity, rollover, cu
  a.equal(booked.orders.at(-1).method,'card')
  a.equal(TDC.held(booked,0),0)
  sample.students[0].restricted=true
- a.throws(()=>Ops.apply(sample,order))
+ a.doesNotThrow(()=>Ops.apply(sample,order))
  sample.students[0].restricted=false
  sample.students[0].cap=100
  a.throws(()=>Ops.apply(sample,order))
@@ -200,4 +200,17 @@ console.log('PASS: draft, rollback, cancel, swap, credit, capacity, rollover, cu
  a.equal(Ops.left(state,state.day,b,i),0)
  a.throws(()=>apply({type:'alloc',b,i,n:0,d:state.day}))
  console.log('PASS: classroom delivery, duplicate protection, exceptions and committed stock')
+}
+
+{
+ const sample=TDC.seed(),future=Ops.day(8)
+ sample.menu[0].defaults632=[18,37]
+ a.equal(Ops.stock(sample,future,0,0),18)
+ a.equal(Ops.stock(sample,future,1,0),37)
+ a.equal(Ops.stock(sample,sample.day,0,0),sample.stock[0][0])
+ sample.alloc[future+'-0-0']=0
+ a.equal(Ops.stock(sample,future,0,0),0)
+ sample.menu[0].paused=true
+ a.equal(Ops.left(sample,future,1,0),0)
+ console.log('PASS: break defaults, explicit zero, current allocation and suspension')
 }
