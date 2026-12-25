@@ -4,7 +4,7 @@ const icons=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3','M7 4H4v17h16V4h-3M8 2h8
 icons.push('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h18v14H3zM3 10h18M9 10v9','M4 21v-4c0-6 13-6 13 0v4M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M20 15v6','M3 5h18v13H9l-6 4zM7 10h10M7 14h6','M4 20V9M11 20V3M18 20v-7','M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M8 15v6','M4 3v6l3 3 3-3V3M7 3v18M19 21V3q-7 4-5 11h5')
 const embedded=document.currentScript.hasAttribute('data-tools')
 const scopeRoot=embedded?document.body.appendChild(document.createElement('div')).attachShadow({mode:'open'}):document
-if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=627"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
+if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=630"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
 const $=q=>scopeRoot.querySelector(q),$$=q=>Array.from(scopeRoot.querySelectorAll(q))
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
 const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'
@@ -40,9 +40,9 @@ const lines=o=>o.lines.filter((l,j)=>j!==o.refundLine)
 const name=l=>l.name||s.menu[l.i].name
 const describe=o=>lines(o).map(l=>l.q+' × '+name(l)).join(', ')
 const status=o=>o.status==='Dispatched'?'Pending confirmation':Ops.stage(s,o)
-const cls=o=>s.delivery[o.day+'-'+o.b]
+const cls=o=>o.status==='Dispatched'||s.delivery[o.day+'-'+o.b]
 const current=id=>s.orders.find(x=>x.id===id)
-const title=()=>({Orders:'Current orders',Upcoming:'Upcoming orders',History:'Order history','Prep list':'Preparation list',Dashboard:'Canteen overview',Stock:'Stock & availability',Staff:'Staff management',Menu:'Menu management',Requests:'Operational requests'}[page]||page)
+const title=()=>({Orders:manager&&scope==='Upcoming'?'Upcoming orders':manager&&scope==='History'?'Order history':'Current orders',Upcoming:'Upcoming orders',History:'Order history','Prep list':'Preparation list',Dashboard:'Canteen overview',Stock:'Stock & availability',Staff:'Staff management',Menu:'Menu management',Requests:'Operational requests'}[page]||page)
 const stamp=()=>s.day+' '+s.time
 const stages=['In Queue','Preparing','Ready']
 const modal=$('dialog')
@@ -76,12 +76,15 @@ const metric=(n,label,to,c='')=>btn('<span>'+icon(({Orders:1,'In Queue':2,Prepar
 function go(dest,reset=true){
  if(!pages.includes(dest))dest=first
  if(page!==dest&&dest==='Stock'&&slot>=0)stockSlot=slot
+ if(page==='Dashboard'&&dest!==page){cmSlot??=slot;cmY=scrollY;room=''}
+ if(dest!=='Requests')cmReview=''
+ if(dest==='Dashboard'&&cmSlot!==undefined){slot=cmSlot;params.set('slot',slot);history.replaceState(null,'','?'+params+location.hash);ss[ns+'slot']=slot;cmSlot=undefined}
  if(reset){day=dest==='Upcoming'?nextDay()||s.day:s.day;term='';detail=false;selected=''}
  if(page&&dest!==page&&decodeURIComponent(location.hash.slice(1))!==dest&&!(dest===first&&!location.hash))history.pushState(null,'','#'+encodeURIComponent(dest))
- page=dest;modal.close();render();scrollTo(0,0)
+ page=dest;modal.close();render();scrollTo(0,dest==='Dashboard'?cmY:0)
 }
 function navigate(dest){
- if(dest==='Kitchen'){location.href='kitchendashboard.html?slot='+slot+'&manager=1';return}
+ if(dest==='Kitchen'){ss.cm630return=location.href;ss.cm630y=scrollY;ss[ns+'slot']=slot;location.href='kitchendashboard.html?slot='+slot+'&manager=1';return}
  if(dest==='More'){pop('More','<div class="links">'+[...pages.slice(4),...(manager?['Kitchen']:[])].map(navBtn).join('')+(kitchenMode?'<a href="canteenmanagerdashboard.html">Return to manager</a> · ':'')+'<a href="demo.html">Switch dashboards</a></div>');return}
  if(location.hash==='#'+encodeURIComponent(dest))route()
  else location.hash=encodeURIComponent(dest)
@@ -95,15 +98,15 @@ const kitchenMode=!manager&&params.get('manager')==='1'
 function render(){
  if(embedded){window.dispatchEvent(new Event('kitchenChange'));return}
  if(!actor()){ $('main').innerHTML=empty('No active '+role+'. <a href="demo.html">Switch dashboard</a>');$('nav').innerHTML='';return}
- nav()
+ document.body.classList.toggle('manager630',manager&&!embedded);nav()
  document.title='TDC · '+title()
  if(!manager&&page==='Overview'){
  $('main').innerHTML=board()
  return
  }
- const intro=page==='Orders'?s.orders.filter(o=>o.day===day&&matches(o)):null
- const sub=intro?(slot<0?'All Breaks':s.breaks[slot].name+' · '+s.breaks[slot].service)+' · '+intro.length+' orders · '+intro.filter(o=>['Collected','Delivered'].includes(o.status)).length+' completed':escape(s.school)+' · '+date(s.day)
- $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'Canteen':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+slots('slot',slot)+(!manager?bell():'')+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(page==='Orders'||page==='Upcoming'?btn(icon(7)+'Prep list','go:Prep list','gold'):page==='Dashboard'?btn('Kitchen view','go:Kitchen','gold'):'')+'</div><div id="view"></div></div>'
+ const intro=page==='Orders'?s.orders.filter(o=>o.day===day&&active(o)&&matches(o)):null
+ const sub=intro&&scope==='Current'?(slot<0?'All Breaks':s.breaks[slot].name+' · '+s.breaks[slot].service)+' · '+intro.length+' orders · '+intro.filter(o=>['Collected','Delivered'].includes(o.status)).length+' completed':escape(s.school)+' · '+date(s.day)
+ $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'Canteen':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock'].includes(page)?'':slots('slot',slot))+(!manager?bell():'')+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(page==='Orders'||page==='Upcoming'?btn(icon(7)+'Prep list','go:Prep list','gold'):page==='Dashboard'?btn('Kitchen Operations','go:Kitchen','gold'):'')+'</div><div id="view"></div></div>'
  $('#view').innerHTML=({Dashboard:dashboard,Orders:orders,Upcoming:orders,History:orders,'Prep list':prep,Staff:staff,Menu:menu,Stock:stock,Reports:reports,Requests:requests,Alerts:requests,Settings:settings})[page]()
 }
 
@@ -152,18 +155,53 @@ function low(d=s.day){
  }))
 }
 function alerts(){return s.orders.filter(o=>o.kitchenChange&&!o.acknowledged||o.newOrder&&!o.seen&&o.day>=s.day||o.issue&&!o.verdict&&!o.closed||o.status==='Cancelled'&&!o.cancelSeen&&o.day>=s.day)}
+const fulfilled630=o=>['Collected','Delivered'].includes(o.status)
+const inBreak630=o=>slot<0||o.b===slot
+const problem630=o=>!o.closed&&!o.verdict&&(o.issue||['Missing','Returned','Incorrect','Damaged','Refund review','Review'].includes(o.status)||o.caseStatus==='Manager review'||(o.status==='Dispatched'&&o.day<s.day))
+const issues630=()=>s.orders.filter(o=>inBreak630(o)&&problem630(o))
+function stocks630(){
+ return s.breaks.flatMap((_,b)=>s.menu.map((m,i)=>{
+ const n=Ops.stock(s,s.day,b,i),used=Ops.committed(s,s.day,b,i),left=n-used
+ return {m,i,b,n,used,left,off:!TDC.offered(s,s.day,b,i)}
+ })).filter(x=>inBreak630(x)&&(!x.off||x.used)&&(x.off||x.left<=(x.m.threshold??3))).sort((a,b)=>a.left-b.left)
+}
+const stockText=x=>x.left<0?(-x.left)+' short':x.off?'Unavailable':x.left?x.left+' left':'Sold out'
+const item630=(t,d,a,r='Review')=>btn('<span><strong>'+escape(t)+'</strong><small>'+escape(d)+'</small></span><b>'+escape(r)+icon(4)+'</b>',a,'item630')
+const issueTitle=o=>o.issue||(o.status==='Dispatched'?'Overdue classroom confirmation':o.status==='Returned'?'Returned classroom package':o.status)
 function dashboard(){
- const all=s.orders.filter(o=>o.day===s.day&&(slot<0||o.b===slot)),now=all.filter(active)
- const count=k=>now.filter(o=>status(o)===k).length
- const done=now.filter(o=>['Collected','Delivered'].includes(o.status)).length
- const next=s.orders.filter(o=>o.day===nextDay()&&active(o)&&(slot<0||o.b===slot))
- const lows=low().filter(x=>slot<0||slot===x.b)
- const service=s.breaks.map((br,b)=>{
- if(slot>=0&&slot!==b)return ''
- const orders=now.filter(o=>o.b===b),finished=orders.filter(o=>['Collected','Delivered'].includes(o.status)).length
- return '<article><div class="line"><h3>'+br.name+' · '+br.service+'</h3><i></i>'+btn('View orders','break:'+b)+'</div><p>'+finished+' of '+orders.length+' fulfilled · '+(s.delivery[s.day+'-'+b]?'Class delivery':'Pickup')+'</p><progress max="'+(orders.length||1)+'" value="'+finished+'"></progress></article>'
+ const today=s.orders.filter(o=>o.day===s.day&&active(o)),now=today.filter(inBreak630)
+ const subset=k=>now.filter(o=>status(o)===k).length
+ const next=s.orders.filter(o=>o.day===nextDay()&&active(o)&&inBreak630(o))
+ const stock=stocks630(),short=stock.filter(x=>x.left<0||x.off),issues=issues630()
+ const lowCount=stock.filter(x=>x.left>0&&!x.off).length,sold=stock.filter(x=>x.left<=0&&!x.off).length
+ const modes=s.breaks.map((_,b)=>!!s.delivery[s.day+'-'+b])
+ const delivery=slot<0?modes.some(Boolean):modes[slot],mixed=slot<0&&new Set(modes).size>1
+ const pending=subset('Pending confirmation'),waiting=delivery||pending
+ const row=s.breaks.map((br,b)=>{
+ const list=today.filter(o=>o.b===b),done=list.filter(fulfilled630).length
+ return '<div><strong>Break '+(b+1)+' · '+escape(br.service)+'</strong><small>'+done+' of '+list.length+' fulfilled</small><progress aria-label="Break '+(b+1)+'" max="'+(list.length||1)+'" value="'+done+'"></progress></div>'
  }).join('')
- return '<div class="serviceBand"><div><small>SERVICE TODAY</small><strong>'+done+' / '+now.length+'</strong>Orders fulfilled</div>'+service+'</div><div class="metrics">'+metric(all.length,'Today’s orders','go:Orders')+stages.map(k=>metric(count(k),k,'overview:'+k)).join('')+metric(done,'Completed','overview:Completed')+metric(next.length,'Next school day','overview:Upcoming')+metric(lows.length,'Low / sold out','low',lows.length?'warn':'')+metric(alerts().length,'Needs attention','go:Requests','warn')+'</div><div class="grid">'+box('Needs attention',alerts().slice(0,3).map(o=>'<p>#'+o.id+' · '+escape(o.issue||o.kitchenChange||o.status)+'</p>').join('')+lows.slice(0,4).map(x=>'<p>'+escape(x.m.name)+' · Break '+(x.b+1)+' · '+x.left+' left</p>').join('')+bar(btn('Requests','go:Requests')+btn('Stock','go:Stock')))+box('Next school day',nextDay()?date(nextDay())+' · '+next.length+' orders'+table(['Meal','Units'],totals(next).slice(0,4))+bar(btn('Review requirements','nextPrep')):'No later school day')+box('Quick actions',bar(btn('Add meal','editMeal:new')+btn('Print labels','labels')+btn('View reports','go:Reports')))+ '</div>'
+ const panel=(t,html)=>'<article><h2>'+t+'</h2>'+html+'</article>'
+ const count=(n,t,a)=>btn('<strong>'+n+'</strong>'+t,a,'num630')
+ const summary=issues.map(o=>item630(issueTitle(o),'#'+o.id+' · '+person(o).name+' · '+roomOf(o),'issue630:'+o.id))
+ const preview=x=>item630(x.m.name,'Break '+(x.b+1),'meal630:'+x.i+':'+x.b,stockText(x))
+ const emptyNote=t=>'<p>'+t+'</p>'
+ return '<section class="cm630"><section class="today630"><div><small>Service today</small><h2>'+today.filter(fulfilled630).length+' / '+today.length+'</h2>Orders fulfilled</div>'+row+
+ '<footer><strong>'+icon(delivery?1:8)+(mixed?'Distribution varies by break':delivery?'Classroom Delivery':'Canteen Pickup')+'</strong>'+btn('View Orders'+icon(4),'overview:All','link630')+'</footer></section>'+
+ '<div class="line"><h2>Today’s operations</h2><i></i>'+slots('slot',slot)+'</div>'+
+ '<div class="stats630">'+metric(now.length,'Today’s orders','overview:All')+metric(subset('In Queue'),'In Queue','overview:In Queue')+metric(subset('Preparing'),'Preparing','overview:Preparing')+metric(subset('Ready'),mixed?'Ready':delivery?'Ready for Dispatch':'Ready for Pickup','overview:Ready')+
+ (waiting?metric(pending,'Awaiting Confirmation','overview:Pending confirmation'):metric(issues.filter(o=>o.day===s.day).length,'Orders needing review','review630:today'))+
+ metric(now.filter(fulfilled630).length,'Completed','overview:Completed')+'</div><small>Today’s orders exclude cancellations, refunds and refund reviews.</small>'+
+ panel('Needs Attention · '+(issues.length+short.length),[...short.map(preview),...summary].slice(0,3).join('')||emptyNote('No outstanding issues for this selection.')).replace('</article>',btn('View all'+icon(4),'review630:all','link630')+'</article>')+
+ '<div class="pair630">'+panel('Stock & Availability','<div class="pair630">'+count(lowCount,'Running low','availability630:Running low')+count(sold,'Sold out','availability630:Sold out')+'</div>'+(stock.slice(0,3).map(preview).join('')||emptyNote('No low or sold-out meals.'))+btn('Manage Availability','availability630:All items','outline'))+
+ panel('Next School Day',nextDay()?'<p>'+date(nextDay())+'</p>'+count(next.length,'Orders','up630:'+slot)+s.breaks.map((_,b)=>slot<0||slot===b?item630('Break '+(b+1),'','up630:'+b,String(next.filter(o=>o.b===b).length)):'').join('')+(next.length?table(['Top meals','Units'],totals(next).slice(0,4)):'')+btn('Review Preparation','nextPrep','outline'):'No later school day in this demo.')+'</div></section>'
+}
+let cmReview='',cmSlot,cmY=Number(ss.cm630y)||0
+if(manager)delete ss.cm630y
+function preview630(title,body,label,action){
+ pop(escape(title),'<div class="preview630">'+body+'</div>'+btn(label,action,'gold'))
+ const close=modal.querySelector('[data-act="close"]')
+ close.textContent='×';close.setAttribute('aria-label','Close')
 }
 let scope='Current',historyType='All'
 const historic=o=>Ops.historyGroup(o)||(['Incorrect','Damaged','Refund review'].includes(o.status)?'Uncollected':'')
@@ -177,11 +215,11 @@ function orders(){
  if(future&&!nextDay())return html+empty('No more school days in this demo.')
  if(past)html+=tabs(['All','Completed','Cancelled','Uncollected'].map(x=>[x,x]),historyType,'hist')
  const list=orderList()
- const groups=future?['Scheduled']:['In Queue','Preparing','Ready',...(list.some(o=>o.status==='Dispatched')?['Pending confirmation']:[])]
+ const groups=future?['Scheduled']:[...(manager?['All']:[]),'In Queue','Preparing','Ready',...(stage==='Pending confirmation'||list.some(o=>o.status==='Dispatched')?['Pending confirmation']:[])]
  if(!past&&!groups.includes(stage))stage=groups[0]
  if(term&&!past&&list.some(o=>groups.includes(status(o)))&&!list.some(o=>status(o)===stage))stage=status(list.find(o=>groups.includes(status(o))))
- const visible=past?list:list.filter(o=>status(o)===stage)
- if(!past&&!future)html+=tabs(groups.map(k=>[k,k,list.filter(o=>status(o)===k).length]),stage,'stage')
+ const visible=past||stage==='All'||future?list:list.filter(o=>status(o)===stage)
+ if(!past&&!future)html+=tabs(groups.map(k=>[k,k,k==='All'?list.length:list.filter(o=>status(o)===k).length]),stage,'stage')
  const dates=past?select('day',[['','All dates'],...[...new Set(s.orders.map(o=>o.day))].sort().reverse().map(x=>[x,date(x)])],day):future?days('day',day,allDays().slice(1)):''
  html+=filters(search('Search order or student'),rooms(),dates)
  if(room||term)html+=bar(btn('Clear filters','clear'))
@@ -310,9 +348,9 @@ function makeCase(o,cancel){
  pop((cancel?'Cancel':'Report')+' · #'+o.id,(cancel?warn(o.status==='Reserved'?'Release the unpaid reservation.':'Stop fulfilment and send for refund review. No funds will move yet.'):'')+field('Reason',select('reason',cancel?['Out of stock','Kitchen closed','School instruction','Other']:['Missing','Incorrect','Damaged','Uncollected','Other']))+field('Details','<textarea id="note"></textarea>')+btn('Confirm','case:'+o.id+':'+(cancel?'cancel':'issue'),'gold'))
 }
 function requests(){
- const cases=s.orders.filter(o=>o.issue||o.kitchenChange||o.newOrder||o.cancelReason||o.status==='Cancelled').filter(o=>matches(o)).reverse()
- const visible=cases.filter(o=>showAll||alerts().includes(o))
- return filters(search('Order, student or meal'),rooms(),btn(showAll?'Open only':'Include history','allCases'))+visible.map(o=>box('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(roomOf(o))+' · '+escape(describe(o))+'</p>'+warn(escape([o.issue,o.cancelReason,o.kitchenChange&&!o.acknowledged?o.kitchenChange:'',o.newOrder&&!o.seen?'New order':''].filter(Boolean).join(' · ')||status(o)))+'<p>'+escape(o.verdict||o.caseStatus||'Open')+'</p>'+(o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+bar(btn('View','info:'+o.id)+btn('Acknowledge','ack:'+o.id)+(o.issue&&!o.closed&&!o.verdict?btn('Record outcome','outcome:'+o.id,'gold'):'')))).join('')+(visible.length?'':empty('No matching requests.'))+box('Stock alerts',low().filter(x=>slot<0||slot===x.b).map(({m,b,left})=>'<p>'+escape(m.name)+' · Break '+(b+1)+' · '+left+' left</p>').join('')||'Stock levels are above thresholds.')
+ const cases=cmReview?issues630().filter(o=>matches(o)&&(cmReview!=='today'||o.day===s.day)):s.orders.filter(o=>o.issue||o.kitchenChange||o.newOrder||o.cancelReason||o.status==='Cancelled').filter(o=>matches(o)).reverse()
+ const visible=cases.filter(o=>cmReview||showAll||alerts().includes(o))
+ return filters(search('Order, student or meal'),rooms(),cmReview?btn('All requests','reset630'):btn(showAll?'Open only':'Include history','allCases'))+visible.map(o=>box('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(roomOf(o))+' · '+escape(describe(o))+'</p>'+warn(escape([o.issue,o.cancelReason,o.kitchenChange&&!o.acknowledged?o.kitchenChange:'',o.newOrder&&!o.seen?'New order':''].filter(Boolean).join(' · ')||status(o)))+'<p>'+escape(o.verdict||o.caseStatus||'Open')+'</p>'+(o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+bar(btn('View','info:'+o.id)+btn('Acknowledge','ack:'+o.id)+(o.issue&&!o.closed&&!o.verdict?btn('Record outcome','outcome:'+o.id,'gold'):'')))).join('')+(visible.length?'':empty('No matching requests.'))+(cmReview?(cmReview==='all'?box('Stock shortages',stocks630().filter(x=>x.left<0||x.off).map(x=>item630(x.m.name,'Break '+(x.b+1),'meal630:'+x.i+':'+x.b,stockText(x))).join('')||'No shortages'):''):box('Stock alerts',low().filter(x=>slot<0||slot===x.b).map(({m,b,left})=>'<p>'+escape(m.name)+' · Break '+(b+1)+' · '+left+' left</p>').join('')||'Stock levels are above thresholds.'))
 }
 let showAll=false
 function outcome(o){
@@ -486,10 +524,10 @@ function stock(){
  const b=stockSlot
  const rows=s.menu.flatMap((m,i)=>{
  const n=Ops.stock(s,day,b,i),used=Ops.committed(s,day,b,i),left=n-used,off=!TDC.offered(s,day,b,i)
- if(!match(m.name)||stockFilter==='Low / sold out'&&left>(m.threshold??3)||stockFilter==='Suspended'&&!off)return []
+ if(stockFilter==='Running low'&&(off||left<=0||left>(m.threshold??3))||stockFilter==='Sold out'&&(off||left>0)||!match(m.name)||stockFilter==='Low / sold out'&&left>(m.threshold??3)||stockFilter==='Suspended'&&!off)return []
  return [[escape(m.name)+(off?'<p class="red">Unavailable'+(used?' · '+used+' committed':'')+'</p>':''),input('qty'+i,n,'number','min="0" max="999" aria-label="Allocation '+i+'" data-stock="'+i+'"'),used,'<strong class="'+(left<=(m.threshold??3)?'red':'')+'">'+left+'</strong>']]
  })
- return filters(days('day',day),slots('stockSlot',b,false),search('Search stock'),select('stockFilter',['All items','Low / sold out','Suspended'],stockFilter))+bar(btn('Save allocations','saveStock','gold')+btn('Copy day / week','copyStock'))+box('Digital allocation',table(['Item','Allocated','Committed','Left'],rows))
+ return (['Running low','Sold out'].includes(stockFilter)&&day===s.day&&slot<0?bar(s.breaks.map((br,i)=>btn('Break '+(i+1)+' · '+stocks630().filter(x=>!x.off&&x.b===i&&(stockFilter==='Running low'?x.left>0:x.left<=0)).length,'stock630:'+i,stockSlot===i?'gold':'outline')).join('')):'')+filters(days('day',day),slots('stockSlot',b,false),search('Search stock'),select('stockFilter',['All items','Running low','Sold out','Low / sold out','Suspended'],stockFilter))+bar(btn('Save allocations','saveStock','gold')+btn('Copy day / week','copyStock'))+box('Digital allocation',table(['Item','Allocated','Committed','Left'],rows))
 }
 function allocate(changes){
  requireRole();assert(s.permissions.stock,'Stock changes disabled.')
@@ -513,20 +551,37 @@ function reports(){
  return filters(days('day',day,Ops.schoolDays),select('range',['Day','Week'],range),rooms(),select('paper',papers,format),btn('Print','print'),btn('CSV','csv'))+warn(caption+' · '+rows.filter(o=>o.cancelReason||['Cancelled','Refunded'].includes(o.status)).length+' cancellations / refunds · '+rows.filter(o=>historic(o)==='Uncollected').length+' uncollected · '+exceptions.length+' issues')+'<div class="grid">'+report+'</div>'
 }
 function settings(){
- return box('Preferences',field('Default print size',select('paper',papers,format))+field('Operator',select('operator',s.staff.filter(v=>v.role===role&&!v.disabled).map(v=>[v.code,v.name]),actor().code))+btn('Apply operator','operator'))+box('School service',s.breaks.map((br,b)=>'<p>'+br.name+' · Order by '+br.cut+' · Serve '+br.service+' · '+(s.delivery[s.day+'-'+b]?'Classroom delivery':'Fast Lane pickup')+'</p>').join('')+'<p>Distribution is managed by the school.</p>')+bar(btn('Print history','printLog')+'<a href="demo.html">Switch dashboard</a>')
+ return box('Preferences',(manager?'<label><input type="checkbox" id="badge630" '+(localStorage['cm630badge:'+actor().code]==='off'?'':'checked')+'> Kitchen notification badge</label>':'')+field('Default print size',select('paper',papers,format))+field('Operator',select('operator',s.staff.filter(v=>v.role===role&&!v.disabled).map(v=>[v.code,v.name]),actor().code))+btn('Apply operator','operator'))+box('School service',s.breaks.map((br,b)=>'<p>'+br.name+' · Order by '+br.cut+' · Serve '+br.service+' · '+(s.delivery[s.day+'-'+b]?'Classroom delivery':'Fast Lane pickup')+'</p>').join('')+'<p>Distribution is managed by the school.</p>')+bar(btn('Print history','printLog')+'<a href="demo.html">Switch dashboard</a>')
 }
 async function act(action){
  const [cmd,id,extra]=action.split(':'),o=current(id)
  if(['editMeal','saveMeal','pause','staff','toggle','requestManager','addManager','saveStaff','copyStock','copy','saveStock'].includes(cmd))requireRole()
+ if(page==='Dashboard'&&cmd==='up630')cmSlot=slot
  switch(cmd){
+ case 'stock630':stockSlot=+id;break
+ case 'reset630':cmReview='';term='';showAll=true;break
+ case 'issue630':
+  return preview630(issueTitle(o),'<strong>#'+escape(o.id)+' · '+escape(person(o).name)+'</strong><p>'+date(o.day)+' · '+escape(roomOf(o))+' · Break '+(o.b+1)+'</p>'+escape(describe(o))+'<p>'+escape(o.caseStatus||o.status)+'</p>',o.status==='Dispatched'?'Review distribution':'Open request',o.status==='Dispatched'?'info:'+o.id:'review630:'+o.id)
+ case 'meal630':{
+  const x=stocks630().find(x=>x.i===+id&&x.b===+extra)
+  return preview630(x.m.name,'<strong>Break '+(x.b+1)+' · '+stockText(x)+'</strong><p>Allocated '+x.n+' · Ordered '+x.used+' · Available '+Math.max(0,x.off?0:x.left)+'</p>','Manage This Item','availability630:'+id+':'+extra)
+ }
+ case 'availability630':
+  stockFilter=extra?'All items':id
+  stockSlot=extra?+extra:slot>=0?slot:stocks630().find(x=>!x.off&&(id==='Running low'?x.left>0:x.left<=0))?.b??0
+  go('Stock');if(extra){term=s.menu[+id].name;render()}return
+ case 'review630':
+  cmReview=id;showAll=false;room='';go('Requests')
+  if(id!=='all'&&id!=='today'){term=id;render()}return
+ case 'up630':slot=+id;return act('overview:Upcoming')
  case 'go':if(manager&&id==='Orders'){room='';ss[ns+'room']='';stage='In Queue'}return navigate(id)
  case 'close':return modal.close()
  case 'profile':return profile()
  case 'operator':ss[ns+role]=$v('operator');modal.close();if(embedded)return location.reload();break
- case 'overview':stage=id;scope=id==='Upcoming'?'Upcoming':id==='Completed'?'History':'Current';historyType=id==='Completed'?'Completed':'All';room='';go('Orders');if(scope==='Upcoming')day=nextDay()||day;break
+ case 'overview':stage=id==='Upcoming'?'Scheduled':id;scope=id==='Upcoming'?'Upcoming':id==='Completed'?'History':'Current';historyType=id==='Completed'?'Completed':'All';room='';go('Orders');if(scope==='Upcoming')day=nextDay()||day;break
  case 'break':slot=+id;ss[ns+'slot']=slot;scope='Current';room='';stage='In Queue';return go('Orders')
  case 'low':stockFilter='Low / sold out';stockSlot=slot>=0?slot:low()[0]?.b??0;return go('Stock')
- case 'nextPrep':go('Prep list');day=nextDay()||s.day;range='Day';break
+ case 'nextPrep':room='';go('Prep list');day=nextDay()||s.day;range='Day';break
  case 'clear':room='';term='';ss[ns+'room']='';break
  case 'scope':scope=id;stage='In Queue';day=id==='Upcoming'?nextDay()||s.day:id==='History'?'':s.day;break
  case 'hist':historyType=id;break
@@ -634,6 +689,7 @@ scopeRoot.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='scan
 scopeRoot.addEventListener('change',e=>{
  const v=e.target.value
  switch(e.target.id){
+ case 'badge630':localStorage['cm630badge:'+actor().code]=e.target.checked?'on':'off';return
  case 'slot':slot=+v;ss[ns+'slot']=slot;params.set('slot',v);history.replaceState(null,'','?'+params+location.hash);if(slot>=0)stockSlot=slot;break
  case 'day':day=v;break
  case 'range':range=v;break

@@ -110,7 +110,7 @@ function change(s,a){
  demand(!dayOrders.some(r=>['Dispatched','Collected','Delivered','Missing','Absent','Incorrect','Damaged'].includes(r.status)),'Distribution already started for this break.')
  s.delivery[s.day+'-'+a.b]=a.on;break
  case 'dispatch':case 'deliver':{
- demand(s.permissions.collect&&s.delivery[s.day+'-'+a.b],'Check distribution settings.')
+ demand(s.permissions.collect&&(a.type==='deliver'||s.delivery[s.day+'-'+a.b]),'Check distribution settings.')
  const batch=dayOrders.filter(r=>(r.room||s.students[r.child].room)===a.room&&stage(s,r)===(a.type==='dispatch'?'Ready':'Dispatched'))
  demand(batch.length,'No eligible orders.')
  if(a.type==='dispatch')batch.forEach(r=>TDC.settleReservation(s,r))

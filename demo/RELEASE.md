@@ -87,3 +87,10 @@ Kitchen cards share the queue hover transition in both distribution modes. Open 
 - Restore monthly order navigation, parent child selection and daily details. Remove the redundant new order prompt.
 - Isolate scheduling calendar styles and improve spacing on small screens.
 - Keep long kitchen lists scrollable in both distribution modes while preserving mobile tabs.
+
+## 0.6.3
+- Bound long Kitchen stages, retain queue pagination and allow existing dispatched bags to be confirmed in pickup mode.
+- Manager Overview shows fulfilment by break, filtered stages, actionable exceptions, allocation previews and next-day requirements.
+- Manager access to Kitchen carries operator identity, workspace navigation and notification badge preferences. Demo identity and permissions are simulated in the browser.
+- The service banner covers the full day. The break selector scopes the operational cards and lower panels. Pickup shows orders needing review unless an outstanding classroom requires confirmation.
+- School days use the existing demo calendar. No separate holiday feed or new policy timeout was added.

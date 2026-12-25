@@ -24,8 +24,14 @@ const responsible=t=>t.owner===role||role==='TDC'
 const open=t=>!['Resolved','Closed'].includes(t.status)
 const late=t=>open(t)&&now()>t.due
 const route=c=>db.policy.mode==='School-led'?'School':db.policy.mode==='TDC-managed'?'TDC':meal(c)?'Canteen':['Account access','Refund request'].includes(c)?'School':'TDC'
+function staffCode(by){
+ if(!['Kitchen','Canteen'].includes(by)||by!==role)return
+ const name=by==='Kitchen'?'Kitchen Staff':'Canteen Manager'
+ const people=s.staff.filter(x=>x.role===name&&!x.disabled)
+ return (people.find(x=>x.code===sessionStorage['ops6:'+name])||people[0])?.code
+}
 function log(t,text,internal=false,by=role){
- t.history.push({text,internal,by,at:now()});t.updated=now()
+ t.history.push({text,internal,by,at:now(),actorCode:staffCode(by)});t.updated=now()
  if(!internal)t.unread=by!=='Student'&&by!=='Parent'
 }
 function ticket(child,id,category,by){
@@ -204,7 +210,7 @@ function action(a){
    if(t.linked&&o?.issue&&!o.verdict&&meal(t.category)&&o.status!=='Refund review'){
     const next=structuredClone(s),r=next.orders.find(r=>r.id===o.id)
     r.verdict='Resolved';r.caseStatus='Resolved';r.closed=true
-    next.audit.push(next.day+' '+next.time+' · '+role+' resolved '+t.ref+' without a refund')
+    next.audit.push(next.day+' '+next.time+' · '+(staffCode(role)||role)+' resolved '+t.ref+' without a refund')
     localStorage.setItem(TDC.key,JSON.stringify(next));s=next;t.verdict='Resolved'
     
    }else requireOk(!t.linked||!o?.issue||['Resolved','Declined'].includes(o.verdict),'This claim requires school verification or TDC refund review.')
@@ -290,7 +296,7 @@ function page(){
  })
  try{
   const id=params.get('order')
-  const linked=id&&kitchen&&db.list.find(t=>t.order===id&&visible(t)&&open(t))
+  const linked=id&&(kitchen||role==='Canteen')&&db.list.find(t=>t.order===id&&visible(t)&&open(t))
   if(linked)detail(linked);else if(id&&family)newCase(id);else list()
  }catch(e){list();error(e)}
 }

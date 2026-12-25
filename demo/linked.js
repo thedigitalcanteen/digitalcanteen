@@ -203,6 +203,7 @@ function kitchenHistory(){
  }
  $('#lookup').oninput=$('#histDay').onchange=$('#histSlot').onchange=show;show()
 }
+let kitchenOperator
 function kitchen(){
  // Only seed unoccupied student/break combinations, once per demo reset.
  if(!s.futureExamples625&&!location.search.includes('help=1')){
@@ -246,11 +247,40 @@ function kitchen(){
  top.querySelector('#kNotice').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 2H3zM10 21h4"/></svg>'
  handle($('#kNotice'),()=>kTools('alerts'));handle($('#kOperator'),()=>kTools('profile'))
  const alerts=s.orders.filter(r=>(r.issue&&!r.verdict)||(r.kitchenChange&&!r.acknowledged)||r.newOrder&&!r.seen&&!sessionStorage['seen'+r.id])
- if(alerts.length)$('#kNotice').classList.add('hasUpdates')
- if(managerView)top.insertAdjacentHTML('afterbegin','<a href="canteenmanagerdashboard.html" style="color:white">Manager</a>')
- if(managerView)all('a[href^="kitchen"]').forEach(a=>a.href+='?manager=1')
+ kitchenOperator=actor.code
+ if(alerts.length&&(!managerView||localStorage['cm630badge:'+actor.code]!=='off'))$('#kNotice').classList.add('hasUpdates')
+ if(managerView){
+  const portal=new URL('canteenmanagerdashboard.html',location.href)
+  const back=new URL(sessionStorage.cm630return||portal.href,location.href)
+  top.classList.add('manager630')
+  top.insertAdjacentHTML('afterbegin','<a id="back630" aria-label="Return to Manager Portal"><span>← Manager<span class="wide630"> Portal</span></span><small>'+esc(actor.name)+' · Canteen Manager</small></a>')
+  $('#back630').href=back.origin===portal.origin&&back.pathname===portal.pathname?back.href:portal.href
+  const style=document.createElement('style')
+  style.textContent=`
+    #back630{display:grid;align-content:center;gap:2px;text-decoration:none;color:white;font:600 15px/1.3 Inter,sans-serif;min-height:44px;margin-right:8px}
+    #back630 small{color:#efd998;font-size:12px;font-weight:400}
+    #back630:hover>span{text-decoration:underline}
+    @media(max-width:1024px){#back630{margin-left:10px;order:1}header.manager630 .header-right{order:2}}
+    @media(max-width:650px){#back630 small,#back630 .wide630{display:none}#back630{font-size:13px;white-space:nowrap;margin:0 6px}}
+    @media(max-width:475px){html body header.manager630 .kLogo{display:none!important}html body header.manager630{padding-inline:6px!important}}
+    @media(max-width:359px){html body header.manager630 #kOperator{display:none}}
+  `
+  document.head.append(style)
+  all('a[href^="kitchen"]').forEach(a=>{
+   const target=new URL(a.href)
+   target.searchParams.set('manager','1')
+   target.searchParams.set('slot',new URLSearchParams(location.search).get('slot')||'-1')
+   a.href=target.href
+   if(target.pathname.endsWith('/kitchensettingalert.html')){
+    a.ariaLabel='Workspace Settings'
+    if(a.closest('aside'))a.textContent='Workspace Settings'
+   }
+  })
+  handle($('#kOperator'),()=>location.assign(portal.href+'#Settings'))
+  if(page==='kitchensettingalert')txt('.welcome-title','Workspace Settings')
+ }
  document.title=({kitchenpackages:'Plans',kitchendashboard:'Overview',kitchenpending:'Upcoming Orders',kitchenorderqueue:'Current Orders · In Queue',kitchenunderprocess:'Current Orders · Preparing',kitchenreadyforpick:'Current Orders · Ready',kitchenhistory:'Order History',kitchensettingalert:'Settings'})[page]+' · Kitchen | TDC'
- $('#kOperator').ariaLabel='Switch operator · '+actor.name+' · '+dayName(s.day)+' '+s.time
+ $('#kOperator').ariaLabel=(managerView?'Manager settings · ':'Switch operator · ')+actor.name+' · '+dayName(s.day)+' '+s.time
  $('.nav-item.active a')?.setAttribute('aria-current','page')
  if(page==='kitchenpackages'){
  $('.page-subtitle').textContent='Subscription preview · Demo only'
@@ -266,7 +296,7 @@ function kitchen(){
  <section class="kProfile">
    <div class="kInitial" aria-hidden="true">${esc(initial)}</div>
    <div><span>Active operator</span><h2>${esc(actor.name)}</h2><p>${esc(actorRole)} · ${esc(actor.code)}</p></div>
-   <button type="button" data-op="profile">Switch operator</button>
+   <button type="button" data-op="profile">${managerView?'Manager Settings':'Switch operator'}</button>
  </section>
  <section class="kPrint">
    <h2>Printing</h2>
@@ -292,7 +322,7 @@ function kitchen(){
    <div><h2>Operational alerts</h2><p>Review new orders, changes, cancellations and meal issues.</p></div>
    <button type="button" data-op="alerts">View alerts${openAlerts?' ('+openAlerts+')':''}</button>
  </section>`
- all('.kSettings [data-op]').forEach(el=>handle(el,()=>kTools(el.dataset.op)))
+ all('.kSettings [data-op]').forEach(el=>handle(el,()=>managerView&&el.dataset.op==='profile'?location.assign('canteenmanagerdashboard.html#Settings'):kTools(el.dataset.op)))
  const form=$('#printDefaults'),size=$('#kSize'),saved=$('#kSaved')
  const dimensions=()=>{
   const custom=size.value==='Custom'
@@ -525,7 +555,7 @@ function kitchen(){
   const el=popup('Order #'+o.id,
    '<div class="person624"><div class="who627"><b>'+esc(c.name)+'</b><strong>'+esc(done?'Already '+st.toLowerCase():st)+'</strong></div><p>Grade '+esc(c.room)+' · Student ID '+esc(c.code)+'</p><p>'+dayName(o.day)+' · '+esc(br.name)+' · '+clock(br.service)+'</p></div>'+
    '<h3>Order items</h3>'+o.lines.filter((l,i)=>i!==o.refundLine).map(l=>'<div class="line627"><b>'+esc(l.name||s.menu[l.i].name)+'</b><span>× '+l.q+'</span></div>').join('')+
-   [blockedNotice(o),o.note,o.issue,st==='Dispatched'&&!delivery?'Switch back to Classroom Delivery to confirm this bag.':''].filter(Boolean).map(t=>'<p class="kWarning">'+esc(t)+'</p>').join('')+
+   [blockedNotice(o),o.note,o.issue,st==='Dispatched'&&!delivery?'Review this bag in Dispatched Classrooms.':''].filter(Boolean).map(t=>'<p class="kWarning">'+esc(t)+'</p>').join('')+
    (pick?(studentCode?'<p class="match627">✓ Student ID matched</p>':orderCode?'<p class="visual627">Check the student’s name and class before handover.</p>':
     '<fieldset><label>Verification method<select id="how624"><option value="">Student ID</option><option>Recognized by staff</option><option>Verified by school staff</option><option>Forgotten ID · identity checked manually</option></select></label><label id="codeRow">Student ID<input id="code" autocomplete="off" placeholder="Scan or enter student ID"><small>Any non-empty ID is accepted for this demo.</small></label></fieldset>'):'')+
    '<p role="alert"></p>'+(action?'<button class="gold primary624">'+action+'</button>':'')+
@@ -612,7 +642,7 @@ function kitchen(){
   if(!s.delivery[d+'-'+pickupBreak()])modeBar.querySelector('div').insertAdjacentHTML('beforeend','<small>ID scan · '+esc(s.breaks[pickupBreak()].name)+'</small>')
   modeBar.querySelector('button').onclick=()=>{
    const outstanding=s.orders.filter(o=>o.day===d&&o.status==='Dispatched').length
-   ask('Switch to '+target+'?',name+' → '+target+'. Applies to open orders for all breaks today. Completed orders stay unchanged.'+(on&&outstanding?' '+outstanding+' dispatched orders will stay saved. Switch back to Classroom Delivery to confirm them.':''),'Confirm Switch',()=>{
+   ask('Switch to '+target+'?',name+' → '+target+'. Applies to open orders for all breaks today. Completed orders stay unchanged.'+(on&&outstanding?' '+outstanding+' dispatched orders will stay saved. Review them in Dispatched Classrooms.':''),'Confirm Switch',()=>{
     try{
      const next=structuredClone(s)
      next.breaks.forEach((_,i)=>next.delivery[d+'-'+i]=!on)
@@ -697,7 +727,8 @@ function kitchen(){
  }).join('')+'</section><button class="kAll">View all alerts →</button>':''
  alertPanel.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>{
   const id=x.dataset.info,o=rows.find(r=>r.id===id)
-  if(needsReview(o)&&!managerView)location.href='kitchendashboard.html?help=1&role=Kitchen&from=kitchendashboard.html&order='+encodeURIComponent(id)
+  if(needsReview(o)&&managerView)location.href='canteenmanagerdashboard.html?help=1&role=Canteen&from='+encodeURIComponent(location.pathname.split('/').pop()+location.search)+'&order='+encodeURIComponent(id)
+  else if(needsReview(o))location.href='kitchendashboard.html?help=1&role=Kitchen&from=kitchendashboard.html&order='+encodeURIComponent(id)
   else kTools('info:'+id)
  })
  if(rows.length)alertPanel.querySelector('.kAll').onclick=()=>kTools('alerts')
@@ -915,6 +946,7 @@ function kitchen(){
   [prep,'.Preparingflex','prep','Preparing'],
   [ready,'.ready-card,.bag624','ready','Ready orders']
  ]){
+  host.classList.add('stage630')
   const cards=[...host.children].filter(node=>node.matches(selector))
   if(!cards.length)continue
   const list=document.createElement('div')
@@ -943,12 +975,12 @@ function kitchen(){
  }
  function draw(){
  txt('.date-time .time',s.time);txt('.date-time .date',dayName(s.day))
- $('#kNotice').classList.toggle('hasUpdates',s.orders.some(r=>(r.issue&&!r.verdict)||(r.kitchenChange&&!r.acknowledged)||r.newOrder&&!r.seen&&!sessionStorage['seen'+r.id]))
+ $('#kNotice').classList.toggle('hasUpdates',(!managerView||localStorage['cm630badge:'+actor.code]!=='off')&&s.orders.some(r=>(r.issue&&!r.verdict)||(r.kitchenChange&&!r.acknowledged)||r.newOrder&&!r.seen&&!sessionStorage['seen'+r.id]))
  modeHeader();const orders=rows(),mode=s.delivery[d+'-'+b],br=s.breaks[b]
  if(!upcoming)$('#workDate').innerHTML='<b>'+dayName(d)+'</b>'
  tools.innerHTML=''
  if(d===s.day&&!upcoming){
- const sent=s.orders.filter(o=>o.day===d&&s.delivery[d+'-'+o.b]&&o.status==='Dispatched'&&(slot===-1||slot===o.b)&&(!roomFilter||roomFilter===(o.room||grades(o).room)))
+ const sent=s.orders.filter(o=>o.day===d&&o.status==='Dispatched'&&(slot===-1||slot===o.b)&&(!roomFilter||roomFilter===(o.room||grades(o).room)))
  if(sent.length){
    const bags=new Map()
    for(const o of sent){
@@ -1022,6 +1054,7 @@ function kitchen(){
  TDC.act(copy,{type:cmd,id,student:code})
  }
  }
+ copy.audit.push(s.day+' '+s.time+' · '+actor.code+' · '+cmd+' · '+(cmd==='startall'?batch.map(r=>r.id).join(', '):id))
  write(copy,false);draw()
  }catch(err){alert(err.message)}
  }
@@ -1119,9 +1152,12 @@ const write=(data,reload=true)=>{
  if(localStorage.getItem(key)!==JSON.stringify(s))throw Error('Data changed in another tab. Reload this page.')
  localStorage.setItem(key,JSON.stringify(data));s=data;window.refreshBadge?.(s);if(reload)location.reload()
 }
-function mutate(action,reload=true){try{write(Ops.apply(s,{...action,student}),reload);return true}catch(e){alert(e.message);return false}}
+function mutate(action,reload=true){try{
+ const next=Ops.apply(s,{...action,student})
+ if(kitchenOperator)next.audit.push(s.day+' '+s.time+' · '+kitchenOperator+' · '+action.type+' · '+(action.ids?.join(', ')||action.id||action.room||''))
+ write(next,reload);return true}catch(e){alert(e.message);return false}}
 function config(fn,reason){
- const copy=structuredClone(s);fn(copy);copy.audit.push(s.day+' '+s.time+' · '+reason);write(copy)
+ const copy=structuredClone(s);fn(copy);copy.audit.push(s.day+' '+s.time+' · '+(kitchenOperator?kitchenOperator+' · ':'')+reason);write(copy)
 }
 const review=o=>esc(o.verdict||o.issue||'')
 const actionFor=o=>o.status==='Reserved'?btn('Cancel','cancel:'+o.id):Ops.paid(o)&&!o.issue?btn('Report issue','issue:'+o.id):review(o)
