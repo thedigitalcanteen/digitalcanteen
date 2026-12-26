@@ -1184,7 +1184,7 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 </style>
 
-<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script></head>
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="controls633.css?v=634"><script defer src="controls633.js?v=634"></script></head>
 <body>
 
     <aside>
@@ -1298,9 +1298,9 @@ document.addEventListener('DOMContentLoaded',function(){
                                     <i class="fa-solid fa-user"></i>
                                 </div>
                                 <div class="upload-controls">
-                                    <p>Upload a clear photo of the student. Recommended size: 400x400px.</p>
-                                    <button type="button" class="btn-upload">Choose File</button>
-                                    <input type="file" class="photo-input" accept="image/*" style="display:none;">
+                                    <p>Use a fictional JPEG or PNG for this preview. Recommended size 400 × 400 px.</p>
+                                    <button type="button" class="btn-upload">Browse files</button>
+                                    <input type="file" class="photo-input" accept="image/png,image/jpeg" style="display:none;">
                                 </div>
                             </div>
                         </div>
@@ -1322,28 +1322,32 @@ document.addEventListener('DOMContentLoaded',function(){
 
     </main>
 
-<script src="school.js?v=631"></script><script src="operations.js?v=632"></script><script src="linked.js?v=632"></script></body>
+<script src="school.js?v=634"></script><script src="operations.js?v=634"></script><script src="linked.js?v=634"></script></body>
 </html>
 <script>
-$(document).ready(function() {
-    // Trigger hidden file input when button is clicked
-    $('.btn-upload').on('click', function() {
-        $(this).siblings('.photo-input').click();
-    });
-
-    // Preview selected image
-    $('.photo-input').on('change', function() {
-        const file = this.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const preview = $(this).closest('.upload-box').find('.photo-preview');
-                preview.html(`<img src="${e.target.result}" alt="Profile Photo" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`);
-            }.bind(this);
-            reader.readAsDataURL(file);
-        }
-    });
-});
+document.addEventListener('DOMContentLoaded',()=>{
+ const input=document.querySelector('.photo-input')
+ if(!input)return
+ const wrap=input.closest('.upload-box'),view=wrap.querySelector('.photo-preview'),choose=wrap.querySelector('.btn-upload')
+ const original=view.innerHTML,remove=document.createElement('button'),feedback=document.createElement('p')
+ remove.type='button';remove.textContent='Remove image';remove.hidden=true;remove.className='removeAdmin633'
+ feedback.setAttribute('role','status');input.after(remove,feedback)
+ let attempt=0
+ choose.onclick=()=>input.click()
+ remove.onclick=()=>{attempt++;input.value='';view.innerHTML=original;remove.hidden=true;choose.textContent='Browse files';feedback.textContent=''}
+ input.onchange=async()=>{
+  const f=input.files[0];if(!f)return
+  const id=++attempt,url=URL.createObjectURL(f)
+  try{
+   if(!['image/png','image/jpeg'].includes(f.type))throw Error()
+   const img=new Image();img.src=url;await img.decode()
+   if(id!==attempt)return
+   img.alt='Student profile preview';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%'
+   view.replaceChildren(img);remove.hidden=false;choose.textContent='Replace';feedback.textContent=f.name
+  }catch{if(id===attempt)feedback.textContent='Choose a readable JPEG or PNG image.'}
+  finally{URL.revokeObjectURL(url);input.value=''}
+ }
+})
 </script>
 <!-- 
 Notes on implementation:

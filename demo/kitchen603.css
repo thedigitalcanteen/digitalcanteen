@@ -553,3 +553,12 @@ body main .kUrgent .kAll{width:100%;font-size:13px}
  html body main:has(.stage630) .stats-grid{margin-bottom:8px!important}
  html body main:has(.stage630) .filter-bar{margin-block:8px;padding-block:8px}
 }
+
+/* Classroom selector and classroom print scope */
+dialog.pSetup .pList{display:grid;gap:5px;border:0;padding:3px 5px 3px 1px;overscroll-behavior:contain}
+dialog.pSetup .pList label{background:#fff;border:1px solid #e4e4dd;border-radius:10px;padding:9px 12px;transition:background-color .3s,border-color .3s}
+dialog.pSetup .pList label:has(:checked){background:#fffbef;border-color:#e2cd8a}
+dialog.pSetup .pList label:focus-within{outline:2px solid #947220;outline-offset:-2px}
+dialog.pSetup label:has(#pAll){font-weight:600;padding-inline:12px}
+dialog.pSetup .pList small{color:#626057}
+dialog.pSetup:has(#pAll) [role=status]{font-weight:600;color:#554522;padding:10px 0;text-align:center}

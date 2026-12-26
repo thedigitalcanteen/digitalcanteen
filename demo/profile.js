@@ -40,11 +40,11 @@
   return '<article><div class="person"><span class="initials">'+initials(c.name)+'</span><div><h2>'+safe(c.name)+'</h2><small>ID '+safe(c.code)+(grade?' · Grade '+safe(grade):'')+' · Class '+safe(c.room)+'</small></div>'+
   '<span class="state '+(c.disabled?'off':'')+'">'+(c.disabled?'Inactive':'Active')+'</span></div>'+
   '<div class="amounts"><div>Available balance<strong>'+money(TDC.available(s,i))+'</strong></div><div>Spent this week<strong>'+money(spent)+'</strong></div></div>'+
-  '<div class="activity"><h3>Next meal</h3>'+meal(upcoming[0],'No upcoming meals')+'</div>'+
-  '<div class="activity"><h3>Latest activity</h3>'+meal(past[0],'No past orders')+'</div>'+
-  '<div class="bounds"><div>Daily limit <strong>'+(c.cap?money(c.cap):'No limit')+'</strong></div><div>'+restriction+'</div>'+
-  '<a href="parentssettingalert.html#food-'+i+'">Food blacklist</a></div>'+
-  '<div class="profileActions">'+(c.disabled?'':link('parentsdashboard.html','Order meal','primary'))+link('parentsorderhistory.html','View orders')+'<a href="support.html?role=Parent&amp;child='+i+'&amp;from=parentschildren.html">Support</a></div></article>'
+  '<div class="activity"><div class="childLine"><h3>Next meal</h3>'+link('parentpre-order.html','View Schedule')+'</div>'+meal(upcoming[0],'No upcoming meals')+'</div>'+
+  '<div class="activity"><div class="childLine"><h3>Latest activity</h3>'+link('parentsorderhistory.html','View Orders')+'</div>'+meal(past[0],'No past orders')+'</div>'+
+  '<div class="bounds"><div class="childLine">Daily limit <strong>'+(c.cap?money(c.cap):'No limit')+'</strong></div>'+
+  '<div class="childLine"><span>Food blacklist</span><a href="parentssettingalert.html#food-'+i+'">Manage</a></div>'+restriction+'</div>'+
+  (c.disabled?'':'<div class="profileActions">'+link('parentsdashboard.html','Order Meal','primary')+'</div>')+'</article>'
  }
  function draw(){
   const s=JSON.parse(localStorage.getItem(TDC.key))||TDC.seed()

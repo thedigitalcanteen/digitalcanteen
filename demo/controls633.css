@@ -1,0 +1,63 @@
+/* Shared interaction states. Native semantics remain intact on every device. */
+:where(input,textarea,select,button,a){--tdc-ring:#916d17;--tdc-light:#fff4d2}
+:is(input,select,textarea):not([type=hidden]){
+ accent-color:#947216;caret-color:#82600e;
+ transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease;
+}
+:where(select,input[type=search],input[type=text],input[type=number],input[type=date],textarea){border:1px solid #dcdad3;border-radius:10px;padding:10px 12px;background:white;max-width:100%;min-width:0}
+:is(select,input,textarea):not(:disabled):hover{border-color:#b7a678}
+:is(input,textarea,select,button):disabled{cursor:not-allowed;opacity:.65}
+:is(input,textarea,select)[aria-invalid=true]{border-color:#ae452d!important}
+:is(body,main,dialog,form,section,div,label) :is(input,textarea,select):focus{
+ outline:2px solid var(--tdc-ring)!important;outline-offset:1px!important;box-shadow:0 0 0 4px #cd9c3521!important;border-color:#b89a4b!important
+}
+:is(button,a,[tabindex]):focus-visible{outline:2px solid var(--tdc-ring)!important;outline-offset:2px}
+:is(.search,.search-bar,.search-container):has(input:focus){outline:2px solid #916d17!important;outline-offset:1px;box-shadow:0 0 0 4px #cd9c3521!important}
+body :is(.search,.search-bar,.search-container) input:focus,main .search input:focus{outline:0!important;box-shadow:none!important}
+::selection{background:#fae5a4;color:#30270f}
+:where(input[type=checkbox],input[type=radio]){width:18px;height:18px;vertical-align:middle}
+input[type=file]::file-selector-button{background:#fff2c9;color:#604913;font:inherit;font-weight:600;border:1px solid #d9c28a;border-radius:9px;cursor:pointer;padding:9px 14px;margin-inline-end:10px}
+select option:checked{background:#fff2cc;color:#574312}
+@supports (appearance:base-select){
+ select:not([multiple]):not([size]),select:not([multiple]):not([size])::picker(select){appearance:base-select}
+ select:not([multiple]):not([size]){align-items:center;justify-content:space-between;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background-image:none!important}
+ /* Keep the indicator in a reserved gutter, even for clipped names. */
+ select:not([multiple]):not([size]):not([hidden]){padding-inline-end:26px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex-wrap:nowrap!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23837450' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-size:11px 8px!important;background-position:right 9px center!important}
+ select:not([multiple]):not([size]):dir(rtl){background-position:left 9px center!important}
+ select:not([multiple]):not([size])::picker-icon{display:none}
+ @media(forced-colors:active){select:not([multiple]):not([size]):not([hidden]){background-image:none!important}select:not([multiple]):not([size])::picker-icon{display:block}}
+ select::picker(select){margin:5px 0;max-height:min(48dvh,350px);max-width:calc(100vw - 20px);min-width:min(anchor-size(width),calc(100vw - 20px));width:max-content;color:#332f26;background:white;border-radius:14px;border:1px solid #e0daca;padding:5px;box-shadow:0 12px 35px #28200b22;font:500 15px/1.35 system-ui,sans-serif;overscroll-behavior:contain}
+ select option{border-radius:9px;padding:10px 12px;min-height:42px;gap:12px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;transition:background-color .2s}
+ select option:checked{background:#fff1c5;font-weight:600}
+ select option:hover,select option:focus-visible{background:#faf4e4;color:#382e14;outline:1px solid #be9a42!important;outline-offset:-1px!important}
+ select option:disabled{opacity:.6;cursor:not-allowed}
+ select option::checkmark{color:#8b6507;order:1;margin-left:auto}
+}
+@media(forced-colors:active){:is(input,button,textarea,select):focus{outline:2px solid Highlight!important}}
+@media(prefers-reduced-motion:reduce){:is(select,input,textarea,select option){transition:none!important}}
+input[type=date].date633::-webkit-calendar-picker-indicator{display:none}
+.dateBox633{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%}
+.dateBox633 input{flex:1;min-width:0}
+.dateBox633 .pick633,.calendar633 button{display:inline-flex;justify-content:center;align-items:center;background:#fff7df;color:#66501b;border:1px solid #e2cf94;border-radius:10px;width:42px;height:42px;min-height:0;padding:0;cursor:pointer}
+dialog.calendar633{box-sizing:border-box;position:fixed;margin:auto;inset:0;padding:17px;width:min(365px,94vw);background:white;color:#27251f;box-shadow:0 18px 60px #0002;border:none;border-radius:18px;max-height:90dvh;font:15px system-ui}
+.calendar633::backdrop{background:#211e1959}
+.calendar633 div{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.calendar633 .dates633{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin:16px 0;gap:3px}
+.calendar633 small{color:#706a5b;padding-bottom:6px}
+.calendar633 .dates633 button{width:100%;height:38px;background:#fff;border-color:transparent;color:#25241e}
+.calendar633 .dates633 button[aria-pressed=true],.calendar633 button:hover{background:#fae49d;border-color:#ba9230}
+.calendar633 button:disabled{opacity:.35}
+.calendar633 .text633{width:auto;padding:0 12px}
+.attach633{display:block;position:relative;border:1px dashed #c2a250;background:#fffaf0;border-radius:12px;padding:20px 12px;overflow-wrap:anywhere;text-align:center;color:#705414;margin-top:6px;font-weight:600}
+.attach633:focus-within{outline:2px solid #94721c}
+.attach633 input[type=file]{opacity:0;position:absolute;inset:0;height:100%;width:100%;margin:0;cursor:pointer}
+#clear633[hidden]{display:none!important}
+.upload-controls .btn-upload,.removeAdmin633{min-height:44px;padding:10px 16px;border-radius:10px;font-weight:600;cursor:pointer}
+.upload-controls .btn-upload{background:#f8e8b6;color:#584015;border:1px solid #ddc37b}
+.removeAdmin633{background:white;color:#903629;border:1px solid #e6d7cf;margin:4px}
+.upload-controls [role=status]{overflow-wrap:anywhere}
+
+/* Mouse and touch use a quiet border. Keep a clear keyboard focus indicator. */
+:is(body,main,dialog,form,section,div,label) select:focus:not(:focus-visible){outline:none!important;box-shadow:none!important;border-color:#b89a4b!important}
+:is(body,main,dialog,form,section,div,label) select:focus-visible{outline:2px solid var(--tdc-ring)!important;outline-offset:-2px!important;box-shadow:none!important}

@@ -1,4 +1,4 @@
-# The Digital Canteen 0.6.3.2
+# The Digital Canteen 0.6.3.4
 
 This package includes the 0.6.1 kitchen changes. The source baseline is 0.6.0.4, Git commit f2240d2da2b3c7cb64e72658f26713cf5727c109. The GitHub backup branch is backup/demo-0.6.0.4-before-0.6.1.
 
@@ -106,3 +106,28 @@ Kitchen cards share the queue hover transition in both distribution modes. Open 
 - Stock includes break defaults, thresholds, visible drafts, protection for commitments and reviewed copy operations. Explicit values (including zero) override defaults. Only future unallocated school dates inherit defaults. Clearing a default restores the demo baseline. Physical inventory remains outside TDC.
 - Kitchen previews up to three alerts. View more and the bell open the same searchable modal.
 - Browser-local demo only. No live billing, backend or cross-device synchronization. Rollback by restoring the previous demo folder. Keep a separate copy of browser data before testing rollback.
+
+## 0.6.3.3 · Private review build
+- Overview reconciles unfulfilled deliveries and uses informational metrics. Manager Orders includes integrated review, activity, paging and responsive details.
+- Menu defaults to list for new preferences. Full editing includes pricing. Add Meal has three validated steps. Narrow screens hide layout controls.
+- Daily Availability and Standard Quantities replace the combined stock editor. Existing explicit daily values remain protected. Copy day/week and quick pricing are retired.
+- Shared control styling, calendar, upload and interaction improvements. See START_HERE.md for checks and limitations.
+
+## 0.6.3.4 review checklist
+
+### Major changes
+
+- [ ] Orders → In progress. Try In queue, Preparing and Ready, then an empty search and Reset. Watch the filter row as counts change.
+- [ ] Stock. Step between dates. Compare Remaining with Status, edit a quantity and verify Save and Reset.
+- [ ] Children. Switch children through Order Meal, View Schedule, View Orders and the blacklist. Open Support from the main navigation and confirm both names remain available.
+- [ ] Kitchen. Open Alerts from both staff and manager views on a phone. Scroll to the last alert, then close. Open Preparation List and try selecting one classroom and all classrooms.
+
+### Smaller refinements
+
+- [ ] Overview. Check for gentle hover on passive statistics. The next school day's breaks stay on Overview. Use Review Preparation for details. Check that View All appears only above three issues.
+- [ ] Check the settings icon, compact panels, guidance notes, long dropdown labels, focus outlines and the support request button below results.
+
+### Verification
+
+Passed in local Chromium across the targeted flows. The alert and classroom checks ran at widths from 320 to 1280 pixels. All six portal home screens were checked at 390, 820 and 1280. Support, admin and meal editor file selection and removal passed with existing controls. Eight business logic test groups passed. Visual review of every legacy page and physical device testing remain incomplete.
+

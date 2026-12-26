@@ -144,5 +144,5 @@ root.TDC={settleReservation,offered,key,seed,held,available,left,used,act}
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=631';document.head.append(script)
+ script.src='support.js?v=634';document.head.append(script)
 }

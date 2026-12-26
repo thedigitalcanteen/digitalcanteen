@@ -230,7 +230,7 @@ function kitchen(){
    a.href=target.href
    if(target.pathname.endsWith('/kitchensettingalert.html')){
     a.ariaLabel='Workspace Settings'
-    if(a.closest('aside'))a.textContent='Workspace Settings'
+    if(a.closest('aside'))a.replaceChildren(...a.querySelectorAll('.navGlyph'),'Workspace Settings')
    }
   })
   handle($('#kOperator'),()=>location.assign('kitchensettingalert.html?manager=1&slot='+(new URLSearchParams(location.search).get('slot')||'-1')))
@@ -457,7 +457,7 @@ function kitchen(){
   function sync(){
    const list=chosen(),n=choose?list.reduce((v,r)=>v+r.n,0):report.length
    if(all){all.checked=list.length===boxes.length;all.indeterminate=!!list.length&&!all.checked}
-   pick('[role=status]').textContent=n+(n===1?' order selected':' orders selected')
+   pick('[role=status]').textContent=(choose?list.length+(list.length===1?' classroom · ':' classrooms · '):'')+n+(n===1?' order selected':' orders selected')
    pick('[data-op=apply]').disabled=print?!n:!list.length
   }
   if(all)all.onchange=()=>boxes.forEach(x=>x.checked=all.checked)

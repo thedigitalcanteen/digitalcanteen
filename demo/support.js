@@ -96,7 +96,7 @@ function list(){
 function results(){
  const rows=db.list.filter(t=>visible(t)&&(childFilter===''||String(t.child)===childFilter)&&[t.ref,t.order,t.category,s.students[t.child]?.name].join(' ').toLowerCase().includes(keyword.toLowerCase())&&
  (filter==='All'||(filter==='Open'?open(t):filter==='Overdue'?late(t):filter==='Assigned here'?t.owner===role&&open(t):filter==='Resolved'?!open(t):t.status===filter))).sort((a,b)=>Number(late(b))-Number(late(a))||b.updated-a.updated)
- root.querySelector('#results').innerHTML=rows.map(t=>'<button class="ticket" data-do="case:'+t.ref+'"><small>'+t.ref+' · '+esc(t.owner)+' · '+esc(t.status)+'</small><strong>'+esc(t.category)+(t.order?' · #'+esc(t.order):'')+'</strong>'+esc(s.students[t.child].name)+' · '+time(t.updated)+(family?t.unread?' <b>New reply</b>':'':late(t)?' <b>Overdue</b>':t.priority==='Urgent'?' <b>Urgent</b>':'')+'</button>').join('')||'<div class="blank"><strong>'+(keyword||childFilter!==''?'No matching requests':filter==='Open'?'No open requests':'Nothing in this view')+'</strong><p>'+(keyword||childFilter!==''?'Try a different search or filter.':family?'Requests for help with your orders and account will appear here.':'Assigned enquiries and order issues appear here for review.')+'</p></div>'
+ root.querySelector('#results').innerHTML=rows.map(t=>'<button class="ticket" data-do="case:'+t.ref+'"><small>'+t.ref+' · '+esc(t.owner)+' · '+esc(t.status)+'</small><strong>'+esc(t.category)+(t.order?' · #'+esc(t.order):'')+'</strong>'+esc(s.students[t.child].name)+' · '+time(t.updated)+(family?t.unread?' <b>New reply</b>':'':late(t)?' <b>Overdue</b>':t.priority==='Urgent'?' <b>Urgent</b>':'')+'</button>').join('')||'<div class="blank"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2zM8 9h8m-8 4h5"/></svg><strong>'+(keyword||childFilter!==''?'No matching requests':filter==='Open'?'No open requests':'Nothing in this view')+'</strong><p>'+(keyword||childFilter!==''?'Try a different search or filter.':family?'Your requests will appear here.':'Assigned enquiries and order issues appear here for review.')+'</p></div>'
 }
 function newCase(id=''){
  view='new'
@@ -109,8 +109,8 @@ function newCase(id=''){
  const choices=s.students.flatMap((x,j)=>owns(j)?[[j,x.name+' · '+x.code]]:[])
  if(role==='Parent')choices.unshift(['','Choose a child'])
  show('<h2>New request</h2><form id="create">'+sel(role==='Parent'?'Which child is this for?':'Student','child',choices,i)+sel('Category','category',cats,id?cats[0]:'Other')+sel('Related order','order',[],'')+field('What happened?','<textarea id="message" required maxlength="1500" placeholder="Include the meal and what went wrong."></textarea>')+
- field('Optional photo · JPEG or PNG, up to 1 MB','<input id="photo" type="file" accept="image/jpeg,image/png">')+
- '<p class="privacy">Use fictional details and photos without faces. Leave out payment and medical information.</p><div class="row send">'+btn('Cancel','list')+'<button class="gold" type="submit">Submit Request</button></div></form>')
+ field('Optional photo · JPEG or PNG, up to 1 MB','<span class="attach633"><input id="photo" type="file" accept="image/jpeg,image/png"><span id="fileLabel633">＋ Browse files</span></span>')+
+ '<button type="button" id="clear633" hidden>Remove image</button><p class="privacy">Use fictional details and photos without faces. Leave out payment and medical information.</p><div class="row send">'+btn('Cancel','list')+'<button class="gold" type="submit">Submit Request</button></div></form>')
  root.querySelector('#child').required=true
  orders(id)
 }
@@ -294,7 +294,13 @@ function page(){
  byId('guide').innerHTML=family?'<h2>Frequently asked questions</h2><input aria-label="Search FAQ" id="question" type="search" placeholder="Search FAQ">'+faq.map(([q,r])=>'<details><summary>'+q+'</summary><p>'+r+'</p></details>').join('')+'<p hidden id="none">Try a different search.</p>':
  '<h2>Follow-up</h2><p>'+(managerKitchen?'Review escalated meal issues here. Record operational findings for the team. Use the Manager Portal for administrative enquiries.':kitchen?'Start a review and record your solution. For an unresolved issue, send a private note to the shared canteen manager queue.':'Use internal notes to coordinate with staff. Only public updates appear in the family view.')+'</p><div class="sheet">'+esc(db.policy.mode)+' support<br>Normal follow-up · '+db.policy.hours+' h<br>Same-day meal issues · 30 min</div>'
  root.addEventListener('click',e=>{const a=e.target.closest('[data-do]')?.dataset.do;if(a)try{action(a)}catch(err){error(err)}})
- root.addEventListener('submit',e=>{e.preventDefault();submit().catch(error)})
+ root.addEventListener('submit',async e=>{
+ e.preventDefault()
+ if(e.target.ariaBusy==='true')return
+ const button=e.submitter
+ e.target.ariaBusy='true';if(button)button.disabled=true
+ try{await submit()}catch(err){error(err)}finally{e.target.ariaBusy='false';if(button)button.disabled=false}
+})
  root.addEventListener('input',e=>{
   if(e.target.id==='search'){keyword=e.target.value;results()}
   if(e.target.id==='question'){
@@ -302,7 +308,13 @@ function page(){
    byId('none').hidden=!!root.querySelector('details:not([hidden])')
   }
  })
+ root.addEventListener('click',e=>{if(e.target.id==='clear633'){byId('photo').value='';byId('photo').dispatchEvent(new Event('change',{bubbles:true}))}})
  root.addEventListener('change',e=>{
+  if(e.target.id==='photo'){
+   let f=e.target.files[0]
+   if(f&&(f.size>1048576||!['image/jpeg','image/png'].includes(f.type))){error(new Error('Select JPEG or PNG up to 1 MB.'));e.target.value='';f=null}
+   byId('fileLabel633').textContent=f?f.name+' · Replace':'＋ Browse files';byId('clear633').hidden=!f;return
+  }
   if(e.target.id==='child')orders('')
   if(e.target.id==='children'){childFilter=e.target.value;results()}
   if(e.target.id==='filter'){filter=e.target.value;results()}
@@ -402,8 +414,8 @@ function mount(){
  if(!main)return
  if(!surface){
   surface=document.createElement('div');surface.id='supportSurface'
-  root=surface.attachShadow({mode:'open'})
-  root.innerHTML=`<link rel="stylesheet" href="support.css?v=622"><main class="wide">
+  root=surface.attachShadow({mode:'open'});window.tdcControls633?.(root)
+  root.innerHTML=`<link rel="stylesheet" href="support.css?v=634"><link rel="stylesheet" href="controls633.css?v=634"><main class="wide">
    <a id="back" href="demo.html">‹ Back</a>
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>
