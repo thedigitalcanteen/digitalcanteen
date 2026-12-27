@@ -3,7 +3,7 @@ window.TDCReports636=(()=>{
  const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
  const fmt=d=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{dateStyle:'medium',timeZone:'UTC'})
  const iso=d=>d.toISOString().slice(0,10)
- const tabs=['Overview','Meal Demand','Operational Issues']
+ const tabs=['Overview','Meal Demand']
  const select=(label,key,options,value)=>'<label>'+label+'<select id="rp'+key+'">'+options.map(([id,text])=>'<option value="'+esc(id)+'" '+(id===value?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>'
  function interval({period,date,end}){
   if(!date||!/^\d{4}-/.test(date))return
@@ -25,7 +25,7 @@ window.TDCReports636=(()=>{
   const refunded=o=>!!o.refund||o.status==='Refunded'
   const pending=o=>!fulfilled(o)&&!cancelled(o)&&active(o)
   const stats=[['Orders',orders.length],['Fulfilled',orders.filter(fulfilled).length],['Outstanding',orders.filter(pending).length],['Cancelled',orders.filter(cancelled).length],['Refunded',orders.filter(refunded).length]]
-  const parts=[]
+  const parts=[],byClass=new Map()
   const add=(title,head,rows,bar=-1,link=-1)=>parts.push({title,head,rows,bar,link})
   if(tab===0){
    const counts=list=>[list.length,list.filter(fulfilled).length,list.filter(pending).length]
@@ -36,10 +36,13 @@ window.TDCReports636=(()=>{
     return [c,list.filter(o=>o.b===0).length,list.filter(o=>o.b===1).length,list.length]
    }),3)
   }
-  if(tab!==2){
+  if(tab===1){
    const demand=new Map()
    for(const o of orders.filter(active))for(const l of lines(o)){
     const meal=name(l),v=demand.get(meal)||[meal,0,0,0]
+    if(!byClass.has(meal))byClass.set(meal,new Map())
+    const groups=byClass.get(meal),c=roomOf(o)
+    groups.set(c,(groups.get(c)||0)+l.q)
     v[o.b+1]+=l.q;v[3]+=l.q;demand.set(meal,v)
    }
    add('Meal demand',['Item','Break 1','Break 2','Units'],[...demand.values()].sort((a,b)=>b[3]-a[3]),3,1)
@@ -73,25 +76,43 @@ window.TDCReports636=(()=>{
    }
    add('Operational issues',['Type',...states],[...issues.values()],-1,2)
   }
-  return {stats,parts,period:fmt(start)+(start!==end?' – '+fmt(end):''),scope:(room?'Class '+room:'All classes')+' · '+(br<0?'All breaks':'Break '+(br+1)),heading:tabs[tab],tab}
+  return {stats,parts,byClass,period:fmt(start)+(start!==end?' – '+fmt(end):''),scope:(room?'Class '+room:'All classes')+' · '+(br<0?'All breaks':'Break '+(br+1)),heading:tabs[tab],tab}
  }
- function table(part,rows,screen){
-  const {head,bar}=part
-  const max=bar<0?0:Math.max(1,...rows.map(r=>r[bar]))
-  return '<table><thead><tr>'+head.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+esc(v)+(screen&&!i&&max?'<div class="rpBar"><div style="width:'+r[bar]*100/max+'%"></div></div>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ function table({head,rows},clickable=false){
+  return '<table><thead><tr>'+head.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,j)=>'<tr>'+r.map((v,i)=>'<td>'+(clickable&&!i?'<button data-meal="'+j+'">'+esc(v)+' ›</button>':esc(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ }
+ function ranks(rows,key,clickable=false){
+  const max=Math.max(1,...rows.map(r=>r[key]))
+  return rows.map((r,i)=>{
+   const name=clickable?'<button data-top="'+i+'">'+(i+1)+'. '+esc(r[0])+' ›</button>':'<span>'+esc(r[0])+'</span>'
+   return '<div class="rpRank">'+name+'<div class="rpBar"><div style="width:'+100*r[key]/max+'%"></div></div><strong>'+r[key]+'</strong></div>'
+  }).join('')
  }
  function output(data,screen=true){
   const {stats,parts,tab}=data
-  const brief=screen&&tab===0
-  return '<div class="rpStats">'+stats.map(([key,n])=>'<div><span>'+key+'</span><strong>'+n+'</strong></div>').join('')+'</div>'+
-  '<p class="rpNote">Outstanding includes orders still within their service window. Refunds can overlap other totals.</p>'+
-  '<div class="rpParts '+(tab===0?'rpPair':'')+'">'+parts.map(part=>{
-   const {title,rows,link}=part
-   const limit=brief?4:Infinity
-   const control=brief&&link>=0?'<button data-rt="'+link+'">View report →</button>':rows.length>limit?'<button data-rmore>View all ('+rows.length+')</button>':''
-   return '<section><div class="rpHead"><h3>'+title+'</h3>'+control+'</div>'+
-    (rows.length?table(part,rows.slice(0,limit),screen)+(rows.length>limit?'<div class="rpFull" hidden>'+table(part,rows,true)+'</div>':''):'<p>No '+(link===2?'issues':'orders')+' for these filters.</p>')+'</section>'
-  }).join('')+'</div>'+(tab===2?'<p class="rpNote">Linked issues use the meal date. Other requests use their submission date and appear under All breaks.</p>':'')
+  const summary='<div class="rpStats">'+stats.map(([key,n])=>'<div><span>'+key+'</span><strong>'+n+'</strong></div>').join('')+'</div>'+
+  '<p class="rpNote">Outstanding includes orders still within their service window. Refunds can overlap other totals.</p>'
+  if(!screen)return summary+parts.map(p=>'<h3>'+p.title+'</h3>'+(p.rows.length?table(p):'<p>No records in this period.</p>')).join('')
+  if(tab===1){
+   const rows=parts[0].rows
+   return rows.length?'<div class="rpParts"><section><div class="rpHead"><h3>Top 5 meals</h3><small>Units ordered</small></div>'+ranks(rows.slice(0,5),3,true)+'</section>'+
+    '<section><div class="rpHead"><h3>All meals</h3><input type="search" id="rpSearch" aria-label="Search meals" placeholder="Search meals">'+select('Sort by ','Sort',[['most','Most ordered'],['least','Least ordered'],['name','Meal name'],['one','Break 1'],['two','Break 2']],'most')+'</div><div id="rpMeals"></div></section></div>':'<p>No meals ordered in this period.</p>'
+  }
+  const [total,done]=stats.map(r=>r[1]),pct=total?Math.round(100*done/total):0
+  const [breaks,classes]=parts
+  return summary+'<div class="rpParts"><section><div class="rpHead"><h3>Order fulfilment</h3><span>'+done+' of '+total+' fulfilled · <strong>'+pct+'%</strong></span></div><div class="rpBar"><div style="width:'+pct+'%"></div></div></section>'+
+   '<div class="rpParts rpPair"><section><div class="rpHead"><h3>Orders by break</h3><small>Orders</small></div>'+ranks(breaks.rows,1)+'</section>'+
+   '<section><div class="rpHead"><h3>Orders by class</h3>'+(classes.rows.length>4?'<button data-rmore aria-expanded="false">View All ('+classes.rows.length+')</button>':'')+'</div><div id="rpClasses">'+(ranks(classes.rows.slice(0,4),3)||'<p>No orders in this period.</p>')+'</div></section></div></div>'
+ }
+ function detail(data,row){
+  const d=document.createElement('dialog')
+  d.className='rpPrint';d.setAttribute('aria-label','Meal demand details')
+  const classes=[...data.byClass.get(row[0])].sort((a,b)=>b[1]-a[1])
+  d.innerHTML='<h2>'+esc(row[0])+'</h2><small>'+data.period+' · '+esc(data.scope)+'</small><p><strong>'+row[3]+' units ordered</strong><br>Break 1 · '+row[1]+' &nbsp; Break 2 · '+row[2]+'</p><h3>Units by class</h3>'+ranks(classes,1)+'<div class="rpActions"><button class="gold">Close</button></div>'
+  document.body.append(d)
+  d.onclose=()=>d.remove()
+  d.querySelector('button').onclick=()=>d.close()
+  d.showModal()
  }
  function download(s,data){
   const rows=[[s.school,s.canteen],[data.heading,data.period,data.scope],...data.stats]
@@ -125,7 +146,16 @@ window.TDCReports636=(()=>{
  function mount(ctx){
   const {s,root,slot}=ctx
   const f={tab:0,period:'Daily',date:s.day,end:s.day,room:'',br:slot}
-  let data
+  let data,shown=[]
+  function meals(){
+   const target=root.querySelector('#rpMeals')
+   if(!target)return
+   const q=root.querySelector('#rpSearch').value.trim().toLowerCase(),sort=root.querySelector('#rpSort').value
+   const part=data.parts[0],k=sort==='one'?1:sort==='two'?2:3
+   shown=part.rows.filter(r=>r[0].toLowerCase().includes(q)).sort((a,b)=>sort==='name'?a[0].localeCompare(b[0]):(sort==='least'?1:-1)*(a[k]-b[k]))
+   target.innerHTML=shown.length?table({...part,rows:shown},true):'<p>No matching meals.</p>'
+  }
+  root.oninput=e=>{if(e.target.id==='rpSearch')meals()}
   const dateInput=(key,label)=>'<label>'+label+'<input type="date" id="rp'+key+'" value="'+esc(f[key])+'"></label>'
   function render(){
    const custom=f.period==='Custom'
@@ -138,8 +168,10 @@ window.TDCReports636=(()=>{
    data=dates?generate(ctx,f,dates):null
    root.querySelectorAll('.rpActions button').forEach(b=>b.disabled=!data)
    root.querySelector('#rpDetail').innerHTML=data?'<p class="rpRange">'+data.period+' · '+esc(data.scope)+'</p>'+output(data):'<p role="alert">Choose valid dates with the end on or after the start.</p>'
+   meals()
   }
   root.onchange=e=>{
+   if(e.target.id==='rpSort')return meals()
    const key=e.target.id.slice(2)
    if(!Object.hasOwn(f,key))return
    f[key]=key==='br'?Number(e.target.value):e.target.value
@@ -155,14 +187,16 @@ window.TDCReports636=(()=>{
     update()
    }else if(data&&b.hasAttribute('data-rdownload'))download(s,data)
    else if(data&&b.hasAttribute('data-rprint'))printDialog(ctx,data)
+   else if(b.hasAttribute('data-meal'))detail(data,shown[+b.dataset.meal])
+   else if(b.hasAttribute('data-top'))detail(data,data.parts[0].rows[+b.dataset.top])
    else if(b.hasAttribute('data-rmore')){
-    const panel=b.closest('section'),full=panel.querySelector('.rpFull')
-    full.hidden=!full.hidden;panel.querySelector('table').hidden=!full.hidden
-    b.textContent=full.hidden?'View all':'Show less'
+    const expand=b.getAttribute('aria-expanded')!=='true',part=data.parts[1]
+    root.querySelector('#rpClasses').innerHTML=expand?table(part):ranks(part.rows.slice(0,4),3)
+    b.setAttribute('aria-expanded',String(expand))
+    b.textContent=expand?'Show less':'View All ('+part.rows.length+')'
    }
   }
   render()
  }
  return {mount}
 })()
-

@@ -1,30 +1,20 @@
-# The Digital Canteen 0.6.3.6
+# The Digital Canteen 0.6.3.7
 
-This release includes the 0.6.3.5 review build. The rollback point is backup/demo-0.6.3.4-before-0.6.3.6. Use fictional data in one browser profile. Existing demo records are retained.
+Use fictional records in one browser profile. The rollback branch is `backup/demo-0.6.3.6-before-637`. The demo uses local storage. Payments, role checks and notifications are simulations.
 
-## Main changes
+## Release checks
 
-1. **Canteen Manager → Reports.** Choose the period, class and break. Compare Overview, Meal Demand and Operational Issues. Download CSV or print the selected report. Use a reversed date range to check the guard.
-2. **Parent or Student → Help & Support.** Submit an incorrect meal report for an order. Kitchen Staff can start review, record a handover or refer it to the Canteen Manager. Filter by issue type, status and class. Compare the same reference across roles.
-3. **Food quality.** Use another order. The manager owns the review. Kitchen can see the report. Start review as manager and request kitchen assistance with a clear instruction. Save the kitchen update and verify that staff notes stay out of the family view.
-4. **Settings.** Try changing manager report paper, then enter Kitchen Operations. The manager identity stays the same. Kitchen prep and label paper remain independent. Check My Account, badge controls and sign out.
+- KD01–KD12 • Classroom Delivery. In Kitchen Staff and manager Kitchen Operations select individual classrooms or all eligible groups. Review ready, preparing and queued quantities. Try fully ready classrooms first, then ready packages from mixed classrooms. Verify warnings, excluded orders, employee and batch labels. Send the remaining meals later. Confirm each bag separately, record a returned package and verify a repeated dispatch cannot resend it.
+- ST01–ST08 • Canteen Manager Overview. Open Manage Availability and filter by break and availability. View one meal, compare allocation with orders and remaining portions. Check invalid reductions, save a change, stop new orders and check the family menu. Existing orders must survive. Test resume and the Stock Management shortcut with unsaved changes.
+- RP01–RP15 • Reports. Check the five counts against the chosen date range, class and break. Expand the classroom list. Search and sort Meal Demand, open meal details and compare the five leading meals. Historical issue records remain in Overview CSV and print. Use Requests to work on issues.
+- PC01–PC08 • Family portals. Choose a day in Order Calendar. Check View Order and Cancel Order. Compare the cutoff, student, break, fees and payment method. Keep the order first, then confirm cancellation. Check wallet availability or card release. Repeat with Cancel Day, including a locked break. Cancelling a reservation releases its hold.
+- IR01–IR13 • Issues. Check that a saved staff note remains private, escalating changes responsibility, and Resolve Issue requires an appropriate outcome and confirmation. Verify the original report, photo, employee history and family update. Refer safety concerns. Keep financial claims open for TDC confirmation. Order status and financial outcome are separate.
 
-## Smaller changes
+## UI refinement standard 1.8
 
-The issue list identifies the responsible team. Operational notifications remain separate from requests. Manager and kitchen preferences show school details without editing policy. Reports keep full exports when the on-screen preview is shortened.
+Keep the selected day after a calendar action. Show consequences before a destructive action and keep the safe option focused. Use a modal for quick review with a separate shortcut to the full workspace. Show which records a bulk operation will skip. Retain accessible history when simplifying the page. Verify hover, focus, scrolling, labels, contrast and overflow on mobile, tablet and desktop.
 
-## Included from the previous review
+## Future work
 
-The Staff directory, invitation and duplicate checks, wallet activity, linked meal cases and supporting controls are included. Invitations, email, account identity, payments and refunds remain simulated. Use no real school records or payment information.
+School Manager redesign, delegated cancellation, staff-created orders and live payments remain separate work. Validate role checks on the server before production. Keyword screening can miss safety concerns and requires staff judgement.
 
-
-
-## Run locally
-
-Extract the whole ZIP. Open a terminal in the folder containing this guide and the demo directory. On Windows with Python installed, run the following command.
-
-    py -m http.server 8036 --bind 127.0.0.1
-
-On macOS or Linux, use python3 instead of py. Open http://127.0.0.1:8036/demo/demo.html and choose a role. Stop with Ctrl+C. Opening individual HTML files can prevent roles from sharing data. Choose an unused port for a fresh test. Some legacy icons and fonts use external resources.
-
-See demo/SUPPORT.md and demo/support-checks.md for scope and evidence. Only the demo folder is for web publication.

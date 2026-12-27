@@ -31,6 +31,16 @@ function releasePrep(s,o){
  delete o.prep
  }
 }
+function dispatchable(s,o){
+ const lines=o.lines.filter((l,i)=>i!==o.refundLine)
+ return stage(s,o)==='Ready'&&!o.dispatchedAt&&!o.dispatchBatch&&!o.blocked&&!s.students[o.child]?.disabled&&
+  lines.length>0&&!lines.some(l=>blocked(s,o.child,l.i))
+}
+function nextBatch(s,o){
+ const room=o.room||s.students[o.child].room
+ return 1+s.orders.reduce((n,r)=>r.day===o.day&&r.b===o.b&&(r.room||s.students[r.child].room)===room?
+  Math.max(n,r.dispatchBatch||(r.dispatchedAt||r.status==='Dispatched'?1:0)):n,0)
+}
 function change(s,a){
  const o=s.orders.find(x=>x.id===a.id),c=s.active,x=s.students[c]
  const id=a.key, dayOrders=s.orders.filter(r=>r.day===s.day&&r.b===a.b)
@@ -109,11 +119,33 @@ function change(s,a){
  case 'delivery':
  demand(!dayOrders.some(r=>['Dispatched','Collected','Delivered','Missing','Absent','Incorrect','Damaged'].includes(r.status)),'Distribution already started for this break.')
  s.delivery[s.day+'-'+a.b]=a.on;break
+ case 'dispatchBulk':{
+ demand(a.day===s.day&&a.groups?.length,'Review the selected classrooms.')
+ for(const group of a.groups){
+  demand(group.ids?.length,'No ready orders.')
+  change(s,{type:'dispatch',room:group.room,b:group.b,ids:group.ids,employee:a.employee,partial:a.partial})
+ }
+ break}
  case 'dispatch':case 'deliver':{
- demand(s.permissions.collect&&(a.type==='deliver'||s.delivery[s.day+'-'+a.b]),'Check distribution settings.')
- const batch=dayOrders.filter(r=>(r.room||s.students[r.child].room)===a.room&&stage(s,r)===(a.type==='dispatch'?'Ready':'Dispatched'))
+ const sending=a.type==='dispatch'
+ demand(s.permissions.collect&&(!sending||s.delivery[s.day+'-'+a.b]),'Check distribution settings.')
+ const roomOrders=dayOrders.filter(r=>(r.room||s.students[r.child].room)===a.room)
+ const batch=roomOrders.filter(r=>sending?dispatchable(s,r):r.status==='Dispatched'&&(r.dispatchBatch||1)===(a.batch||1))
  demand(batch.length,'No eligible orders.')
- if(a.type==='dispatch')batch.forEach(r=>TDC.settleReservation(s,r))
+ if(a.ids){
+  const selected=new Set(a.ids)
+  demand(selected.size===a.ids.length&&batch.length===selected.size&&batch.every(r=>selected.has(r.id)),'Orders changed. Review the classroom again.')
+ }
+ const number=sending?nextBatch(s,batch[0]):a.batch||1
+ // Legacy single-class calls without an order selection use the default demo kitchen operator.
+ const employeeCode=a.employee??(!a.ids?s.staff.find(x=>x.role==='Kitchen Staff'&&!x.disabled&&!x.invitationPending)?.code:null)
+ if(sending){
+  const employee=s.staff.find(x=>x.code===employeeCode&&!x.disabled&&!x.invitationPending&&['Kitchen Staff','Canteen Manager'].includes(x.role))
+  demand(employee,'Choose an active staff account.')
+  if(!a.partial)demand(!roomOrders.some(r=>['In Queue','Preparing','Ready'].includes(stage(s,r))&&!dispatchable(s,r)),'This classroom is not fully ready.')
+  batch.forEach(r=>TDC.settleReservation(s,r))
+  s.audit.push(s.day+' '+s.time+' · '+employee.code+' · Dispatch · '+a.room+' · '+s.breaks[a.b].name+' · Batch '+number+' · '+batch.map(r=>r.id).join(', '))
+ }
  for(const r of batch){
  r.room=a.room
  if(a.type==='deliver')demand(['Delivered','Missing','Incorrect','Damaged','Absent','Returned'].includes(a.exceptions?.[r.id]||'Delivered'),'Unknown outcome.')
@@ -121,7 +153,12 @@ function change(s,a){
  if(r.status==='Returned'){r.status='Review';r.issue=r.issue||'Meal returned · classroom'}
  if(r.status==='Delivered')r.collected=s.day+' '+s.time
  if(['Missing','Incorrect','Damaged','Absent'].includes(r.status))r.issue=r.issue||(r.status==='Missing'?'Missing meal':r.status+' · classroom')
- if(r.status==='Dispatched')r.dispatchedAt=s.day+' '+s.time
+ if(sending){
+  r.dispatchedAt=s.day+' '+s.time
+  r.dispatchBatch=number
+  r.dispatchedBy=employeeCode
+  event(s,r,'Batch '+number+' · '+employeeCode)
+ }
  event(s,r,r.status)
  }break}
  case 'readyBatch':{
@@ -162,5 +199,5 @@ function change(s,a){
  }
 }
 function apply(s,a){const copy=structuredClone(s);change(copy,a);return copy}
-root.Ops={blocked,committed,stage,historyGroup,apply,day,schoolDays,open,left,stock,checkStudent,limit,paid}
+root.Ops={dispatchable,nextBatch,blocked,committed,stage,historyGroup,apply,day,schoolDays,open,left,stock,checkStudent,limit,paid}
 })(globalThis)

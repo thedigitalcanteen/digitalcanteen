@@ -1,5 +1,6 @@
-# Operational issues and support · 0.6.3.6
+# Operational issues and support · 0.6.3.7
 
+Use Save Internal Note for staff-only information. Use Resolve Issue for an authorized outcome that the family can see. Escalate cases outside your responsibility. Financial claims stay open for TDC confirmation, including school recommendations to decline.
 ## One report, one reference
 
 Each request has a category, student, optional related order, exact submitted text, reference and status. A meal or refund request needs an order. The photo field accepts one JPEG or PNG up to 1 MB and saves a compressed preview. The family sees its report and status updates. Staff can record internal notes. There is no conversation composer. A routine acknowledgement clears a kitchen update without resolving a meal complaint.

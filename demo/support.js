@@ -34,8 +34,12 @@ function staffCode(by){
 }
 function log(t,text,internal=false,by=role){
  t.history.push({text,internal,by,at:now(),actorCode:staffCode(by),...(kitchen&&role===by?{workspace:'Kitchen'}:{})});t.updated=now()
- if(!internal)t.unread=by!=='Student'&&by!=='Parent'
+ if(!internal){
+  t.unread=by!=='Student'&&by!=='Parent'
+  t.unreadFor=t.unread?['Parent','Student']:[]
+ }
 }
+const unread=t=>t.unreadFor?t.unreadFor.includes(role):t.unread
 function ticket(child,id,category,by){
  const priority=meal(category)&&s.orders.find(o=>o.id===id)?.day===s.day?'Urgent':'Normal'
  const t={ref:'TDC-'+(++db.seq),child,order:id,category,by,priority,routing636:true,owner:route(category),status:'New',history:[]}
@@ -77,9 +81,9 @@ function refresh(){
    }
    if(o.verdict&&t.verdict!==o.verdict){
     t.verdict=o.verdict
-    if(o.verdict==='Verified'){t.owner='TDC';t.status='Escalated'}
+    if(['Verified','Declined'].includes(o.verdict)){t.owner='TDC';t.status='Escalated';t.refundReview=true}
     else t.status='Resolved'
-    log(t,o.refund?'Refund recorded · AED '+(o.refund/100).toFixed(2):o.verdict==='Verified'?'School verified the issue. TDC review pending.':o.verdict==='Declined'?'School declined the claim.':o.caseStatus==='Replaced'?'Meal replaced.':'Issue resolved.',false,'Operations')
+    log(t,o.refund?'Refund recorded · AED '+(o.refund/100).toFixed(2):o.verdict==='Verified'?'School verified the issue. TDC review pending.':o.verdict==='Declined'?'School declined the claim. TDC confirmation pending.':o.caseStatus==='Replaced'?'Meal replaced.':'Issue resolved.',false,'Operations')
    }
    t.sync=JSON.stringify([o.verdict,o.caseStatus,o.refund,o.notes?.length]);changed=true
   }
@@ -136,12 +140,57 @@ function results(){
  target.innerHTML=rows.map(t=>{
   const c=s.students[t.child],o=order(t)
   const action=family?'View request':canWork(t)?state(t)==='Needs Review'?'Review issue':'Continue review':'View details'
-  return '<button class="caseCard" data-do="case:'+esc(t.ref)+'"><span><small>'+esc(t.ref)+(o?' · #'+esc(o.id)+' · '+when(o):'')+'</small><strong>'+esc(t.category)+' · '+esc(c?.name)+'</strong><span class="muted">'+esc(o?.room||c?.room)+' · '+esc(foods(o)||s.school)+'</span><small>'+esc(src(t))+' · '+(family?'':esc(labelOwner(t))+' · ')+time(t.updated)+(family&&t.unread?' · New update':'')+'</small></span><span class="end">'+badge(t)+'<span class="go">'+action+'  ›</span></span></button>'
+  return '<button class="caseCard" data-do="case:'+esc(t.ref)+'"><span><small>'+esc(t.ref)+(o?' · #'+esc(o.id)+' · '+when(o):'')+'</small><strong>'+esc(t.category)+' · '+esc(c?.name)+'</strong><span class="muted">'+esc(o?.room||c?.room)+' · '+esc(foods(o)||s.school)+'</span><small>'+esc(src(t))+' · '+(family?'':esc(labelOwner(t))+' · ')+time(t.updated)+(family&&unread(t)?' · New update':'')+'</small></span><span class="end">'+badge(t)+'<span class="go">'+action+'  ›</span></span></button>'
  }).join('')||'<div class="blank"><strong>'+(keyword||issueType||room||filter!=='Open'?'No matching records':family?'No open requests':'No open issues')+'</strong><p>'+(family?'You can submit a request below.':'Change the filters to see other records.')+'</p></div>'
+}
+const localTeam=['Kitchen','Canteen'].includes(role)
+const financialCase=(t,o)=>!!(t.refundReview||['Refund request','Wallet or card'].includes(t.category)||o?.caseStatus==='Request refund review'||o?.status==='Refund review'||o?.verdict==='Verified')
+const unsafeText=text=>/\b(allerg\w*|anaphyla\w*|poison\w*|contaminat\w*|mou?ld\w*|vomit\w*|chok\w*|sick|illness|spoilt|spoiled|unsafe|raw|undercooked|foreign (body|object)|glass|food safety|serious|foodborne|rotten|rancid|infested|expired|hospital\w*)\b/i.test(text)
+const safetyRisk=t=>t.safetyRisk||unsafeText(original(t))
+function outcomesFor(t,o){
+ if(!localTeam||!canWork(t)||!meal(t.category)||!o||financialCase(t,o)||safetyRisk(t)||o.verdict||o.refund||t.category==='Food quality'&&!isManager(t))return []
+ const outcomes=[]
+ if(canHand(t,o)){
+  if(['Missing meal','Pickup or delivery'].includes(t.category)&&!['Collected','Delivered'].includes(o.status))outcomes.push(['found',isDelivery(o)?'Original meal delivered':'Original meal handed over'])
+  outcomes.push(['replace','Replacement meal provided'])
+ }
+ const reviewed={'Missing meal':'Existing handover verified','Incorrect meal':'Correct items verified','Damaged meal':'Packaging issue corrected','Pickup or delivery':'Pickup or delivery confirmed','Food quality':'Quality concern addressed'}
+ if(['Collected','Delivered'].includes(o.status)||t.category==='Food quality')outcomes.push(['checked',reviewed[t.category]])
+ return outcomes
+}
+function localActions(t,o){
+ const options=outcomesFor(t,o)
+ const risk=safetyRisk(t)
+ const hint=risk?'Possible food safety concern. Escalate immediately for investigation.':financialCase(t,o)?'Financial review stays open until TDC confirms the outcome.':options.length?'':'Escalate this issue for further review.'
+ return (hint?'<p class="hint637">'+hint+'</p>':'')+
+ field('Internal note · staff only','<textarea id="note" placeholder="Record what you checked or did." maxlength="1200"></textarea>')+
+ '<div class="choices637">'+btn('Save Internal Note','note')+btn('Escalate','route637')+(options.length?btn('Resolve Issue','resolve637',true):'')+'</div>'+
+ (assist(t)?btn('Request kitchen assistance','assist'):'')+'<output role="status" id="saved637"></output>'
+}
+function decision(t,resolving){
+ requireOk(localTeam&&canWork(t)&&visible(t)&&staffCode(role))
+ const o=order(t),choices=outcomesFor(t,o)
+ requireOk(!resolving||choices.length)
+ const d=root.getElementById('caseDialog')
+ const routes=role==='Kitchen'?[['manager','Canteen Manager']]:[['school','School Manager']]
+ if(role==='Canteen'&&meal(t.category)&&!safetyRisk(t)&&t.linked&&Ops.paid(o)&&!o.refund&&!financialCase(t,o))routes.push(['claim','School Manager · request refund review'])
+ if(role==='Canteen'&&!meal(t.category)&&t.category!=='Refund request')routes.unshift(['escalate','TDC'])
+ const heading=resolving?'Resolve Issue':'Escalate issue'
+ const content=resolving?sel('Resolution','resolution637',[['','Select an outcome'],...choices],'')+
+ field('Resolution details · visible to the family','<textarea id="summary" maxlength="360" placeholder="Describe how the issue was resolved."></textarea>')+
+ field('','<input id="handed" type="checkbox"> I confirm this outcome, including any handover, and that there is no food safety concern or pending refund.')+
+ '<p>This will close the issue and notify the family.</p>':
+ sel('Send to','route637',routes,routes[0][0])+field('Reason · staff only','<textarea id="reason637" maxlength="1200"></textarea>')+
+ '<p>This issue will remain open for review.</p>'
+ d.innerHTML='<div class="cap"><div><small>'+esc(t.ref)+' · '+esc(t.category)+'</small><h2 id="caseTitle">'+heading+'</h2></div>'+btn('×','cancel637')+'</div><div class="inside"><div class="sheet">'+esc(s.students[t.child].name)+(o?' · #'+esc(o.id)+'<br>'+esc(foods(o)):'')+'</div>'+content+'<div id="issueError" role="alert"></div><div class="choices637">'+btn('Cancel','cancel637')+btn(resolving?'Confirm Resolution':'Confirm Escalation',resolving?'confirm637':'send637',true)+'</div></div>'
+ d.querySelector('.cap button').setAttribute('aria-label','Cancel')
+ if(!resolving)root.getElementById('reason637').value=d.draft637
+ d.scrollTop=0
+ d.querySelector('select').focus({preventScroll:true})
 }
 function detail(t){
  requireOk(t&&visible(t),'This request is unavailable.')
- if(family&&t.unread){t.unread=false;save();window.dispatchEvent(new Event('issueSaved635'))}
+ if(family&&unread(t)){t.unreadFor=(t.unreadFor||['Parent','Student']).filter(r=>r!==role);t.unread=!!t.unreadFor.length;save();window.dispatchEvent(new Event('issueSaved635'))}
  if(view!=='list')list()
  selected=t.ref
  const c=s.students[t.child],o=order(t),can=canWork(t)
@@ -153,28 +202,25 @@ function detail(t){
  const contact=!family&&!kitchen&&(role===t.owner||role==='TDC')?'<details><summary>Contact details</summary><p>Student · '+esc(c.email||c.code+'@student.example.invalid (sample)')+'<br>'+esc(phone||'No phone provided')+'</p>'+(parent?'<p>Guardian · '+esc(parent.name)+'<br>'+esc(parent.email||parent.code+'@guardian.example.invalid (sample)')+'<br>'+esc((c.parent===0&&s.alertPrefs?.parent?.phone)||parent.phone||'No phone provided')+'</p>':'')+'</details>':''
  const notes=t.history.filter(h=>h.internal&&((!kitchen||managerKitchen)&&!limited||['Kitchen','Operations'].includes(h.by)||h.workspace==='Kitchen'||h.assistance))
  if(!family&&!kitchen&&!limited)for(const n of o?.notes||[])if(!notes.some(h=>n.includes(h.text)))notes.push({text:n,by:'Operations',at:null})
- const trail=arr=>arr.slice().reverse().map(h=>'<div class="step"><small>'+esc(!family&&h.actorCode?s.staff.find(x=>x.code===h.actorCode)?.name||h.actorCode:h.by)+(h.at?' · '+time(h.at):'')+'</small><div class="exact">'+esc(h.text)+'</div></div>').join('')
+ const trail=arr=>arr.slice().reverse().map(h=>'<div class="step"><small>'+esc(!family&&h.actorCode?h.employee?[h.employee.name,h.employee.role,h.employee.code].join(' · '):s.staff.find(x=>x.code===h.actorCode)?.name||h.actorCode:h.by)+(h.at?' · '+time(h.at):'')+'</small><div class="exact">'+esc(h.text)+'</div></div>').join('')
  const photo=!limited&&t.photo&&/^data:image\/(jpeg|png);base64,/.test(t.photo)?'<a href="'+esc(t.photo)+'" download="issue-photo.jpg"><img alt="Submitted photo" src="'+esc(t.photo)+'"></a>':''
  let actions=''
  if(can){
-  const financial=t.category==='Refund request'||o?.status==='Refund review'||o?.verdict==='Verified'
+  const financial=financialCase(t,o)
   const handover=canHand(t,o)
   if(state(t)==='Needs Review'||state(t)==='Escalated')actions+=btn('Start review','startReview',true)
+  else if(localTeam)actions=localActions(t,o)
   else {
    const outcomes=[['note','Save internal note']]
    if(assist(t))outcomes.push(['assist','Request kitchen assistance'])
-   if(handover)outcomes.push(...(['Collected','Delivered'].includes(o.status)?[]:[['found','Original meal handed over']]),['replace','Replacement provided'])
-   if(!financial&&role!=='Kitchen')outcomes.push(['resolve','Resolve issue'])
-   if(role==='Kitchen')outcomes.push(['manager','Send for manager review'])
-   if(isManager(t)){
-    outcomes.push(['school','Escalate to school'])
-    if(t.linked&&Ops.paid(o)&&!o.refund)outcomes.push(['claim','Request refund review'])
-   }
-   if(role==='School'&&!financial)outcomes.push(['escalate','Escalate to TDC'])
+   if(handover&&!financial&&!safetyRisk(t))outcomes.push(...(['Collected','Delivered'].includes(o.status)?[]:[['found','Original meal handed over']]),['replace','Replacement provided'])
+   if(!financial&&(!safetyRisk(t)||role==='TDC')||role==='TDC'&&t.category==='Wallet or card')outcomes.push(['resolve','Resolve issue'])
+   if(role==='School'&&(!financial||!t.linked))outcomes.push(['escalate','Escalate to TDC'])
    if(admin&&!o?.verdict&&!financial)outcomes.push(['assign','Reassign issue'])
    if(role==='School'&&t.linked&&o?.issue&&!o.verdict&&Ops.paid(o))outcomes.push(['verify','Verify for refund review'],['decline','Decline claim'])
+   if(role==='TDC'&&t.linked&&o?.verdict==='Declined')outcomes.push(['confirmDecline','Confirm declined claim'])
    if(role==='TDC'&&t.linked&&o?.verdict==='Verified'&&!o.refund)outcomes.push(['refund','Record demo refund'])
-   if(role==='TDC'&&financial&&!o?.verdict)outcomes.push(['school','Send to school for verification'])
+   if(role==='TDC'&&financial&&t.linked&&!o?.verdict)outcomes.push(['school','Send to school for verification'])
    actions=field('Internal note · staff only','<textarea id="note" placeholder="Record what you checked or did." maxlength="1200"></textarea>')+sel('Next action','outcome',outcomes,'note')+'<div id="extra"></div><div class="row send">'+btn('Save internal note','apply',true)+'</div>'
   }
  }else if(!family&&open(t))actions='<div class="sheet">Awaiting review by '+esc(labelOwner(t))+'.</div>'
@@ -192,7 +238,7 @@ function detail(t){
 function extra(){
  const select=root.getElementById('outcome'),a=select.value,o=order(db.list.find(t=>t.ref===selected))
  root.querySelector('[data-do=apply]').textContent=select.selectedOptions[0].text
- root.getElementById('extra').innerHTML=a==='assist'?'<p>Kitchen staff will see the order and this note. Include only the instructions they need.</p>':(['replace','found'].includes(a)?field('','<input id="handed" type="checkbox"> I confirm the '+(a==='replace'?'replacement':'original meal')+' was handed over.'):a==='resolve'?field('Resolution shown to the family','<textarea id="summary" maxlength="360"></textarea>'):a==='assign'?sel('Assign to','owner',roles.filter(r=>r!==role&&(r!=='Kitchen'||meal(db.list.find(t=>t.ref===selected).category)&&o)),'Canteen'):a==='refund'?sel('Refund amount','line',[[-1,'Full · AED '+(o.total/100).toFixed(2)],...o.status!=='Refund review'&&o.lines.length>1?o.lines.map((l,i)=>[i,'Line '+(i+1)+' · '+s.menu[l.i].name]):[]],-1):'')+(['verify','decline','refund'].includes(a)?field('','<input id="confirm" type="checkbox"> Confirm this decision for #'+esc(o.id)):'')
+ root.getElementById('extra').innerHTML=a==='assist'?'<p>Kitchen staff will see the order and this note. Include only the instructions they need.</p>':(['replace','found'].includes(a)?field('','<input id="handed" type="checkbox"> I confirm the '+(a==='replace'?'replacement':'original meal')+' was handed over.'):a==='resolve'?field('Resolution shown to the family','<textarea id="summary" maxlength="360"></textarea>'):a==='assign'?sel('Assign to','owner',roles.filter(r=>r!==role&&(r!=='Kitchen'||meal(db.list.find(t=>t.ref===selected).category)&&o)),'Canteen'):a==='refund'?sel('Refund amount','line',[[-1,'Full · AED '+(o.total/100).toFixed(2)],...o.status!=='Refund review'&&o.lines.length>1?o.lines.map((l,i)=>[i,'Line '+(i+1)+' · '+s.menu[l.i].name]):[]],-1):'')+(['verify','decline','refund','confirmDecline'].includes(a)?field('','<input id="confirm" type="checkbox"> Confirm this decision for #'+esc(o.id)):'')
 }
 
 function newCase(id=''){
@@ -233,8 +279,23 @@ function processIssue(t,a){
  requireOk(take?takeover(t):update?role==='Kitchen'&&t.kitchenAware&&open(t)&&!canWork(t):canWork(t))
  if(!family&&role!=='TDC')requireOk(staffCode(role))
  const start=a==='startReview'||take
- if(!start&&!update)requireOk([...root.getElementById('outcome').options].some(x=>x.value===a))
- const note=start?'':val('note')
+ if(!localTeam&&!start&&!update)requireOk([...root.getElementById('outcome').options].some(x=>x.value===a))
+ const resolving=localTeam&&a==='confirm637',escalating=localTeam&&a==='send637'
+ let resolution
+ if(resolving){
+  const choice=outcomesFor(t,order(t)).find(([key])=>key===val('resolution637'))
+  requireOk(choice,'Select a resolution.')
+  requireOk(val('summary'),'Add resolution details for the family.')
+  requireOk(!unsafeText(val('summary')),'Escalate food safety concerns for investigation.')
+  requireOk(root.getElementById('handed').checked,'Confirm the outcome before closing this issue.')
+  const employee=s.staff.find(x=>x.code===staffCode(role))
+  resolution={outcome:choice[1],details:val('summary'),at:now(),employee:{name:employee.name,code:employee.code,role:employee.role}}
+  a=choice[0]
+ }else if(escalating){
+  a=val('route637')
+  requireOk(role==='Kitchen'?a==='manager':a==='school'||a==='claim'&&meal(t.category)&&t.linked&&!safetyRisk(t)&&!financialCase(t,order(t))||a==='escalate'&&!meal(t.category))
+ }else if(localTeam)requireOk(start||update||a==='note'||a==='assist')
+ const note=start||resolving?'':val(escalating?'reason637':'note')
  const next=structuredClone(s),o=t.linked?next.orders.find(x=>x.id===t.order):null
  const fiscal=['verify','decline','refund'].includes(a)
  if(fiscal){
@@ -242,7 +303,7 @@ function processIssue(t,a){
   const line=a==='refund'?+val('line'):-1
   requireOk(line===-1||Number.isInteger(line)&&line>=0&&line<o.lines.length)
   Object.assign(next,Ops.apply(s,{type:a==='refund'?'refund':'verify',approve:a==='verify',line,id:o.id}))
- }else if(!start)requireOk(note,'Record what you checked in the internal note.')
+ }else if(!start&&!resolving)requireOk(note,'Record what you checked in the internal note.')
  let outcome='',notice=''
  if(a==='assist'){
   requireOk(assist(t));t.kitchenAware=note
@@ -252,8 +313,14 @@ function processIssue(t,a){
   if(take){t.owner='Canteen';t.referredBy='Kitchen'}
   if(t.status==='Manager Review'||o?.caseStatus==='Manager review')t.referredBy='Kitchen'
   t.status='Under Review';notice='Review started by '+(role==='Kitchen'?'the kitchen':labelOwner(t))+'.'
+ }else if(a==='confirmDecline'){
+  requireOk(role==='TDC'&&o?.verdict==='Declined'&&root.getElementById('confirm').checked,'Confirm the decision before closing this issue.')
+  t.status='Resolved';o.closed=true;o.caseStatus='Decline confirmed'
+  notice='TDC confirmed the decision. No refund was issued.'
+ }else if(resolving&&a==='checked'){
+  outcome='Resolved'
  }else if(a==='resolve'){
-  requireOk(val('summary')&&role!=='Kitchen'&&!o?.verdict&&o?.status!=='Refund review'&&t.category!=='Refund request','Add a resolution for the family.')
+  requireOk(val('summary')&&role!=='Kitchen'&&!o?.verdict&&(!financialCase(t,o)||role==='TDC'&&t.category==='Wallet or card'),'Add a resolution for the family.')
   outcome='Resolved';notice=val('summary')
  }else if(['replace','found'].includes(a)){
   requireOk(canHand(t,o)&&root.getElementById('handed').checked,'Confirm handover before closing this issue.')
@@ -267,23 +334,38 @@ function processIssue(t,a){
  }else if(['manager','school','claim','escalate','assign'].includes(a)){
   const dest=({manager:'Canteen',school:'School',claim:'School',escalate:'TDC'})[a]||val('owner')
   requireOk(roles.includes(dest)&&dest!==role&&(dest!=='Kitchen'||meal(t.category)&&t.order))
+  if(a==='claim')t.refundReview=true
+  if(safetyRisk(t))t.safetyRisk=true
   t.owner=dest;t.status='Escalated';t.referredBy=role
   notice=(a==='claim'?'Refund review requested from ':'Sent for review to ')+labelOwner(t)+'.'
   if(o)o.caseStatus=({manager:'Manager review',school:'Escalate to school',claim:'Request refund review'})[a]||'Assigned to '+dest
  }else requireOk(fiscal||a==='note')
+ if(resolution){
+  notice=resolution.outcome+' · '+resolution.details
+  t.resolution=resolution
+  if(o)o.resolution=resolution
+ }
  if(outcome){
   t.status='Resolved'
   if(o){o.caseStatus=outcome;o.closed=true;o.verdict=t.verdict='Resolved'}
  }
- if(note){log(t,note,true);if(a==='assist'||update)t.history.at(-1).assistance=true}
- if(notice)log(t,notice)
+ if(note){if(localTeam&&unsafeText(note))t.safetyRisk=true;log(t,note,true);if(a==='assist'||update)t.history.at(-1).assistance=true}
+ if(notice){
+  log(t,notice)
+  if(resolution)t.history.at(-1).employee=resolution.employee
+ }
  if(o&&!fiscal){
   if(start&&!o.verdict)o.caseStatus='Under Review'
   t.lastCase=o.caseStatus;t.sync=syncKey(o)
  }
  next.audit.push(next.day+' '+next.time+' · '+(staffCode(role)||role)+' · '+t.ref+' · '+(notice&&a!=='resolve'?notice:outcome||a))
  commit(next);refresh()
- return detail(db.list.find(x=>x.ref===t.ref))
+ detail(db.list.find(x=>x.ref===t.ref))
+ if(localTeam&&['note','assist'].includes(a)){
+  const feedback=root.getElementById('saved637')
+  feedback.textContent=a==='note'?'Internal note saved.':'Kitchen assistance requested.'
+  feedback.scrollIntoView({block:'nearest'})
+ }
 }
 
 function policy(){
@@ -310,7 +392,13 @@ function action(a){
  if(a==='events'||a==='issues'){activity=a==='events';issueType='';return list()}
  if(a==='dates'){onlyToday=false;return list()}
  if(a.startsWith('case:'))return detail(db.list.find(t=>t.ref===a.slice(5)))
- if(['startReview','apply','take','update'].includes(a))return processIssue(db.list.find(x=>x.ref===selected),a==='apply'?val('outcome'):a)
+ if(localTeam&&['resolve637','route637','cancel637'].includes(a)){
+  const t=db.list.find(x=>x.ref===selected),d=root.getElementById('caseDialog')
+  if(a==='cancel637'){detail(t);root.getElementById('note').value=d.draft637;root.getElementById('note').focus();return}
+  d.draft637=root.getElementById('note').value
+  return decision(t,a==='resolve637')
+ }
+ if(['startReview','apply','take','update','note','assist','confirm637','send637'].includes(a))return processIssue(db.list.find(x=>x.ref===selected),a==='apply'?val('outcome'):a)
 }
 async function submit(){
  const id=val('order'),i=+val('child'),category=val('category'),msg=root.getElementById('message').value,f=root.querySelector('#photo').files[0]
@@ -358,7 +446,7 @@ function page(review=''){
  panel=byId('panel')
  if(!s||family&&(role==='Student'?s.students[identity]?.disabled:s.parents[0]?.disabled))return show('<p>Return to your dashboard to start an active demo session.</p>')
  if(childFilter!==''&&!owns(+childFilter))childFilter=''
- filter=family&&db.list.some(t=>visible(t)&&t.unread)?'All':'Open'
+ filter=family&&db.list.some(t=>visible(t)&&unread(t))?'All':'Open'
  byId('school').textContent=s.school
  root.querySelector('h1').textContent=family?'Help & Support':kitchen?'Meal issues':'Support centre'
  byId('actions').innerHTML=admin?btn('Support settings','policy'):''
@@ -421,7 +509,7 @@ function shortcuts(){
  const name=family?'Help & Support':kitchen?'Meal issues':role==='Canteen'?'Operational Issues':'Support centre'
  const link=document.createElement('link')
  if(family)link.onload=()=>{if(document.body.dataset.layout==='bottom')window.dispatchEvent(new Event('resize'))}
- link.rel='stylesheet';link.href='support-nav.css?v=636';document.head.append(link)
+ link.rel='stylesheet';link.href='support-nav.css?v=637';document.head.append(link)
  const manager=file.startsWith('canteen')
  const desk=document.createElement(manager?'button':'a'),mobile=document.createElement('a')
  desk.id='tdSupportNav';mobile.id='tdSupportTop'
@@ -456,7 +544,7 @@ function shortcuts(){
   }
  }
  function badge(){
-  const count=db.list.filter(t=>visible(t)&&(family?t.unread:open(t))).length
+  const count=db.list.filter(t=>visible(t)&&(family?unread(t):open(t))).length
   if(manager&&!dedicated){
    const slot=Number(document.querySelector('header #slot')?.value??sessionStorage['ops6:slot']??-1)
    const n=db.list.filter(t=>visible(t)&&open(t)&&(slot<0||order(t)?.b===slot)).length
@@ -505,7 +593,7 @@ function mountManager(host){
  if(!host||dedicated||!refresh())return
  inline=true;identity=s.active;activity=false;keyword=issueType=room='';activeSlot=+host.dataset.slot;onlyToday=host.dataset.review==='today'
  root=host.shadowRoot||host.attachShadow({mode:'open'});host.textContent=''
- root.innerHTML='<link rel="stylesheet" href="support.css?v=636"><link rel="stylesheet" href="controls633.css?v=636"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
+ root.innerHTML='<link rel="stylesheet" href="support.css?v=637"><link rel="stylesheet" href="controls633.css?v=637"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
  window.tdcControls633?.(root)
  page(host.dataset.review);window.dispatchEvent(new Event('issueBadge635'))
 }
@@ -516,7 +604,7 @@ function mount(){
  if(!surface){
   surface=document.createElement('div');surface.id='supportSurface'
   root=surface.attachShadow({mode:'open'});window.tdcControls633?.(root)
-  root.innerHTML=`<link rel="stylesheet" href="support.css?v=636"><link rel="stylesheet" href="controls633.css?v=636"><main class="wide">
+  root.innerHTML=`<link rel="stylesheet" href="support.css?v=637"><link rel="stylesheet" href="controls633.css?v=637"><main class="wide">
    <a id="back" href="demo.html">‹ Back</a>
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>

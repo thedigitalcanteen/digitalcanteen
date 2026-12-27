@@ -14,7 +14,9 @@ function slot(s,b){return s.breaks[b]}
 const held=(s,id)=>s.orders.reduce((sum,o)=>sum+(o.child===id&&o.method!=='card'&&o.status==='Reserved'?o.total:0),0)
 const available=(s,id)=>s.students[id].balance-held(s,id)
 const used=(s,b,m)=>s.orders.filter(o=>o.day===s.day&&o.b===b&&!['Cancelled','Refunded'].includes(o.status)).reduce((n,o)=>n+(o.lines||[{i:o.item,q:1}]).filter(l=>l.i===m).reduce((v,l)=>v+l.q,0),0)
-const offered=(s,d,b,i)=>{
+const stopped=(s,d,b,i)=>!!s.stops637?.[d+'-'+b+'-'+i]
+const offered=(s,d,b,i)=>!stopped(s,d,b,i)&&scheduled(s,d,b,i)
+const scheduled=(s,d,b,i)=>{
  const m=s.menu[i]
  return !!m&&!m.paused&&(!m.from||m.from<=d)&&(!m.until||m.until>=d)&&(!m.days||m.days.includes(new Date(d).getUTCDay()))&&(!m.slots||m.slots.includes(b))
 }
@@ -138,13 +140,13 @@ function seed(){
  s.day=date
  return s
 }
-root.TDC={settleReservation,offered,key,seed,held,available,left,used,act}
+root.TDC={settleReservation,offered,stopped,scheduled,key,seed,held,available,left,used,act}
 })(globalThis)
 
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=636';document.head.append(script)
+ script.src='support.js?v=637';document.head.append(script)
 }
 
 /* One shared classification for intake, staff queues and reporting. */

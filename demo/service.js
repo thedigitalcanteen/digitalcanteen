@@ -4,7 +4,7 @@ const icons=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3','M7 4H4v17h16V4h-3M8 2h8
 icons.push('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h18v14H3zM3 10h18M9 10v9','M4 21v-4c0-6 13-6 13 0v4M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M20 15v6','M3 5h18v13H9l-6 4zM7 10h10M7 14h6','M4 20V9M11 20V3M18 20v-7','M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M8 15v6','M4 3v6l3 3 3-3V3M7 3v18M19 21V3q-7 4-5 11h5')
 const embedded=document.currentScript.hasAttribute('data-tools')
 const scopeRoot=embedded?document.body.appendChild(document.createElement('div')).attachShadow({mode:'open'}):document
-if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=636"><link rel="stylesheet" href="controls633.css?v=636"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
+if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=637"><link rel="stylesheet" href="controls633.css?v=637"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
 if(embedded)window.tdcControls633?.(scopeRoot)
 const $=q=>scopeRoot.querySelector(q),$$=q=>Array.from(scopeRoot.querySelectorAll(q))
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
@@ -219,10 +219,11 @@ const issues630=()=>s.orders.filter(o=>inBreak630(o)&&problem630(o))
 function stocks630(){
  return s.breaks.flatMap((_,b)=>s.menu.map((m,i)=>{
  const n=Ops.stock(s,s.day,b,i),used=Ops.committed(s,s.day,b,i),left=n-used
- return {m,i,b,n,used,left,off:!TDC.offered(s,s.day,b,i)}
+ const stopped=TDC.stopped(s,s.day,b,i)
+ return {m,i,b,n,used,stopped,left:stopped?Math.min(0,left):left,off:!TDC.scheduled(s,s.day,b,i)}
  })).filter(x=>inBreak630(x)&&(!x.off||x.used)&&(x.off||x.left<=(x.m.threshold??3))).sort((a,b)=>a.left-b.left)
 }
-const stockText=x=>x.left<0?(-x.left)+' short':x.off?'Unavailable':x.left?x.left+' left':'Sold out'
+const stockText=x=>x.left<0?(-x.left)+' short':x.off?'Unavailable':x.stopped?'Stopped':x.left?x.left+' left':'Sold out'
 const item630=(t,d,a,r='Review')=>btn('<span><strong>'+escape(t)+'</strong><small>'+escape(d)+'</small></span><b>'+escape(r)+icon(4)+'</b>',a,'item630')
 const issueTitle=o=>o.issue||(o.status==='Dispatched'?'Classroom confirmation pending':o.status==='Returned'?'Returned classroom package':o.status)
 function dashboard(){
@@ -277,12 +278,105 @@ function issue631(o){
  '<strong>Reported issue</strong><div class="info631">'+escape(t)+(o.notes?.length?'<p>'+escape(o.notes.at(-1))+'</p>':'')+'</div><small>'+escape(o.caseStatus||o.status)+(o.reportedAt?' · '+escape(o.reportedAt):'')+'</small>',sent?'info:'+o.id:'review630:'+o.id,sent?'Review distribution':'Open Issue Record')
 }
 function meal631(x){
- const pct=x.n?Math.round(x.used*100/x.n):0
- const explanation=x.off?'Ordering is disabled. Review any outstanding commitments.':x.left<0?'Confirmed demand exceeds allocation by '+(-x.left)+' units. Review affected orders.':!x.left?(x.used?'Fully allocated. Existing commitments are covered.':'No units allocated for this break.'):'Only '+x.left+' remaining for this break.'
- review631('Meal availability','Stock & Availability',
- '<div class="head631">'+(photoTag(x.m,x.i)||'<span>'+icon(14)+'</span>')+'<div><h3>'+escape(x.m.name)+'</h3><small>Break '+(x.b+1)+' · '+date(s.day)+'</small><b>'+stockText(x)+'</b></div></div>'+
- '<div class="info631"><div class="trio631">'+fact631('Allocated',x.n)+fact631('Ordered',x.used)+fact631('Remaining',x.off?0:Math.max(0,x.left))+'</div><progress aria-label="Allocation used" max="100" value="'+Math.min(100,pct)+'"></progress><small>Allocation used · '+(x.n?pct+'%':'No allocation')+'</small></div><p>'+explanation+'</p>','availability630:'+x.i+':'+x.b,'Manage This Item')
+ if(!manager)return review631('Meal availability',date(s.day),'<h3>'+escape(x.m.name)+'</h3><p>Break '+(x.b+1)+' · '+stockText(x)+'</p><div class="trio631">'+fact631('Allocated',x.n)+fact631('Ordered',x.used)+fact631('Remaining',x.off?0:Math.max(0,x.left))+'</div>')
+ availability637('All items',x)
 }
+function availability637(filter,focus){
+ requireRole()
+ let br=focus?.b??slot,query='',scroll=0
+ const list=()=>s.breaks.flatMap((_,b)=>br>=0&&br!==b?[]:s.menu.map((m,i)=>{
+  const n=Ops.stock(s,s.day,b,i),used=Ops.committed(s,s.day,b,i),left=n-used
+  const stopped=TDC.stopped(s,s.day,b,i),off=!TDC.scheduled(s,s.day,b,i)
+  const status=off?'Unavailable':stopped?'Stopped':left<0?'Shortage':!left?'Sold out':left<=(m.threshold??3)?'Running low':'Available'
+  return {b,i,m,n,used,left,off,status,stopped}
+ }))
+ const action=(label,key,style='outline')=>'<button type="button" class="'+style+'" data-av="'+key+'">'+label+'</button>'
+ const summary=x=>'<div class="trio631">'+fact631('Allocated',x.n)+fact631('Ordered',x.used)+fact631('Remaining',x.off||x.stopped?0:Math.max(0,x.left))+'</div>'
+ const label=x=>'<div class="avLabel">'+photoTag(x.m,x.i)+'<div><strong>'+escape(x.m.name)+'</strong><small>Break '+(x.b+1)+' · '+x.status+'</small></div></div>'
+ function shell(title,body,x){
+  review631(title,date(s.day),'<div class="av637">'+body+'</div>')
+  const wrap=modal.querySelector('.review631')
+  wrap.querySelector('.head631 span').innerHTML=icon(9)
+  wrap.querySelector('.end631').insertAdjacentHTML('afterbegin',action('Open Stock Management','stock'))
+  wrap.querySelectorAll('[data-act="close"]').forEach(b=>{b.removeAttribute('data-act');b.dataset.av='close'})
+  wrap.onclick=e=>{
+   const key=e.target.closest('[data-av]')?.dataset.av
+   if(!key)return
+   if(key==='save')return save()
+   if(key==='stop'){stop=!stop;update();return}
+   if(key==='plus'||key==='minus'){
+    const el=$('#avQty')
+    el.value=Math.max(x.used,Math.min(999,Math.trunc(+el.value)+(key==='plus'?1:-1)))
+    update();return
+   }
+   if(!leave632())return
+   if(key==='close')return modal.close()
+   if(key==='stock'){
+    stockFilter='All items';go('Stock');stockSlot=x?.b??(br<0?0:br);term=x?.m.name||'';render();return
+   }
+   if(key==='back')return browse()
+   scroll=$('#avRows').scrollTop
+   edit(list().find(row=>row.i+'-'+row.b===key))
+  }
+  modal.scrollTop=0
+  wrap.querySelector('button').focus({preventScroll:true})
+ }
+ function browse(){
+  shell('Manage Availability','<div class="avFilters">'+field('Break',slots('avBreak',br))+field('Availability',select('avFilter',['All items','Available','Running low','Sold out','Shortage','Stopped','Unavailable'],filter))+'</div>'+input('avSearch',query,'search','placeholder="Search meals" aria-label="Search meals"')+'<div id="avRows"></div>')
+  function refresh(){
+   const rows=list().filter(x=>(filter==='All items'||x.status===filter||filter==='Sold out'&&['Shortage','Stopped'].includes(x.status))&&x.m.name.toLowerCase().includes(query.toLowerCase().trim()))
+   $('#avRows').innerHTML=rows.map(x=>'<article>'+label(x)+action('View',x.i+'-'+x.b)+summary(x)+'</article>').join('')||empty('No matching meals.')
+   $('#avRows').scrollTop=scroll
+  }
+  $('#avBreak').onchange=e=>{br=+e.target.value;scroll=0;refresh()}
+  $('#avFilter').onchange=e=>{filter=e.target.value;scroll=0;refresh()}
+  $('#avSearch').oninput=e=>{query=e.target.value;scroll=0;refresh()}
+  refresh()
+ }
+ let stop,update,save
+ function edit(x){
+  stop=x.stopped
+  const can=s.permissions.stock&&!x.off
+  shell('Meal availability',action('‹ All meals','back','avBack')+label(x)+'<div class="info631">'+summary(x)+'</div>'+
+   (can?'<label for="avQty">Allocated quantity</label><div class="avStep">'+action('−','minus')+input('avQty',x.n,'number','inputmode="numeric" min="'+x.used+'" max="999" step="1"')+action('+','plus')+'</div><small id="avHint" role="status"></small>'+action('Stop New Orders','stop')+'<small>Stopping orders affects only this break today. Existing orders stay confirmed.</small>'+action('Save Changes','save','gold'):'<p>'+(x.off?'Check the meal schedule in Menu to enable ordering.':'Stock changes are disabled.')+'</p>'),x)
+  if(!can)return
+  const qty=$('#avQty'),button=k=>modal.querySelector('[data-av="'+k+'"]')
+  button('minus').setAttribute('aria-label','Decrease quantity')
+  button('plus').setAttribute('aria-label','Increase quantity')
+  update=()=>{
+   const n=+qty.value,valid=valid633(qty.value)&&n>=x.used
+   dirty632=!valid||n!==x.n||stop!==x.stopped
+   qty.setAttribute('aria-invalid',!valid)
+   button('save').disabled=!dirty632||!valid
+   button('minus').disabled=n<=x.used
+   button('plus').disabled=n>=999
+   button('stop').textContent=stop?'Resume New Orders':'Stop New Orders'
+   $('#avHint').textContent=!valid?'Enter a whole number from '+x.used+' to 999 to cover existing orders.':(stop?'New orders stopped':(n-x.used)+' remaining')+' after saving.'
+  }
+  qty.oninput=update;update()
+  save=()=>{
+   update()
+   if(button('save').disabled)return
+   try{
+    requireRole()
+    const n=+qty.value
+    commit(d=>{
+     assert(d.permissions.stock&&TDC.scheduled(d,d.day,x.b,x.i),'Stock changes unavailable.')
+     assert(valid633(n)&&n>=Ops.committed(d,d.day,x.b,x.i),'Cover all existing orders.')
+     d.stock[x.b][x.i]=n
+     d.stops637??={}
+     const key=d.day+'-'+x.b+'-'+x.i
+     if(stop)d.stops637[key]=true
+     else delete d.stops637[key]
+    },x.m.name+' · Break '+(x.b+1)+' · '+n+' allocated'+(stop?' · New orders stopped':''))
+    dirty632=false
+   }catch(e){$('#avHint').textContent=e.message}
+  }
+ }
+ if(focus)edit(list().find(x=>x.i===focus.i&&x.b===focus.b))
+ else browse()
+}
+modal.addEventListener('cancel',e=>{if(modal.querySelector('.av637')&&!leave632())e.preventDefault()})
 function prep631(b){
  const next=nextDay(),orders=s.orders.filter(o=>o.day===next&&active(o)&&!['Draft','Saved'].includes(o.status))
  const meals=totals(orders.filter(o=>b<0||o.b===b))
@@ -403,7 +497,9 @@ function transition(ids,target){
  log(d,o,target==='In Queue'?'Preparation started':'Ready for service')
  }},ids.length+' order(s) updated')
 }
-function classOrders(o,state){return s.orders.filter(r=>r.day===s.day&&r.b===o.b&&roomOf(o)===roomOf(r)&&status(r)===state)}
+function classOrders(o,state){return s.orders.filter(r=>r.day===s.day&&r.b===o.b&&roomOf(o)===roomOf(r)&&status(r)===state&&
+ (state!=='Pending confirmation'||(o.dispatchBatch||1)===(r.dispatchBatch||1))&&
+ (state!=='Ready'||Ops.dispatchable(s,r)))}
 const outcome627={Returned:'Meal returned',Absent:'Student absent',Missing:'Missing meal',Incorrect:'Incorrect meal',Damaged:'Damaged meal'}
 function bagRow627(o){
  return '<div class="package627"><b>'+escape(person(o).name)+' · #'+escape(o.id)+'</b><small>'+escape(describe(o))+'</small></div>'
@@ -417,14 +513,14 @@ function bagModal627(title,html){
 function dispatch(o){
  const sent=o.status==='Dispatched',rows=classOrders(o,status(o))
  assert(cls(o)&&o.day===s.day&&rows.length&&(sent||status(o)==='Ready'),'This classroom is unavailable.')
- if(!sent&&s.orders.some(r=>r.day===s.day&&r.b===o.b&&roomOf(o)===roomOf(r)&&['In Queue','Preparing'].includes(status(r))))return pop('Classroom not ready','Finish preparing all orders for this class and break before dispatch.')
- const title='Grade '+escape(roomOf(o))+' · '+escape(s.breaks[o.b].name)
+ if(!sent&&s.orders.some(r=>r.day===s.day&&r.b===o.b&&roomOf(o)===roomOf(r)&&(['In Queue','Preparing'].includes(status(r))||status(r)==='Ready'&&!Ops.dispatchable(s,r))))return pop('Classroom not ready','Finish preparing all orders for this class and break before dispatch.')
+ const title='Grade '+escape(roomOf(o))+' · '+escape(s.breaks[o.b].name)+' · Batch '+(sent?o.dispatchBatch||1:Ops.nextBatch(s,o))
  const print=btn('Print Bag Label','bag624:'+o.id,'bagLink627')
  const orders=rows.map(r=>'<div class="order627">'+bagRow627(r)+restriction(r)+'</div>').join('')
  if(!sent)return bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' ready for dispatch</strong><small>Includes the entire classroom for this break, regardless of filters.</small></div><div class="scroll627">'+orders+'</div>'+btn('Dispatch Classroom','dispatch:'+o.id,'gold')+print)
  const start=rows.map(r=>r.dispatchedAt).filter(Boolean).sort()[0]
  const marked=rows.filter(r=>r.exception&&r.exception!=='Delivered')
- bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' dispatched'+(start?' at '+escape(start.slice(-5)):'')+'</strong><small>Confirm when the bag returns. Record only returned packages and known issues.</small></div>'+
+ bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' dispatched'+(start?' at '+escape(start.slice(-5)):'')+(o.dispatchedBy?' · '+escape(o.dispatchedBy):'')+'</strong><small>Confirm when the bag returns. Record only returned packages and known issues.</small></div>'+
  '<div><strong>Recorded exceptions · '+marked.length+'</strong>'+marked.map(r=>'<div class="order627"><div>'+bagRow627(r)+'<small class="reason627">'+escape(outcome627[r.exception]||r.exception)+'</small></div>'+btn('Remove','unmark627:'+r.id,'bagLink627')+'</div>').join('')+(marked.length?'<small role="status">Saved automatically</small>':'')+'</div>'+
  (marked.length<rows.length?btn('+ Record Returned Meal','return627:'+o.id):'')+
  '<details><summary>View Orders ('+rows.length+')</summary><div class="scroll627">'+orders+'</div></details>'+
@@ -473,7 +569,7 @@ function distribute(o,cmd){
  const rows=classOrders(o,status(o)),exceptions={}
  if(cmd==='deliver')for(const r of rows)exceptions[r.id]=r.exception||'Delivered'
  commit(d=>{
- Object.assign(d,Ops.apply(d,{type:cmd,room:roomOf(o),b:o.b,exceptions}))
+ Object.assign(d,Ops.apply(d,{type:cmd,room:roomOf(o),b:o.b,exceptions,batch:o.dispatchBatch,employee:actor().code,ids:rows.map(x=>x.id)}))
  for(const item of rows){
  const r=d.orders.find(x=>x.id===item.id)
  r.room=roomOf(item)
@@ -619,11 +715,12 @@ function printLabels(bag){
  const [w,h]=labelFormat==='Custom'?[+$v('width'),+$v('height')]:labelFormat.match(/\d+/g).map(Number)
  assert(w>=40&&w<=210&&(roll||h>=28&&h<=297),'Choose 40–210 mm wide and 28–297 mm high.')
  const first=rows[0]
- const html=bag?'<article><b>TDC · Classroom Delivery</b><strong>Grade '+escape(roomOf(first))+'</strong><div>'+date(first.day)+' · '+escape(s.breaks[first.b].name)+'</div><strong>'+bag.length+' orders</strong></article>':rows.map(o=>'<article><b>TDC · #'+o.id+' · Break '+(o.b+1)+'</b><strong>'+escape(person(o).name)+' · '+escape(roomOf(o))+'</strong><div>'+escape(person(o).code)+' · '+date(o.day)+'</div><div>'+escape(describe(o))+'</div><b>'+(cls(o)?'Class delivery':'Pickup')+'</b>'+barcode(o.id)+'</article>').join('')
+ const bagName=bag&&(first.status==='Dispatched'?'Batch '+(first.dispatchBatch||1):rows.every(r=>Ops.dispatchable(s,r))?'Batch '+Ops.nextBatch(s,first):'Packing list')
+ const html=bag?'<article><b>TDC · Classroom Delivery</b><strong>Grade '+escape(roomOf(first))+'</strong><div>'+date(first.day)+' · '+escape(s.breaks[first.b].name)+'</div><strong>'+bagName+' · '+bag.length+' orders</strong></article>':rows.map(o=>'<article><b>TDC · #'+o.id+' · Break '+(o.b+1)+'</b><strong>'+escape(person(o).name)+' · '+escape(roomOf(o))+'</strong><div>'+escape(person(o).code)+' · '+date(o.day)+'</div><div>'+escape(describe(o))+'</div><b>'+(cls(o)?'Class delivery':'Pickup')+'</b>'+barcode(o.id)+'</article>').join('')
  const version=raw
  preview(html,'@page{size:'+(roll?'auto':w+'mm '+h+'mm')+';margin:0}article{width:'+(roll?w-8:w)+'mm;'+(roll?'':'height:'+h+'mm;')+'padding:1.6mm;display:flex;flex-direction:column;justify-content:center;font-size:'+(roll?10:h<=32?7.4:h<=45?9:11)+'pt;line-height:1.16;overflow-wrap:anywhere}article>*{flex-shrink:0}article svg{height:5mm;width:100%;max-width:65mm;margin:0 auto}strong{font-size:1.12em}article+article{break-before:page}@media screen{article{outline:1px dashed #999;margin:8px}}',()=>{
  assert(version===raw,'Orders changed. Check history before reprinting.')
- if(bag)return commit(d=>log(d,first,'Classroom bag label · '+roomOf(first)+' · '+bag.length+' orders'),'Bag label printed')
+ if(bag)return commit(d=>log(d,first,'Classroom bag label · '+roomOf(first)+' · '+bagName+' · '+bag.length+' orders'),'Bag label printed')
  commit(d=>{for(const item of rows){const o=d.orders.find(r=>r.id===item.id);o.printed??=[];o.printed.push({key:labelKey(item),at:stamp(),by:actor().code,copies,format:labelFormat});log(d,o,'Printed '+copies+' · '+labelFormat)}},'Print history saved')
  },roll?w:0)
 }
@@ -906,7 +1003,7 @@ const valid633=n=>n!==''&&Number.isInteger(+n)&&+n>=0&&+n<=999
 function stockData632(){
  return s.menu.map((m,i)=>{
   const n=drafts632.get(i)??Ops.stock(s,day,stockSlot,i),used=Ops.committed(s,day,stockSlot,i),left=n-used,off=!TDC.offered(s,day,stockSlot,i)
-  const status=!valid633(n)?'Invalid':left<0?'Shortage':off?'Unavailable':!left?'Sold out':left<=(m.threshold??3)?'Running low':'Available'
+  const status=!valid633(n)?'Invalid':left<0?'Shortage':TDC.stopped(s,day,stockSlot,i)?'Stopped':off?'Unavailable':!left?'Sold out':left<=(m.threshold??3)?'Running low':'Available'
   return {m,i,n,used,left,status,off}
  })
 }
@@ -921,7 +1018,7 @@ function stock(){
  const step=n=>'<button type="button" class="outline" aria-label="'+(n<0?'Previous':'Next')+' school day" data-act="step634:'+n+'" '+(schoolDates[index+n]?'':'disabled')+'>'+icon(4)+'</button>'
  const picker='<div class="date634">'+step(-1)+days('day',day,schoolDates)+step(1)+'</div>'
  const meal634=(m,i)=>'<div class="meal634">'+(photoTag(m,i)||icon(14))+'<b>'+escape(m.name)+'</b></div>'
- const tools=standard633?filters(search('Search meals')):filters(picker,select('stockSlot',[[0,'Break 1'],[1,'Break 2']],stockSlot),search('Search meals'),select('stockFilter',['All items','Available','Running low','Sold out','Shortage','Low / sold out','Unavailable'],stockFilter))
+ const tools=standard633?filters(search('Search meals')):filters(picker,select('stockSlot',[[0,'Break 1'],[1,'Break 2']],stockSlot),search('Search meals'),select('stockFilter',['All items','Available','Running low','Sold out','Shortage','Low / sold out','Stopped','Unavailable'],stockFilter))
  const rows=standard633?s.menu.flatMap((m,i)=>!match(m.name)?[]:[[meal634(m,i),...[0,1,2].map(b=>{
    const k=i+'-'+b
    return amount633(k,drafts632.get(k)??original633(m,i,b),m.name+' '+['Break 1','Break 2','Low-stock warning'][b])
@@ -945,6 +1042,7 @@ function totals632(){
  for(const {i,left,status,off} of data){
   const tag=$('#status632'+i);if(!tag)continue
   $('#left632'+i).textContent=status==='Invalid'||off?'—':Math.max(0,left)
+  if(status==='Stopped'&&day===s.day){tag.className='';tag.innerHTML=btn('Stopped · View','resume637:'+i);continue}
   tag.textContent=status+(status==='Shortage'?' · '+(-left)+' short':'')
   tag.className='tag632 '+(status==='Available'?'':status==='Running low'?'low':'off')
  }
@@ -998,10 +1096,8 @@ async function act(action){
  case 'issue630':return issue631(o)
  case 'meal630':return meal631(stocks630().find(x=>x.i===+id&&x.b===+extra))
  case 'filter631':prep631(+id);modal.querySelector('[aria-pressed=true]').focus();return
- case 'availability630':
-  stockFilter=extra?'All items':id
-  stockSlot=extra?+extra:slot>=0?slot:stocks630().find(x=>!x.off&&(id==='Running low'?x.left>0:x.left<=0))?.b??0
-  go('Stock');if(extra){term=s.menu[+id].name;render()}return
+ case 'resume637':if(leave632()){render();return availability637('All items',{i:+id,b:stockSlot})}return
+ case 'availability630':return availability637(id)
  case 'review630':
   cmReview=id;showAll=false;room='';go('Requests')
   return

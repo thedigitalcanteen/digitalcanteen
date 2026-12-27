@@ -1,5 +1,6 @@
-# Release checks · 0.6.3.6
+# Release checks · 0.6.3.7
 
+Test the difference between a private note, escalation and confirmed resolution. Check that families see the outcome without staff notes. Confirm that a school recommendation to decline a claim still needs TDC review.
 Explicit acceptance criteria, source verification, functional testing and visual inspection are equally important.
 
 ## Support
