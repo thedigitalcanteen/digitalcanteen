@@ -1,49 +1,30 @@
-# TDC 0.6.3.4 · Release review
+# The Digital Canteen 0.6.3.6
 
-Extract the entire ZIP. In the extracted folder containing this guide and the demo folder, start a local web server. On Windows, open Terminal in that folder and run the following command with Python 3 installed.
+This release includes the 0.6.3.5 review build. The rollback point is backup/demo-0.6.3.4-before-0.6.3.6. Use fictional data in one browser profile. Existing demo records are retained.
 
-    py -m http.server 8033 --bind 127.0.0.1
+## Main changes
 
-On macOS or Linux use python3 in place of py. Visit http://127.0.0.1:8033/demo/demo.html in a browser. Press Ctrl+C in the terminal to stop. Opening individual HTML files directly can prevent the portals from sharing demo records.
+1. **Canteen Manager → Reports.** Choose the period, class and break. Compare Overview, Meal Demand and Operational Issues. Download CSV or print the selected report. Use a reversed date range to check the guard.
+2. **Parent or Student → Help & Support.** Submit an incorrect meal report for an order. Kitchen Staff can start review, record a handover or refer it to the Canteen Manager. Filter by issue type, status and class. Compare the same reference across roles.
+3. **Food quality.** Use another order. The manager owns the review. Kitchen can see the report. Start review as manager and request kitchen assistance with a clear instruction. Save the kitchen update and verify that staff notes stay out of the family view.
+4. **Settings.** Try changing manager report paper, then enter Kitchen Operations. The manager identity stays the same. Kitchen prep and label paper remain independent. Check My Account, badge controls and sign out.
 
-Use a fresh browser profile or an unused port. Keep the same address and browser profile while testing different roles. The data stays local to this browser. Use fictional records and test images only. Some original fonts, icons and assets require internet access.
+## Smaller changes
 
-## 0.6.3.4 review checklist
+The issue list identifies the responsible team. Operational notifications remain separate from requests. Manager and kitchen preferences show school details without editing policy. Reports keep full exports when the on-screen preview is shortened.
 
-### Major changes
+## Included from the previous review
 
-- [ ] Orders → In progress. Try In queue, Preparing and Ready, then an empty search and Reset. Watch the filter row as counts change.
-- [ ] Stock. Step between dates. Compare Remaining with Status, edit a quantity and verify Save and Reset.
-- [ ] Children. Switch children through Order Meal, View Schedule, View Orders and the blacklist. Open Support from the main navigation and confirm both names remain available.
-- [ ] Kitchen. Open Alerts from both staff and manager views on a phone. Scroll to the last alert, then close. Open Preparation List and try selecting one classroom and all classrooms.
+The Staff directory, invitation and duplicate checks, wallet activity, linked meal cases and supporting controls are included. Invitations, email, account identity, payments and refunds remain simulated. Use no real school records or payment information.
 
-### Smaller refinements
 
-- [ ] Overview. Check for gentle hover on passive statistics. The next school day's breaks stay on Overview. Use Review Preparation for details. Check that View All appears only above three issues.
-- [ ] Check the settings icon, compact panels, guidance notes, long dropdown labels, focus outlines and the support request button below results.
 
-### Verification
+## Run locally
 
-Passed in local Chromium across the targeted flows. The alert and classroom checks ran at widths from 320 to 1280 pixels. All six portal home screens were checked at 390, 820 and 1280. Support, admin and meal editor file selection and removal passed with existing controls. Eight business logic test groups passed. Visual review of every legacy page and physical device testing remain incomplete.
+Extract the whole ZIP. Open a terminal in the folder containing this guide and the demo directory. On Windows with Python installed, run the following command.
 
-## Included 0.6.3.3 changes
+    py -m http.server 8036 --bind 127.0.0.1
 
-- [ ] **Canteen Manager → Stock → Standard Quantities.** Set the first meal to 40 for Break 1 and 25 for Break 2. Save. Check a future eligible day without a previous adjustment. Today should be unchanged.
-- [ ] **Daily Availability.** Change that future day's Break 1 quantity to 45. Save, then change the standard to 42. The adjusted day should still show 45. A different unadjusted day should show 42. Test a quantity below Ordered. Saving should be blocked. Copy Day / Week and per-row Configure are retired.
-- [ ] **Menu.** Try the list and grid. Select a picture or name to see details. Use Edit Meal for price changes. Test Suspend and Reactivate. Shrink the window until only the list fits, then widen it to check preference recovery.
-- [ ] **Add New Meal.** Check the three steps, empty category, invalid image, replace/remove, allergens, nutrition, weekdays and a limited date range. Save. Set quantities separately. Check a matching student and parent menu. Try editing an existing meal from any section.
-- [ ] **Orders.** Try Needs review, Completed, class, break and search. Page forward, inspect an order and its activity. Try Today, Upcoming and History. On narrow screens use Back to return to the list.
-- [ ] **Overview.** Compare Today’s orders with the five status groups for each break. Missing meals count as unfulfilled. A reported issue may also appear on a completed order, so Needs review is a separate filter. Statistic cards should not open anything.
+On macOS or Linux, use python3 instead of py. Open http://127.0.0.1:8036/demo/demo.html and choose a role. Stop with Ctrl+C. Opening individual HTML files can prevent roles from sharing data. Choose an unused port for a fresh test. Some legacy icons and fonts use external resources.
 
-## Minor and shared refinements
-
-- [ ] Check shorter schedule labels, compact status indicators, icons, meal placeholders and the two visible meal actions.
-- [ ] Check stock totals, warning levels, unsaved-change feedback, and reset. Remaining is what can still be ordered through TDC.
-- [ ] Try input focus, dropdown selection, Escape and keyboard navigation in all six portals. Check the Kitchen alerts popup and Help & Support photo attachment. Browser-managed suggestions and fallback pickers can differ by browser.
-- [ ] Try short laptop screens, tablet rotation and a phone. Check sticky headers, save buttons, keyboard visibility, long names and scroll boundaries.
-
-## Test coverage and limits
-
-Local Chromium checks covered all six dashboard landing pages at 390, 820 and 1280 CSS pixels. Targeted Manager checks covered widths from 320 to 1440, order status reconciliation, filters, paging, both layout modes, image handling, food validation, daily overrides and commitment protection. Family menu data, Kitchen alerts and support attachments were checked separately. Run node test.cjs inside demo to repeat the business logic checks.
-
-Real phones, Safari, Firefox, external integrations and every individual legacy page were not exhaustively tested. Backend permissions, live inventory, billing and provider verification remain outside this browser demo.
+See demo/SUPPORT.md and demo/support-checks.md for scope and evidence. Only the demo folder is for web publication.

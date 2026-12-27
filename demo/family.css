@@ -622,3 +622,73 @@ body main .day628 button.hsRow{grid-template-columns:1fr auto auto;margin-top:10
 body dialog.dates628{width:min(390px,96vw);padding:12px}
 body dialog.dates628 .grid628 button{padding:0;min-height:38px;text-align:center}
 @media(max-width:980px){.month628{padding:9px}.grid628 small{display:none}.grid628{gap:2px}body .grid628 button{padding:0;min-height:44px;text-align:center}.grid628 .pop628:after{content:'';display:block;width:6px;height:6px;border-radius:50%;margin:3px auto;background:#b48b2b}.range628 button{font-size:13px;padding:6px}}
+
+/* The same wallet context stays in place across the two history tabs. */
+body .ordersTitle635{margin:0 0 14px;font-size:22px;font-weight:650}
+.historyContext635,.wallet635,.wallet635 *,.historyContext635 *{box-sizing:border-box}
+body .historyContext635{
+ display:flex;align-items:center;flex-wrap:wrap;gap:12px clamp(22px,3vw,44px);
+ background:white;color:#2f2e2a;border:1px solid #e7e4dc;border-radius:15px;
+ padding:16px clamp(14px,2vw,24px);margin:0 0 16px;font-size:15px;line-height:1.4
+}
+.historyContext635>label,.historyContext635>div{display:grid;align-items:center;gap:4px;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.historyContext635>div>span,.historyContext635>label>span{font-size:13px;color:#716c60;font-weight:500}
+body .historyContext635>label{font-size:15px;margin:0}
+body .historyContext635>label select{width:clamp(180px,19vw,240px);font-weight:600}
+@media(min-width:681px){.historyContext635:has(select)>div>:is(strong,b){display:flex;align-items:center;min-height:42px}}
+body .historyContext635>label>strong{font-size:16px;color:#302e28}
+body .historyContext635>div>strong,.historyContext635>div>b{font-size:18px;color:#7b5b14;font-weight:700}
+body .historyContext635>div>b{color:#302e28}
+body .historyContext635>:last-child{margin-left:auto}
+body .historyContext635 select,body dialog.wallet635 select{
+ border:1px solid #dfd8c7;border-radius:10px;background-color:white;padding:8px 34px 8px 12px;
+ color:#302e28;font:inherit;min-height:42px;max-width:100%;min-width:0;cursor:pointer
+}
+body .historyContext635 .tdbtn{
+ background:#fff8df;border:1px solid #d7bd6b;color:#614a17;border-radius:11px;
+ font:inherit;font-weight:600;padding:10px 17px;min-height:44px;transition:background .25s,border-color .25s;cursor:pointer
+}
+body .historyContext635 .tdbtn:hover,body dialog.wallet635 .head635 button:hover{background:#ffedac;border-color:#d2ad46}
+body dialog.wallet635{
+ width:min(540px,calc(100vw - 24px));max-width:none;max-height:90vh;max-height:90dvh;
+ border:0;border-radius:20px;padding:0;margin:auto;background:white;color:#302e28;overflow:hidden;
+ box-shadow:0 20px 70px #18150e38;font-size:15px;line-height:1.45;--gutter:clamp(14px,3.5vw,24px)
+}
+body dialog.wallet635[open]{display:flex;flex-direction:column}
+body dialog.wallet635::backdrop{background:rgba(28,26,22,.46)}
+.wallet635 .head635{display:flex;align-items:center;gap:12px;padding:16px var(--gutter);border-bottom:1px solid #eeeae3;color:#716c60;font-size:14px}
+.wallet635 .head635 svg{width:44px;height:44px;padding:10px;color:#785713;background:#fff5cf;border-radius:12px;flex-shrink:0}
+.wallet635 .head635 div{overflow-wrap:anywhere}
+body dialog.wallet635 .head635 h2{font-size:clamp(18px,3vw,21px);line-height:1.3;color:#302e28;font-weight:700;margin:0}
+body dialog.wallet635 .head635 button{margin-left:auto;flex-shrink:0;background:white;color:#4e493e;border:1px solid #e6e1d6;border-radius:50%;width:40px;height:40px;font-size:24px;cursor:pointer;transition:background .25s;line-height:1;padding:0}
+.wallet635 .scroll635{overflow-y:auto;overscroll-behavior:contain;padding:18px var(--gutter)}
+.wallet635 .balances635{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wallet635 .balances635 div{border-radius:12px;color:#5f5b51;background:#f5f5f3;padding:12px;font-size:13px;overflow-wrap:anywhere}
+.wallet635 .balances635 div:first-child{background:#fff6d7;color:#73530f}
+.wallet635 .balances635 strong{display:block;font-size:clamp(16px,4vw,21px);font-variant-numeric:tabular-nums}
+body dialog.wallet635 p{margin:10px 0 20px;font-size:13px;color:#6b665a;line-height:1.5}
+.wallet635 .filters635,.wallet635 .event635{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wallet635 .filters635{flex-wrap:wrap}
+body dialog.wallet635 select{font-size:14px}
+body dialog.wallet635 h3{color:#706858;font-size:13px;font-weight:600;margin:18px 0 2px;padding-bottom:7px;border-bottom:1px solid #ece9e1}
+.wallet635 .event635{padding:11px 0;line-height:1.45;overflow-wrap:anywhere}
+.wallet635 .event635+.event635{border-top:1px solid #f0ede8}
+.wallet635 small{display:block;font-size:13px;color:#706b61;margin-top:2px}
+.wallet635 .event635 strong{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wallet635 .event635 strong.in{color:#236745}
+.wallet635 .event635 strong.hold{color:#785a1b;font-weight:500}
+@media(max-width:680px){
+ body .historyContext635{display:grid;grid-template-columns:auto auto;gap:12px;padding:13px}
+ body .historyContext635>label{grid-column:1/-1}
+ body .historyContext635>div>strong,body .historyContext635>div>b{font-size:16px}
+ body .historyContext635 .tdbtn{font-size:14px;padding:8px 10px}
+ body .historyContext635>label select{width:100%;font-size:16px}
+}
+@media(max-width:380px){
+ body .historyContext635{gap:10px}
+ body .historyContext635 .tdbtn{font-size:13px;padding:7px}
+ body dialog.wallet635 .balances635 div{padding:10px 8px}
+ body dialog.wallet635{font-size:14px}
+ body dialog.wallet635 .head635{gap:8px}
+ body dialog.wallet635 select{width:100%}
+}

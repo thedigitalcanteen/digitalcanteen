@@ -1,5 +1,21 @@
 /* The browser owns selection, accessibility, autofill and validation. */
 (()=>{
+ // A notice never supplies a decision. Keep confirm and prompt flows separate.
+ window.tdcNotice635=function(message){
+  const dialog=document.createElement('dialog')
+  if(!dialog.showModal)return window.alert(message)
+  dialog.className='tdcNotice635'
+  dialog.setAttribute('role','alertdialog')
+  dialog.setAttribute('aria-label','Please note')
+  dialog.setAttribute('aria-description',String(message))
+  dialog.innerHTML='<h2><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>Please note</h2><p></p><button type="button" autofocus>OK</button>'
+  dialog.querySelector('p').textContent=String(message)
+  dialog.querySelector('button').onclick=()=>dialog.close()
+  dialog.onclose=()=>dialog.remove()
+  document.body.append(dialog)
+  dialog.showModal()
+  return dialog
+ }
  function enhance(el){
   if(el.matches('input[type=search],input[placeholder*="search" i],input[placeholder*="scan" i],input#term')&&!el.hasAttribute('autocomplete'))el.autocomplete='off'
   if(!el.matches('input[type=date]')||el.closest('.dateBox633')||el.hidden)return

@@ -12,9 +12,10 @@ const lines=()=>s.baskets[s.active+'-'+s.period]||[], sum=a=>a.reduce((v,l)=>v+l
 const describe=o=>o.lines.map(l=>l.q+' × '+(l.name||s.menu[l.i].name)).join(', ')
 const txt=(selector,t)=>set($(selector),t)
 const handle=(el,fn)=>{if(el)el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();fn()}}
+const notice635=message=>(window.tdcNotice635||window.alert)(message)
 function advance(){
  const t=['09:00','09:45','11:30','12:15'].find(x=>x>s.time)
- if(!t)return alert('All breaks complete. Reset on the demo selector to replay.')
+ if(!t)return notice635('All breaks complete. Reset on the demo selector to replay.')
  TDC.act(s,{type:'advance',time:t});if(t==='09:45')s.period=1;sessionStorage.removeItem('tdc:break:'+s.day)
  save();location.reload()
 }
@@ -72,8 +73,8 @@ function updateChild(){
  set(card.querySelector('h3'),describe(o));set(card.querySelector('.price'),cash(o.total))
  set(card.querySelector('.order-meta span'),o.day);const st=card.querySelector('.order-meta span:last-child');if(st)st.innerHTML=badge(state(o))
  card.querySelector('.clicktopopup')?.classList.remove('clicktopopup')
- handle(card.querySelector('.btn-reorder'),()=>{if(o.lines.some(l=>Ops.blocked(s,s.active,l.i)))return alert("Order contains a blocked food.")
- if(s.time>=s.breaks[o.b].cut)return alert('This break has closed. Choose an open break from the menu.');s.period=o.b;s.baskets[s.active+'-'+s.period]=structuredClone(o.lines);save();location.href=prefix+'cart.html'})
+ handle(card.querySelector('.btn-reorder'),()=>{if(o.lines.some(l=>Ops.blocked(s,s.active,l.i)))return notice635("Order contains a blocked food.")
+ if(s.time>=s.breaks[o.b].cut)return notice635('This break has closed. Choose an open break from the menu.');s.period=o.b;s.baskets[s.active+'-'+s.period]=structuredClone(o.lines);save();location.href=prefix+'cart.html'})
  })
  summary()
 }
@@ -84,7 +85,7 @@ function menu(){
  const choose=()=>{
  if(s.active===i)return
  const model=structuredClone(s);model.active=i
- try{write(model,false)}catch(error){return alert(error.message)}
+ try{write(model,false)}catch(error){return notice635(error.message)}
  updateChild()
  for(const el of all('.summaryblock,.recent-order-grid'))fadeContent(el)
  }
@@ -96,19 +97,19 @@ function menu(){
  if(!x)return
  if(x.matches('.tab')){s.period=+(x.dataset.break==='afternoon');save();summary();return}
  e.stopImmediatePropagation();e.preventDefault()
- if(x.matches('.orderButton')){if(!lines().length)return alert('Select an item first.');location.href=prefix+'cart.html';return}
+ if(x.matches('.orderButton')){if(!lines().length)return notice635('Select an item first.');location.href=prefix+'cart.html';return}
  const card=x.closest('.menu-card');if(!card)return
  const i=mid(card),b=+(card.dataset.break==='afternoon')
  if(manager){
- if(!s.permissions.stock||inactive('Canteen Manager'))return alert('Stock editing is disabled.')
+ if(!s.permissions.stock||inactive('Canteen Manager'))return notice635('Stock editing is disabled.')
  const val=prompt('Digital allocation for '+s.menu[i].name+' · '+s.breaks[b].name,s.stock[b][i])
  if(val===null)return
- try{if(!/^\d+$/.test(val))throw Error('Enter a whole quantity.');TDC.act(s,{type:'stock',item:i,b,n:+val});save();summary()}catch(err){alert(err.message)}return
+ try{if(!/^\d+$/.test(val))throw Error('Enter a whole quantity.');TDC.act(s,{type:'stock',item:i,b,n:+val});save();summary()}catch(err){notice635(err.message)}return
  }
- if(Ops.blocked(s,s.active,i))return alert("Blocked by parent.")
- if(s.time>=s.breaks[b].cut)return alert('Ordering has closed for this break.')
+ if(Ops.blocked(s,s.active,i))return notice635("Blocked by parent.")
+ if(s.time>=s.breaks[b].cut)return notice635('Ordering has closed for this break.')
  s.period=b;const a=s.baskets[s.active+'-'+b]||=[],l=a.find(v=>v.i===i)
- if((l?.q||0)>=TDC.left(s,b,i))return alert('No more available for this break.')
+ if((l?.q||0)>=TDC.left(s,b,i))return notice635('No more available for this break.')
  if(l)l.q++;else a.push({i,q:1})
  save();summary()
  },true)
@@ -128,7 +129,7 @@ function cart(){
  set(q('h4'),m.name);set(q('p'),cash(m.price)+' each');q('.flex-1 .flex')?.remove()
  q('img').src=img(l.i);q('img').alt=m.name;set(q('.qty'),l.q);set(q('.item-total'),cash(l.q*m.price))
  for(const [sel,label,n] of [['.plus','+',1],['.minus','−',-1],['.removeitem','×',-l.q]]){
- const x=q(sel);set(x,label);handle(x,()=>{if(l.q+n>TDC.left(s,s.period,l.i)&&n>0)return alert('No more available.')
+ const x=q(sel);set(x,label);handle(x,()=>{if(l.q+n>TDC.left(s,s.period,l.i)&&n>0)return notice635('No more available.')
  l.q+=n;if(l.q<=0)a.splice(a.indexOf(l),1);save();draw()})
  }
  container.prepend(row)
@@ -143,13 +144,13 @@ function cart(){
  handle(byCard,()=>finalize('card'));handle(wallet,()=>finalize('wallet'))
  function finalize(method){
  const fresh=read()
- if(!a.length)return alert('Select an item first.');if(JSON.stringify(fresh)!==JSON.stringify(s)){alert('The school data changed. Please review your basket again.');location.reload();return}
- if(!a.length||s.time>=br().cut)return alert('Choose a meal for an open break.')
- if(a.some(l=>l.q>TDC.left(s,s.period,l.i)))return alert('An item is no longer available. Edit your order.')
+ if(!a.length)return notice635('Select an item first.');if(JSON.stringify(fresh)!==JSON.stringify(s)){const dlg=notice635('The school data changed. Please review your basket again.');if(dlg)dlg.addEventListener('close',()=>location.reload(),{once:true});else location.reload();return}
+ if(!a.length||s.time>=br().cut)return notice635('Choose a meal for an open break.')
+ if(a.some(l=>l.q>TDC.left(s,s.period,l.i)))return notice635('An item is no longer available. Edit your order.')
  const total=sum(a)+br().fee
- if(a.some(l=>Ops.blocked(s,s.active,l.i)))return alert("Remove blocked foods before ordering.")
- try{Ops.checkStudent(s,s.active,student);Ops.limit(s,s.active,s.day,total)}catch(err){return alert(err.message)}
- if(method==='wallet'&&total>TDC.available(s,s.active))return alert('Insufficient available balance.')
+ if(a.some(l=>Ops.blocked(s,s.active,l.i)))return notice635("Remove blocked foods before ordering.")
+ try{Ops.checkStudent(s,s.active,student);Ops.limit(s,s.active,s.day,total)}catch(err){return notice635(err.message)}
+ if(method==='wallet'&&total>TDC.available(s,s.active))return notice635('Insufficient available balance.')
  const o={id:'T'+(++s.serial),child:s.active,b:s.period,item:a[0].i,lines:structuredClone(a),day:s.day,total,status:'Reserved',note:$('textarea')?.value||''}
  o.method=method;if(method==='card')o.card=payCard.querySelector('select').value
  o.newOrder=true;s.orders.push(o);s.log.push({id:o.id,child:o.child,kind:'Reserved',at:s.day+' '+s.time,amount:total});s.last=o.id;a.length=0;save();location.href=wallet.href
@@ -209,14 +210,16 @@ function kitchen(){
  const managerView=new URLSearchParams(location.search).get('manager')==='1'
  const managerSuffix=managerView?'&manager=1':''
  const actorRole=managerView?'Canteen Manager':'Kitchen Staff'
- const actor=s.staff.find(r=>r.code===sessionStorage['ops6:'+actorRole]&&!r.disabled&&r.role===actorRole)||s.staff.find(r=>r.role===actorRole&&!r.disabled)
+ const actor=s.staff.find(r=>r.code===sessionStorage['ops6:'+actorRole]&&!r.disabled&&!r.invitationPending&&r.role===actorRole)
+ if(!actor){$('main').innerHTML='<div class="tdnote">This staff account is inactive. <a href="demo.html">Return to demo</a></div>';return}
+
  const top=$('header')
  top.innerHTML='<a class="kLogo" href="demo.html"><img src="images/canteen_logo.png" alt="Switch dashboards"></a><div class="header-right"><button class="date-time" id="kOperator"><span class="time">'+s.time+'</span><span class="date">'+dayName(s.day)+'</span></button><button class="icon-btn" id="kNotice" aria-label="Notifications">♢</button><a class="icon-btn" href="kitchensettingalert.html" aria-label="Settings">⚙</a></div>'
  top.querySelector('#kNotice').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 2H3zM10 21h4"/></svg>'
  handle($('#kNotice'),()=>kTools('alerts'));handle($('#kOperator'),()=>kTools('profile'))
  const alerts=s.orders.filter(r=>(r.issue&&!r.verdict)||(r.kitchenChange&&!r.acknowledged)||r.newOrder&&!r.seen&&!sessionStorage['seen'+r.id])
  kitchenOperator=actor.code
- if(alerts.length&&(!managerView||localStorage['cm630badge:'+actor.code]!=='off'))$('#kNotice').classList.add('hasUpdates')
+ if(alerts.length&&(localStorage['cm630badge:'+actor.code]!=='off'))$('#kNotice').classList.add('hasUpdates')
  if(managerView){
   const portal=new URL('canteenmanagerdashboard.html',location.href)
   const back=new URL(sessionStorage.cm630return||portal.href,location.href)
@@ -237,7 +240,7 @@ function kitchen(){
   if(page==='kitchensettingalert')txt('.welcome-title','Workspace Settings')
  }
  document.title=({kitchenpackages:'Plans',kitchendashboard:'Overview',kitchenpending:'Upcoming Orders',kitchenorderqueue:'Current Orders · In Queue',kitchenunderprocess:'Current Orders · Preparing',kitchenreadyforpick:'Current Orders · Ready',kitchenhistory:'Order History',kitchensettingalert:'Settings'})[page]+' · Kitchen | TDC'
- $('#kOperator').ariaLabel=(managerView?'Workspace settings · ':'Switch operator · ')+actor.name+' · '+dayName(s.day)+' '+s.time
+ $('#kOperator').ariaLabel=(managerView?'Workspace settings · ':'My account · ')+actor.name+' · '+dayName(s.day)+' '+s.time
  $('.nav-item.active a')?.setAttribute('aria-current','page')
  if(page==='kitchenpackages'){
  $('.page-subtitle').textContent='Subscription preview · Demo only'
@@ -245,15 +248,15 @@ function kitchen(){
  return
  }
  if(page==='kitchensettingalert'){
- const {papers,sizes,openAlerts}=kTools('settingsData')
+ const {papers,sizes}=kTools('settingsData')
  const initial=actor.name.split(' ').map(n=>n[0]).slice(0,2).join('')
  const service=s.breaks.map((br,i)=>'<li><div><strong>'+esc(br.name)+'</strong><span>'+ (s.delivery[s.day+'-'+i]?'Classroom delivery':'Fast Lane pickup')+'</span></div><div><span>Order by '+esc(br.cut)+'</span><strong>Serve at '+esc(br.service)+'</strong></div></li>').join('')
  const pickerOptions=(a,key,fallback)=>a.map(v=>opt(v,v,localStorage[key]||fallback)).join('')
  $('.kSettings').innerHTML=`
  <section class="kProfile">
    <div class="kInitial" aria-hidden="true">${esc(initial)}</div>
-   <div><span>Active operator</span><h2>${esc(actor.name)}</h2><p>${esc(actorRole)} · ${esc(actor.code)}</p></div>
-   ${managerView?'':'<button type="button" data-op="profile">Switch operator</button>'}
+   <div><span>My account</span><h2>${esc(actor.name)}</h2><p>${esc(actorRole)} · ${esc(actor.code)}</p><p>${esc(s.school)} · ${esc(s.canteen)}</p></div>
+   <button type="button" data-op="exit636">Sign out</button>
  </section>
  <section class="kPrint">
    <h2>Printing</h2>
@@ -276,9 +279,15 @@ function kitchen(){
    <p>Service times and distribution are set by the school.</p>
  </section>
  <section class="kAlerts">
-   <div><h2>Operational alerts</h2><p>Review new orders, changes, cancellations and meal issues.</p></div>
-   <button type="button" data-op="alerts">View alerts${openAlerts?' ('+openAlerts+')':''}</button>
+   <div><h2>Notifications</h2><p>Show a dot on the bell for new activity. Alerts and meal issues stay available either way.</p><output role="status" id="kBadgeSaved"></output></div>
+   <label class="notify636">Kitchen notification badge<input type="checkbox" id="kBadge636" ${localStorage['cm630badge:'+actor.code]==='off'?'':'checked'}></label>
  </section>`
+ $('#kBadge636').onchange=e=>{
+  const enabled=e.target.checked
+  localStorage['cm630badge:'+actor.code]=enabled?'on':'off'
+  $('#kNotice').classList.toggle('hasUpdates',enabled&&alerts.length>0)
+  $('#kBadgeSaved').textContent='Notification preference saved.'
+ }
  all('.kSettings [data-op]').forEach(el=>handle(el,()=>kTools(el.dataset.op)))
  const form=$('#printDefaults'),size=$('#kSize'),saved=$('#kSaved')
  const dimensions=()=>{
@@ -338,7 +347,7 @@ function kitchen(){
  klass.ariaLabel='Filter orders by class'
  roomFilter=s.classes.includes(params.get('class'))?params.get('class'):''
  klass.value=roomFilter
- klass.onchange=e=>{roomFilter=e.target.value;number=1;showNav();show()}
+ klass.onchange=e=>{roomFilter=e.target.value;number=1;draw()}
  search.placeholder='Search orders, student or ID'
  filters.classList.add('bar624')
  const printer='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H2V9h20v9h-4M6 14h12v7H6z"/></svg>'
@@ -677,7 +686,7 @@ function kitchen(){
  }
  if(dashboard)for(const query of [compact,tightScreen])query.addEventListener('change',()=>{alertPanel.open=!compact.matches&&!tightScreen.matches;placeAlerts()})
  function urgent(){
- const needsReview=o=>o.issue&&!o.closed&&!o.verdict&&!/^Refund request/i.test(o.issue)
+ const needsReview=o=>!o.closed&&!o.verdict&&window.tdcKitchenAlert636(o)
  const priority=o=>needsReview(o)?2:active(o)?0:1
  const rows=s.orders.filter(o=>o.day===d&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&
  (needsReview(o)||o.kitchenChange&&!o.acknowledged)).reverse().sort((a,b)=>priority(b)-priority(a))
@@ -934,7 +943,7 @@ function kitchen(){
  }
  function draw(){
  txt('.date-time .time',s.time);txt('.date-time .date',dayName(s.day))
- $('#kNotice').classList.toggle('hasUpdates',(!managerView||localStorage['cm630badge:'+actor.code]!=='off')&&s.orders.some(r=>(r.issue&&!r.verdict)||(r.kitchenChange&&!r.acknowledged)||r.newOrder&&!r.seen&&!sessionStorage['seen'+r.id]))
+ $('#kNotice').classList.toggle('hasUpdates',(localStorage['cm630badge:'+actor.code]!=='off')&&s.orders.some(r=>(r.issue&&!r.verdict)||(r.kitchenChange&&!r.acknowledged)||r.newOrder&&!r.seen&&!sessionStorage['seen'+r.id]))
  modeHeader();const orders=rows(),mode=s.delivery[d+'-'+b],br=s.breaks[b]
  if(!upcoming)$('#workDate').innerHTML='<b>'+dayName(d)+'</b>'
  tools.innerHTML=''
@@ -1015,7 +1024,7 @@ function kitchen(){
  }
  copy.audit.push(s.day+' '+s.time+' · '+actor.code+' · '+cmd+' · '+(cmd==='startall'?batch.map(r=>r.id).join(', '):id))
  write(copy,false);draw()
- }catch(err){alert(err.message)}
+ }catch(err){notice635(err.message)}
  }
  function historyReset(){window.history.replaceState(null,'',location.pathname+'?slot='+slot+managerSuffix)}
 }
@@ -1045,7 +1054,7 @@ function run(){
  const row=document.createElement('div');row.className='tdnote';row.textContent='Canteen Manager request · '+r.name+' '
  for(const option of ['Approve','Decline']){
  const b=document.createElement('button');b.className='tdbtn';b.textContent=option
- b.onclick=()=>{const next=structuredClone(s);next.managerRequests.find(v=>v.id===r.id).decision=option;if(option==='Approve')next.staff.push({name:r.name,code:'E'+(201+next.staff.length),role:'Canteen Manager'});write(next)}
+ b.onclick=()=>{try{const next=structuredClone(s);TDCStaff.schoolChange(next,'decide',{id:r.id,option});write(next)}catch(err){notice635(err.message)}}
  row.append(b)}
  list.append(row)}
  if(holder)holder.before(list)
@@ -1053,6 +1062,10 @@ function run(){
 
  if(integrations())return
  if(page==='demo'){
+ for(const role of ['Canteen Manager','Kitchen Staff']){
+  const k='ops6:'+role
+  if(sessionStorage[k]&&!s.staff.some(r=>r.code===sessionStorage[k]&&r.role===role&&!r.disabled&&!r.invitationPending))sessionStorage.removeItem(k)
+ }
  handle($('#nextday'),()=>mutate({type:'nextDay'}));if(s.time!=='07:30'||s.offset)$('#simclock').parentElement.open=true
  const t=['09:00','09:45','11:30','12:15'].find(x=>x>s.time)
  txt('#simclock',s.day+' · '+s.time);txt('#simadvance',t?'Advance to '+t:'Day complete')
@@ -1071,14 +1084,15 @@ function run(){
  if(manager)all('.confirm-order').forEach(x=>x.remove())
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-window.addEventListener('storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return location.reload();const fresh=read();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else alert('The selected child or saved orders changed in another tab. Reload before continuing.')})
+window.addEventListener('storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return location.reload();const fresh=read();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else notice635('The selected child or saved orders changed in another tab. Reload before continuing.')})
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';')
 const btn=(text,cmd)=>'<button type="button" class="tdbtn" data-op="'+esc(cmd)+'">'+esc(text)+'</button>'
 const box=html=>'<div class="tdrow">'+html+'</div>'
 const opt=(v,t,sel)=>'<option value="'+esc(v)+'" '+(v===sel?'selected':'')+'>'+esc(t)+'</option>'
 const dayName=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
 const picker=(id,items)=>'<select class="tdpick" id="'+id+'">'+items+'</select>'
-const studentPick=()=>student?esc(child().name):picker('tdchild',s.students.slice(0,2).map((x,i)=>opt(i,x.name,s.active)).join(''))
+const studentPick=(id='tdchild')=>student?esc(child().name):
+ '<select class="tdpick" id="'+id+'" aria-label="Choose child">'+s.students.map((x,i)=>x.parent===0?opt(i,x.name,s.active):'').join('')+'</select>'
 const scheduled=student?'studentpre-order.html':'parentpre-order.html'
 const inactive=role=>!s.staff.some(x=>x.role===role&&!x.disabled)
 const css=document.createElement('style')
@@ -1114,7 +1128,7 @@ const write=(data,reload=true)=>{
 function mutate(action,reload=true){try{
  const next=Ops.apply(s,{...action,student})
  if(kitchenOperator)next.audit.push(s.day+' '+s.time+' · '+kitchenOperator+' · '+action.type+' · '+(action.ids?.join(', ')||action.id||action.room||''))
- write(next,reload);return true}catch(e){alert(e.message);return false}}
+ write(next,reload);return true}catch(e){notice635(e.message);return false}}
 function config(fn,reason){
  const copy=structuredClone(s);fn(copy);copy.audit.push(s.day+' '+s.time+' · '+(kitchenOperator?kitchenOperator+' · ':'')+reason);write(copy)
 }
@@ -1156,7 +1170,7 @@ function plan(weekly,quick=false){
  const byDate=a=>[...new Set(a.map(l=>l.d))].sort()
  const detail=a=>a.map(l=>'<div>'+s.breaks[l.b].name+' · '+l.q+' × '+esc(s.menu[l.i].name)+' <span class="tdissue">'+problems(l)+'</span></div>').join('')
  function checkout(a,finish,method,note=''){
- if(!a.length)return alert('Add a meal first.')
+ if(!a.length)return notice635('Add a meal first.')
  const dates=byDate(a)
  const el=modal('Review & Pay',dates.map(d=>{
  const rows=a.filter(l=>l.d===d)
@@ -1228,13 +1242,13 @@ function plan(weekly,quick=false){
  document.querySelector('dialog.pay627[open]')?.close()
  w=weekOf(paid[0])
  paymentReceipt627(cost(action.entries),action.method,ids,()=>{location.href=destination||back(paid[0])})
- }catch(e){alert(e.message)}
+ }catch(e){notice635(e.message)}
  }
  if(weekly){
  const originals=[$('#weekly'),$('#calendar')].map(el=>el.cloneNode(true))
  function switchChild(e){
  const model=structuredClone(s);model.active=+e.target.value
- try{write(model,false)}catch(error){e.target.value=s.active;return alert(error.message)}
+ try{write(model,false)}catch(error){e.target.value=s.active;return notice635(error.message)}
  const cal=calendar.classList.contains('active'),pos=scrollY
  css.textContent=originalStyle
  for(const el of originals)$('#'+el.id).replaceWith(el)
@@ -1356,7 +1370,7 @@ function plan(weekly,quick=false){
  handle($('#prevMonth'),()=>{month--;paintMonth()});handle($('#nextMonth'),()=>{month++;paintMonth()})
  gridCal.insertAdjacentHTML('beforebegin','<p class="calHelp"><span class="compact">Tap + to add meals. Tap a meal count to view that day.</span><span class="wide">Choose a school day to add or review meals.</span></p><div class="planbar calKey">'+['Saved for Later','Confirmed','Action Required','Processing','Ready','Completed'].map(badge).join('')+'</div>')
  if(!student){
- calendar.querySelector('h3').after(Object.assign(document.createElement('div'),{className:'calChoose',innerHTML:studentPick().replace('tdchild','calChild')}))
+ calendar.querySelector('h3').after(Object.assign(document.createElement('div'),{className:'calChoose',innerHTML:studentPick('calChild')}))
  $('#calChild').ariaLabel='Choose child';$('#calChild').onchange=switchChild
  }
  switchSchedule(fromCalendar)
@@ -1374,9 +1388,9 @@ function plan(weekly,quick=false){
  handle($('#confirmPlan'),()=>checkout(entries,a=>pay(a)))
  function duplicate(source){
  const dayOnly=!!source,src=list.filter(l=>(!source||source===l.d)&&(!l.o||l.o.refundLine!==l.o.lines.indexOf(l)))
- if(!src.length)return alert('There are no meals to copy.')
+ if(!src.length)return notice635('There are no meals to copy.')
  const options=dayOnly?Ops.schoolDays.filter(v=>v!==source&&Ops.open(s,v,1)):weeks.filter(j=>j!==w&&days(j).some(v=>Ops.open(s,v,1)))
- if(!options.length)return alert('No other open dates in the demo.')
+ if(!options.length)return notice635('No other open dates in the demo.')
  const def=options.find(v=>v>(source||w))??options[0]
  const el=modal(dayOnly?'Copy Day':'Copy This Week','<section>From <b>'+(source?dayName(source):weekLabel(w))+'</b> to '+(dayOnly?'<div style="max-height:130px;overflow:auto">'+options.map(v=>'<label><input type="checkbox" value="'+v+'" '+(v===def?'checked':'')+'> '+dayName(v)+'</label>').join('')+'</div>':'<select>'+options.map(v=>opt(v,weekLabel(v),def)).join('')+'</select>')+'</section><div class="preview"></div><small>Saved for later. No payment or reservation. Existing days are left unchanged.</small>'+btn('Copy & Review','copy'))
  function preview(){
@@ -1401,7 +1415,7 @@ function plan(weekly,quick=false){
  go.onclick=()=>{
  const model=structuredClone(s)
  storeDays(model,byDate(copy),copy)
- try{write(model,false);w=weekOf(copy[0].d);location.href=back(copy[0].d)}catch(e){alert(e.message)}
+ try{write(model,false);w=weekOf(copy[0].d);location.href=back(copy[0].d)}catch(e){notice635(e.message)}
  }
  }
  el.onchange=preview;preview()
@@ -1549,7 +1563,7 @@ function plan(weekly,quick=false){
  function saveLater(){
  const model=structuredClone(s)
  storeDays(model,[...touched],entries)
- try{write(model,false);dirty=false;location.href=back(d||days(w)[0])}catch(e){alert(e.message)}
+ try{write(model,false);dirty=false;location.href=back(d||days(w)[0])}catch(e){notice635(e.message)}
  }
  const menu=$('.category-section')
  menu.id='quickMeals';menu.classList.add('planPicker')
@@ -1563,11 +1577,11 @@ function plan(weekly,quick=false){
  }}))
  const available=(i,period)=>Ops.left(s,d,period,i)+(order?.lines?.find(l=>l.i===i)?.q||0)
  function adjust(i,period,n,target=d){
- if(n>0&&Ops.blocked(s,s.active,i))return alert('This item is blocked for this student.')
- if(!Ops.schoolDays.includes(target))return alert('Select a day first.')
+ if(n>0&&Ops.blocked(s,s.active,i))return notice635('This item is blocked for this student.')
+ if(!Ops.schoolDays.includes(target))return notice635('Select a day first.')
  const l=entries.find(x=>x.d===target&&x.i===i&&x.b===period)
  const remaining=order?available(i,period):Ops.left(s,target,period,i)
- if(n>0&&(!Ops.open(s,target,period)||remaining<(l?.q||0)+n))return alert('No more available for this break.')
+ if(n>0&&(!Ops.open(s,target,period)||remaining<(l?.q||0)+n))return notice635('No more available for this break.')
  if(l)l.q+=n;else entries.push({d:target,b:period,i,q:n})
  expanded.add(target);touched.add(target);entries=entries.filter(v=>v.q>0);dirty=true;render()
  }
@@ -1626,7 +1640,70 @@ function plan(weekly,quick=false){
  render()
 }
 
-function familyHistory(){
+// Both history tabs share one selector and use the same spendable balance.
+function historyContext635(tab,list){
+ const who=student?'<strong>'+esc(child().name)+'</strong>':studentPick(tab+'Child')
+ const upcoming=list.filter(o=>o.day>=s.day&&['Reserved','Paid','Queued','Preparing','Ready','Dispatched'].includes(o.status)).length
+ return '<div class="historyContext635"><label><span>'+(student?'Student':'Selected child')+'</span>'+who+'</label>'+
+ '<div><span>Available balance</span><strong>'+cash(TDC.available(s,s.active))+'</strong></div>'+
+ (tab==='billing'?btn('Wallet activity','ledger'):'<div><span>Upcoming orders</span><b>'+upcoming+'</b></div>')+'</div>'
+}
+
+function walletActivity635(){
+ if($('.wallet635'))return
+ const kinds={
+  'Top-up':['Top-up','+','in'],Reserved:['Reservation','','hold'],Released:['Reservation released','','hold'],
+  Charged:['Payment','−','out'],Refund:['Refund','+','in'],Refunded:['Refund','+','in']
+ }
+ const orders=new Map(s.orders.filter(o=>o.child===s.active).map(o=>[o.id,o]))
+ const events=[],holds=new Map()
+ for(const entry of s.log){
+  if(entry.child!==s.active||!Object.hasOwn(kinds,entry.kind)||!(entry.amount>0))continue
+  const {id,kind}=entry,order=orders.get(id)
+  // Direct card orders also produce reservation/refund records in the demo log.
+  if(kind!=='Top-up'&&(!order||order.method==='card'))continue
+  const [label,sign,tone]=kinds[kind]
+  const row={...entry,label,sign,tone,note:''}
+  if(kind==='Reserved'){
+   holds.set(id,row)
+   row.note='On hold'
+  }else if(kind==='Charged'||kind==='Released'){
+   const hold=holds.get(id)
+   if(hold)hold.note=kind==='Charged'?'Applied to payment':'Released'
+   holds.delete(id)
+   if(kind==='Released')row.note='Available again'
+  }
+  events.push(row)
+ }
+ events.reverse()
+ const dialog=document.createElement('dialog')
+ dialog.className='wallet635'
+ dialog.setAttribute('aria-labelledby','walletTitle635')
+ dialog.innerHTML='<div class="head635"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 9V7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15v-4"/><path d="M21 11h-5a3 3 0 0 0 0 6h5zM16 14h1"/></svg><div><h2 id="walletTitle635">Wallet activity</h2>'+esc(child().name)+'</div><button type="button" aria-label="Close wallet activity" autofocus>×</button></div>'+
+  '<div class="scroll635"><div class="balances635"><div>Available<strong>'+cash(TDC.available(s,s.active))+'</strong></div><div>Reserved<strong>'+cash(TDC.held(s,s.active))+'</strong></div></div>'+
+  '<p>Reservations set funds aside. Payment uses those funds once. A release makes them available again.</p>'+
+  '<div class="filters635"><b>Recent activity</b><select aria-label="Filter wallet activity"><option value="">All activity</option><option value="Payment">Payments</option><option value="Top-up">Top-ups</option><option value="Reservation">Reservations</option><option value="Reservation released">Releases</option><option value="Refund">Refunds</option></select></div>'+
+  '<div class="entries635" aria-live="polite"></div></div>'
+ document.body.append(dialog)
+ const filter=dialog.querySelector('select'),rows=dialog.querySelector('.entries635')
+ function show(){
+  let day=''
+  rows.innerHTML=events.filter(e=>!filter.value||filter.value===e.label).map(e=>{
+   const [d,t]=e.at.split(' ')
+   const title=d===day?'':'<h3>'+esc(dayName(d))+' '+esc(d.slice(0,4))+'</h3>'
+   day=d
+   const detail=[t,e.kind==='Top-up'?'':'#'+e.id,e.note].filter(Boolean).join(' · ')
+   return title+'<div class="event635"><div><b>'+e.label+'</b><small>'+esc(detail)+'</small></div><strong class="'+e.tone+'">'+e.sign+cash(e.amount)+'</strong></div>'
+  }).join('')||'<p>No wallet activity for this selection.</p>'
+ }
+ filter.onchange=show
+ dialog.querySelector('button').onclick=()=>dialog.close()
+ dialog.onclose=()=>dialog.remove()
+ show()
+ dialog.showModal()
+}
+
+function familyHistory(activeTab){
  $('.filters')?.remove()
  const bill=$('#billing'),cal=$('#calendar')
  if(!bill)return
@@ -1665,7 +1742,7 @@ function familyHistory(){
   }
   modal.showModal()
  }
- bill.innerHTML=box(studentPick()+'<b>'+cash(TDC.available(s,s.active))+' available</b><span>'+cash(TDC.held(s,s.active))+' reserved · '+cash(child().balance)+' wallet</span>'+btn('Wallet activity','ledger'))+
+ bill.innerHTML=historyContext635('billing',list)+
  '<section class="hsPanel"><h2>Transaction History</h2><div class="hsFilters"><label>Search<input type="search" placeholder="Order number or meal"></label><select aria-label="Date range"><option>Last 30 days</option><option>Today</option><option>Last 7 days</option><option>This month</option><option>All transactions</option><option>Custom range</option></select></div><div class="range628"></div><div class="hsList"></div><div class="hsPages"></div></section>'
  const term=bill.querySelector('.hsFilters input'),start={},end={}
  let num=0
@@ -1719,9 +1796,7 @@ function familyHistory(){
  period.onchange=dates;term.oninput=()=>{num=0;drawRows()};dates()
  if(cal){
   cal.classList.add('history628')
-  cal.innerHTML='<div class="nav628"><h2>My Orders</h2>'+studentPick().replace('tdchild','historyChild')+'</div><div class="nav628">Upcoming orders · '+list.filter(o=>o.status==='Reserved'&&o.day>=s.day).length+'<b>'+cash(child().balance)+' wallet balance</b></div><section class="month628"></section><section class="day628"></section>'
-  const select=$('#historyChild')
-  if(select){select.ariaLabel='Choose child';select.onchange=()=>{const next=structuredClone(s);next.active=+select.value;try{write(next,false)}catch(err){select.value=s.active;return alert(err.message)}familyHistory();switchTab('calendar')}}
+  cal.innerHTML='<h2 class="ordersTitle635">My Orders</h2>'+historyContext635('history',list)+'<section class="month628"></section><section class="day628"></section>'
   grid628(cal.querySelector('.month628'),cal.dataset.date||s.day,(date,rows)=>{
    cal.dataset.date=date
    const out=cal.querySelector('.day628')
@@ -1733,7 +1808,19 @@ function familyHistory(){
  }
   function switchTab(name){all('.tab-content').forEach(x=>{x.style.display=x.id===name?'block':'none';x.classList.toggle('active',x.id===name)});all('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===name))}
  all('[data-tab]').forEach(x=>handle(x,()=>switchTab(x.dataset.tab)))
- switchTab(location.hash==='#calendar'?'calendar':'billing')
+ for(const [id,tab] of [['historyChild','calendar'],['billingChild','billing']]){
+  const select=$('#'+id)
+  if(!select)continue
+  select.ariaLabel='Choose child'
+  select.onchange=()=>{
+   const next=structuredClone(s)
+   next.active=+select.value
+   try{write(next,false)}catch(err){select.value=s.active;return notice635(err.message)}
+   familyHistory(tab)
+   $('#'+id)?.focus({preventScroll:true})
+  }
+ }
+ switchTab(activeTab||(location.hash==='#calendar'?'calendar':'billing'))
 }
 function fund(){
  txt('#walletBalance',(child().balance/100).toFixed(2));txt('.wallet-box h2','Top-Up · '+child().name)
@@ -1745,7 +1832,7 @@ function fund(){
  $('.wallet-box').insertAdjacentHTML('afterbegin',box(studentPick()))
  handle($('#addFundBtn'),()=>{
  const v=$('#amountInput').value
- if(!/^\d+(\.\d{1,2})?$/.test(v))return alert('Enter an amount in AED.')
+ if(!/^\d+(\.\d{1,2})?$/.test(v))return notice635('Enter an amount in AED.')
  if(mutate({type:'fund',card:$('#paymentMethod').value,amount:Math.round(+v*100)},false)){
  txt('#walletBalance',(child().balance/100).toFixed(2));$('#amountInput').value=''
  $('#successMsg').style.display='block';txt('#successMsg','Demo credit added · '+cash(TDC.available(s,s.active))+' available')
@@ -1768,7 +1855,7 @@ function paperStyle(win){
 }
 function printKitchen(rows,d,b,report){
  const win=window.open('','_blank')
- if(!win)return alert('Allow the print window and try again.')
+ if(!win)return notice635('Allow the print window and try again.')
  const c=o=>s.students[o.child],mode=s.delivery[d+'-'+b]
  const sorted=rows.slice().sort((a,b)=>(mode?c(a).room.localeCompare(c(b).room):0)||a.id.localeCompare(b.id))
  const lines=o=>o.lines.filter((l,j)=>j!==o.refundLine)
@@ -1837,28 +1924,46 @@ function users(){
  $('.sort-by').innerHTML='<input class="tdpick" id="userQuery" placeholder="Name or ID">'
  all('.pagination,.pagination-container,.pagination-footer').forEach(x=>x.remove())
  const rows=()=>[...s.students.map((v,i)=>({...v,role:'Student',ref:'students',i})),...s.parents.map((v,i)=>({...v,role:'Parent',ref:'parents',i})),...s.staff.map((v,i)=>({...v,ref:'staff',i}))]
+ function staffAction(action,info){
+  try{config(y=>TDCStaff.schoolChange(y,action,info),'Staff '+action+' · '+(info.code||info.name))}
+  catch(err){notice635(err.message)}
+ }
+ const status=x=>x.ref==='staff'?TDCStaff.status(x):x.disabled?'Inactive':'Active'
+ function access(x){
+  if(x.ref!=='staff')return btn(x.disabled?'Activate':'Deactivate','toggle:'+x.ref+':'+x.i)
+  if(x.invitationPending)return btn('Simulate activation','invite:staff:'+x.i)
+  return btn(x.disabled?'Reactivate':'Deactivate','toggle:staff:'+x.i)+btn('Assign role','assign:'+x.i)
+ }
  function draw(){
  tabs.innerHTML=roles.map((r,i)=>'<button class="tab '+(role===r?'active':'')+'" data-op="role:'+i+'">'+r+'</button>').join('')
- body.innerHTML=rows().filter(x=>x.role===role&&(x.name+' '+x.code).toLowerCase().includes($('#userQuery').value.toLowerCase())).map(x=>'<tr><td></td><td>'+esc(x.name)+' · '+x.code+'</td><td>'+x.role+'</td><td>'+(x.disabled?'Inactive':'Active')+'</td><td>'+btn('Edit','rename:'+x.ref+':'+x.i)+btn(x.disabled?'Activate':'Deactivate','toggle:'+x.ref+':'+x.i)+(x.ref==='staff'?btn('Assign role','assign:'+x.i):'')+'</td></tr>').join('')
+ body.innerHTML=rows().filter(x=>x.role===role&&(x.name+' '+x.code).toLowerCase().includes($('#userQuery').value.toLowerCase())).map(x=>'<tr><td></td><td>'+esc(x.name)+' · '+x.code+'</td><td>'+x.role+'</td><td>'+status(x)+'</td><td>'+btn('Edit','rename:'+x.ref+':'+x.i)+access(x)+'</td></tr>').join('')
  }
  $('#userQuery').oninput=draw;draw()
  return (cmd,a,i)=>{
  if(cmd==='role'){role=roles[a];draw()}
- if(cmd==='csv')csv([['ID','Name','Role','Status'],...rows().map(x=>[x.code,x.name,x.role,x.disabled?'Inactive':'Active'])])
+ if(cmd==='csv')csv([['ID','Name','Role','Status'],...rows().map(x=>[x.code,x.name,x.role,status(x)])])
+ if(cmd==='invite')return staffAction('activate',s.staff[i])
+ if(cmd==='toggle'&&a==='staff'){
+  const u=s.staff[i]
+  if(u.disabled||confirm('Deactivate '+u.name+'? Their history will be kept.'))staffAction(u.disabled?'enable':'disable',u)
+  return
+ }
  if(cmd==='toggle')config(y=>{y[a][i].disabled=!y[a][i].disabled},'Changed access for '+s[a][i].code)
  if(cmd==='assign'){
  const v=prompt('Choose 1 School Manager, 2 Canteen Manager, 3 Kitchen Staff')
- if(['1','2','3'].includes(v))config(y=>y.staff[a].role=['School Manager','Canteen Manager','Kitchen Staff'][+v-1],'Updated staff role '+s.staff[a].code)
+ if(['1','2','3'].includes(v))staffAction('assign',{code:s.staff[a].code,role:['School Manager','Canteen Manager','Kitchen Staff'][+v-1]})
  }
  if(['rename','adduser'].includes(cmd)){
  const name=prompt('Fictional full name',cmd==='rename'?s[a][i].name:'')?.trim()
  if(!name)return
- if(!/^[\p{L} .'-]{2,45}$/u.test(name))return alert('Use letters and spaces for a fictional name.')
+ if(cmd==='rename'&&a==='staff')return staffAction('edit',{code:s.staff[i].code,name})
+ if(cmd==='adduser'&&role!=='Student'&&role!=='Parent')return staffAction('create',{name,role})
+ if(!/^[\p{L} .'-]{2,45}$/u.test(name))return notice635('Use letters and spaces for a fictional name.')
  config(y=>{
  if(cmd==='rename')y[a][i].name=name
  else if(role==='Student')y.students.push({name,code:String(10401+y.students.length),parent:0,room:y.classes[0],balance:0})
  else if(role==='Parent')y.parents.push({name,code:'P'+(101+y.parents.length)})
- else y.staff.push({name,code:'E'+(201+y.staff.length),role})
+
  },cmd+' '+name)
  }
  }
@@ -1905,7 +2010,7 @@ function initCart(){
  const next=structuredClone(s),lines=next.quickCarts[key]
  lines.find(v=>v.i===l.i).q+=i?1:-1
  next.quickCarts[key]=lines.filter(x=>x.q)
- try{write(next,false);sync();paint()}catch(e){alert(e.message)}
+ try{write(next,false);sync();paint()}catch(e){notice635(e.message)}
  }
  })
  drawer.append(el)
@@ -1939,7 +2044,7 @@ function initCart(){
  paymentReceipt627(amount,method,['#'+next.orders.at(-1).id],()=>{
  if(!page.endsWith('menuorder')&&!page.endsWith('dashboard'))location.reload()
  })
- }catch(e){alert(e.message)}
+ }catch(e){notice635(e.message)}
  })
  }
  icon.onclick=()=>{paint();drawer.showModal()}
@@ -2181,7 +2286,7 @@ function integrations(){
  next.alertPrefs??={}
  next.alertPrefs[id]={phone:phone.value,flags:all('#preferences .prefLine input[type=checkbox]').map(el=>el.checked)}
  if(!student)all('.prefLimit input').forEach((el,i)=>next.students[i].cap=Math.round(+el.value*100))
- try{write(next,false);savedFields=readFields();updateSave()}catch(error){alert(error.message)}
+ try{write(next,false);savedFields=readFields();updateSave()}catch(error){notice635(error.message)}
  }
  }
  if(page==='schoolmanageruser')action=users()
@@ -2223,9 +2328,8 @@ function integrations(){
  document.addEventListener('change',e=>{
  if(e.target.id!=='tdchild')return
  const model=structuredClone(s);model.active=+e.target.value
- try{write(model,false)}catch(error){e.target.value=s.active;return alert(error.message)}
+ try{write(model,false)}catch(error){e.target.value=s.active;return notice635(error.message)}
  const row=e.target.closest('.tdrow');row.remove()
- if(page==='parentsorderhistory'){familyHistory();fadeContent($('#billing'))}
  if(page==='parentspaythecard'){location.replace(location.pathname+'?Topup');return}
  if(page==='parentsaddfund'){$('#amountInput').value='';$('#successMsg').style.display='none';fund();fadeContent($('.wallet-box'))}
  $('#tdchild')?.focus({preventScroll:true})
@@ -2238,7 +2342,7 @@ function integrations(){
  try{
  action(cmd,id,i)
  if(cmd==='print')window.print()
- if(cmd==='ledger')alert(s.log.filter(x=>x.child===s.active).slice(-18).reverse().map(l=>l.at+' · '+l.id+' · '+l.kind+' '+(l.amount?cash(l.amount):'')).join('\n'))
+ if(cmd==='ledger')walletActivity635()
  if(cmd==='cancel'&&confirm('Cancel #'+id+' and release the reservation?'))mutate({type:'cancel',id})
  if(cmd==='edit'){
  const n=prompt('Choose a meal number\n'+s.menu.map((x,j)=>(j+1)+' · '+x.name+' · '+cash(x.price+s.breaks[o.b].fee)).join('\n'))
@@ -2268,7 +2372,7 @@ function integrations(){
  const v=prompt(Ops.left(s,d,b,i)+' available. Set total digital allocation',Ops.stock(s,d,b,i))
  if(v!==null&&/^\d+$/.test(v))mutate({type:'alloc',d,b,i,n:+v})
  }
- }catch(err){alert(err.message)}
+ }catch(err){notice635(err.message)}
  })
  return isSchedule
 }

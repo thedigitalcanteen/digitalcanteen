@@ -4,7 +4,7 @@ const icons=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3','M7 4H4v17h16V4h-3M8 2h8
 icons.push('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h18v14H3zM3 10h18M9 10v9','M4 21v-4c0-6 13-6 13 0v4M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M20 15v6','M3 5h18v13H9l-6 4zM7 10h10M7 14h6','M4 20V9M11 20V3M18 20v-7','M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M8 15v6','M4 3v6l3 3 3-3V3M7 3v18M19 21V3q-7 4-5 11h5')
 const embedded=document.currentScript.hasAttribute('data-tools')
 const scopeRoot=embedded?document.body.appendChild(document.createElement('div')).attachShadow({mode:'open'}):document
-if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=634"><link rel="stylesheet" href="controls633.css?v=634"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
+if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=636"><link rel="stylesheet" href="controls633.css?v=636"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
 if(embedded)window.tdcControls633?.(scopeRoot)
 const $=q=>scopeRoot.querySelector(q),$$=q=>Array.from(scopeRoot.querySelectorAll(q))
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
@@ -69,7 +69,10 @@ if(manager||file.startsWith('kitchen')){
 if(![-1,0,1].includes(slot))slot=-1
 if(!s.classes.includes(room))room=''
 const nextDay=()=>Ops.schoolDays.find(x=>x>s.day)
-const actor=()=>s.staff.find(x=>x.role===role&&!x.disabled&&x.code===ss[ns+role])||s.staff.find(x=>x.role===role&&!x.disabled)
+// Select a demo identity once per tab and role. An inactive account cannot inherit another person's access.
+const eligible636=x=>x.role===role&&!x.disabled&&!x.invitationPending
+if(!ss[ns+role]&&s.staff.some(eligible636))ss[ns+role]=s.staff.find(eligible636).code
+const actor=()=>s.staff.find(x=>eligible636(x)&&x.code===ss[ns+role])
 const active=o=>!['Cancelled','Refunded','Refund review','Cancelled after charge'].includes(o.status)
 const person=o=>s.students[o.child],roomOf=o=>o.room||person(o).room
 const lines=o=>o.lines.filter((l,j)=>j!==o.refundLine)
@@ -78,7 +81,7 @@ const describe=o=>lines(o).map(l=>l.q+' × '+name(l)).join(', ')
 const status=o=>o.status==='Dispatched'?'Pending confirmation':Ops.stage(s,o)
 const cls=o=>o.status==='Dispatched'||s.delivery[o.day+'-'+o.b]
 const current=id=>s.orders.find(x=>x.id===id)
-const title=()=>({Orders:manager&&scope==='Upcoming'?'Upcoming orders':manager&&scope==='History'?'Order history':'Current orders',Upcoming:'Upcoming orders',History:'Order history','Prep list':'Preparation list',Dashboard:'Canteen overview',Stock:'Stock & availability',Staff:'Staff management',Menu:'Menu management',Requests:'Operational requests'}[page]||page)
+const title=()=>({Orders:manager&&scope==='Upcoming'?'Upcoming orders':manager&&scope==='History'?'Order history':'Current orders',Upcoming:'Upcoming orders',History:'Order history','Prep list':'Preparation list',Dashboard:'Canteen overview',Stock:'Stock & availability',Staff:'Staff management',Menu:'Menu management',Requests:'Operational Issues'}[page]||page)
 const stamp=()=>s.day+' '+s.time
 const stages=['In Queue','Preparing','Ready']
 const modal=$('dialog')
@@ -127,7 +130,7 @@ function navigate(dest){
  if(location.hash==='#'+encodeURIComponent(dest))route()
  else location.hash=encodeURIComponent(dest)
 }
-function navBtn(p){return btn(icon(glyph[p])+(!manager?({Upcoming:innerWidth>=1200?'Upcoming Orders':'Upcoming',Orders:innerWidth>=1200?'Current Orders':'Current',History:innerWidth>=1200?'Order History':'History'}[p]||p):p==='Dashboard'?'Overview':p)+((['Alerts','Requests'].includes(p)||p==='More')&&alerts().length?'<sup>'+alerts().length+'</sup>':''),'go:'+p,p===page||p==='More'&&pages.indexOf(page)>=4?'active':'')}
+function navBtn(p){const count=manager?issues630().length:alerts().length;return btn(icon(glyph[p])+(!manager?({Upcoming:innerWidth>=1200?'Upcoming Orders':'Upcoming',Orders:innerWidth>=1200?'Current Orders':'Current',History:innerWidth>=1200?'Order History':'History'}[p]||p):p==='Dashboard'?'Overview':p==='Requests'?'Operational Issues':p)+((['Alerts','Requests'].includes(p)||p==='More')&&count?'<sup>'+count+'</sup>':''),'go:'+p,p===page||p==='More'&&pages.indexOf(page)>=4?'active':'')}
 function nav(){
  const small=!manager||innerWidth<1000
  $('nav').innerHTML='<a class="brand" href="demo.html" aria-label="Switch dashboards"><img alt="TDC" src="images/canteen_logo.png"></a>'+(!manager?pages.slice(0,5):small?[...pages.slice(0,4),'More']:[...pages]).map(navBtn).join('')
@@ -144,10 +147,18 @@ function render(){
  }
  const intro=page==='Orders'?s.orders.filter(o=>o.day===day&&active(o)&&matches(o)):null
  const sub=manager&&page==='Orders'?escape(s.school)+' · '+(day?date(day):'All dates'):intro&&scope==='Current'?(slot<0?'All Breaks':s.breaks[slot].name+' · '+s.breaks[slot].service)+' · '+intro.length+' orders · '+intro.filter(o=>['Collected','Delivered'].includes(o.status)).length+' completed':escape(s.school)+' · '+date(s.day)
- $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'<span class="name631">Canteen Manager<small>'+escape(actor().name)+'</small></span>':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock','Menu','Orders'].includes(page)?'':slots('slot',slot))+(!manager?bell():btn(icon(7)+'<span>Kitchen<span class="wide631"> Operations</span></span><span aria-hidden="true">→</span>','go:Kitchen','switch631'))+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(!manager&&(page==='Orders'||page==='Upcoming')?btn(icon(7)+'Prep list','go:Prep list','gold'):'')+'</div><div id="view"></div></div>'
- $('#view').innerHTML=({Dashboard:dashboard,Orders:orders,Upcoming:orders,History:orders,'Prep list':prep,Staff:staff,Menu:menu,Stock:stock,Reports:reports,Requests:requests,Alerts:requests,Settings:settings})[page]()
+ $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'<span class="name631">Canteen Manager<small>'+escape(actor().name)+'</small></span>':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock','Menu','Orders','Reports','Staff','Settings'].includes(page)?'':slots('slot',slot))+(!manager?bell():btn(icon(7)+'<span>Kitchen<span class="wide631"> Operations</span></span><span aria-hidden="true">→</span>','go:Kitchen','switch631'))+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(!manager&&(page==='Orders'||page==='Upcoming')?btn(icon(7)+'Prep list','go:Prep list','gold'):'')+'</div><div id="view"></div></div>'
+ $('#view').innerHTML=({Dashboard:dashboard,Orders:orders,Upcoming:orders,History:orders,'Prep list':prep,Staff:staff,Menu:menu,Stock:stock,Reports:reports,Requests:()=>'<div id="issues635">Loading issues…</div>',Alerts:requests,Settings:settings})[page]()
+ if(page==='Reports')TDCReports636.mount({root:$('#reports636'),s,slot,actor:actor(),preview,toast,active,lines,name,roomOf})
  if(page==='Menu')$('.intro').insertAdjacentHTML('beforeend',btn('＋ Add New Meal','editMeal:new','gold add632'))
  if(page==='Stock')totals632()
+ if(page==='Staff')TDCStaff.mount({root:$('#view'),s,actor:actor(),commit,modal})
+ if(page==='Requests'){
+ if(cmReview==='all'){
+  const alerts=stocks630().filter(x=>x.left<0||x.off)
+  if(alerts.length)$('#view').insertAdjacentHTML('afterbegin',box('Stock shortages',alerts.map(x=>item630(x.m.name,'Break '+(x.b+1),'meal630:'+x.i+':'+x.b,stockText(x))).join('')))
+ }
+ const host=$('#issues635');host.dataset.slot=slot;host.dataset.review=cmReview;cmReview='';window.tdcIssues635?.(host)}
 }
 
 function bell(){
@@ -187,14 +198,20 @@ function board(){
  (n?'<div class="alert602"><strong>'+notice.length+' updates</strong> #'+n.id+' · '+escape(person(n).name)+' · '+escape(n.issue||status(n))+btn('View order','inspect:'+n.id,'gold')+btn(n.issue?'Alerts':'Dismiss',n.issue?'go:Alerts':'ack:'+n.id)+'</div>':'')+
  '<div id="work"><div class="stage602">'+['Queue','Preparing','Ready','Sent'].map((v,i)=>i===3&&!groups[i].length?'':btn(v+' '+groups[i].length,'showStage:'+states[i],states[i]===stage?'on':'')).join('')+'</div><div class="boardGrid">'+section(0)+'<div>'+section(1)+section(2)+(groups[3].length?section(3):'')+'</div></div></div></div>'
 }
-function profile(){pop('Demo operator',field('Acting as',select('operator',s.staff.filter(x=>x.role===role&&!x.disabled).map(x=>[x.code,x.name+' · '+x.code]),actor().code))+bar(btn('Use account','operator','gold'))+(kitchenMode?'<a href="canteenmanagerdashboard.html">Return to manager</a> · ':'')+'<a href="demo.html">Switch dashboards</a>')}
+function identity636(){
+ const person=actor()
+ const initial=person.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')
+ return '<div class="identity636"><span aria-hidden="true">'+escape(initial)+'</span><div><strong>'+escape(person.name)+'</strong><p>'+escape(role)+' · '+escape(person.code)+'</p><p>'+escape(s.school)+' · '+escape(s.canteen)+'</p></div>'+btn('Sign out','exit636')+'</div>'
+}
+function profile(){pop('My account',identity636())}
+
 function low(d=s.day){
  return s.breaks.flatMap((br,b)=>s.menu.flatMap((m,i)=>{
  const left=Ops.left(s,d,b,i)
  return TDC.offered(s,d,b,i)&&left<=(m.threshold??3)?[{m,b,i,left}]:[]
  }))
 }
-function alerts(){return s.orders.filter(o=>o.kitchenChange&&!o.acknowledged||o.newOrder&&!o.seen&&o.day>=s.day||o.issue&&!o.verdict&&!o.closed||o.status==='Cancelled'&&!o.cancelSeen&&o.day>=s.day)}
+function alerts(){return s.orders.filter(o=>o.kitchenChange&&!o.acknowledged||o.newOrder&&!o.seen&&o.day>=s.day||window.tdcKitchenAlert636(o)&&!o.verdict&&!o.closed||o.status==='Cancelled'&&!o.cancelSeen&&o.day>=s.day)}
 const fulfilled630=o=>['Collected','Delivered'].includes(o.status)
 const inBreak630=o=>slot<0||o.b===slot
 const problem630=o=>!o.closed&&!o.verdict&&(o.issue||['Missing','Returned','Incorrect','Damaged','Refund review','Review'].includes(o.status)||o.caseStatus==='Manager review'||(o.status==='Dispatched'&&o.day<s.day))
@@ -207,7 +224,7 @@ function stocks630(){
 }
 const stockText=x=>x.left<0?(-x.left)+' short':x.off?'Unavailable':x.left?x.left+' left':'Sold out'
 const item630=(t,d,a,r='Review')=>btn('<span><strong>'+escape(t)+'</strong><small>'+escape(d)+'</small></span><b>'+escape(r)+icon(4)+'</b>',a,'item630')
-const issueTitle=o=>o.issue||(o.status==='Dispatched'?'Overdue classroom confirmation':o.status==='Returned'?'Returned classroom package':o.status)
+const issueTitle=o=>o.issue||(o.status==='Dispatched'?'Classroom confirmation pending':o.status==='Returned'?'Returned classroom package':o.status)
 function dashboard(){
  const today=s.orders.filter(o=>o.day===s.day&&active(o)),now=today.filter(inBreak630)
  const subset=k=>now.filter(o=>status(o)===k).length
@@ -481,15 +498,11 @@ function makeCase(o,cancel){
  pop((cancel?'Cancel':'Report')+' · #'+o.id,(cancel?warn(o.status==='Reserved'?'Release the unpaid reservation.':'Stop fulfilment and send for refund review. No funds will move yet.'):'')+field('Reason',select('reason',cancel?['Out of stock','Kitchen closed','School instruction','Other']:['Missing','Incorrect','Damaged','Uncollected','Other']))+field('Details','<textarea id="note"></textarea>')+btn('Confirm','case:'+o.id+':'+(cancel?'cancel':'issue'),'gold'))
 }
 function requests(){
- const cases=cmReview?issues630().filter(o=>matches(o)&&(cmReview!=='today'||o.day===s.day)):s.orders.filter(o=>o.issue||o.kitchenChange||o.newOrder||o.cancelReason||o.status==='Cancelled').filter(o=>matches(o)).reverse()
+ const cases=cmReview?issues630().filter(o=>matches(o)&&(cmReview!=='today'||o.day===s.day)):s.orders.filter(o=>window.tdcKitchenAlert636(o)||o.kitchenChange||o.newOrder||o.cancelReason||o.status==='Cancelled').filter(o=>matches(o)).reverse()
  const visible=cases.filter(o=>cmReview||showAll||alerts().includes(o))
- return filters(search('Order, student or meal'),rooms(),cmReview?btn('All requests','reset630'):btn(showAll?'Open only':'Include history','allCases'))+visible.map(o=>box('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(roomOf(o))+' · '+escape(describe(o))+'</p>'+warn(escape([o.issue,o.cancelReason,o.kitchenChange&&!o.acknowledged?o.kitchenChange:'',o.newOrder&&!o.seen?'New order':''].filter(Boolean).join(' · ')||status(o)))+'<p>'+escape(o.verdict||o.caseStatus||'Open')+'</p>'+(o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+bar(btn('View','info:'+o.id)+btn('Acknowledge','ack:'+o.id)+(o.issue&&!o.closed&&!o.verdict?btn('Record outcome','outcome:'+o.id,'gold'):'')))).join('')+(visible.length?'':empty('No matching requests.'))+(cmReview?(cmReview==='all'?box('Stock shortages',stocks630().filter(x=>x.left<0||x.off).map(x=>item630(x.m.name,'Break '+(x.b+1),'meal630:'+x.i+':'+x.b,stockText(x))).join('')||'No shortages'):''):box('Stock alerts',low().filter(x=>slot<0||slot===x.b).map(({m,b,left})=>'<p>'+escape(m.name)+' · Break '+(b+1)+' · '+left+' left</p>').join('')||'Stock levels are above thresholds.'))
+ return filters(search('Order, student or meal'),rooms(),cmReview?btn('All requests','reset630'):btn(showAll?'Open only':'Include history','allCases'))+visible.map(o=>box('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(roomOf(o))+' · '+escape(describe(o))+'</p>'+warn(escape([window.tdcKitchenAlert636(o)?o.issue:null,o.cancelReason,o.kitchenChange&&!o.acknowledged?o.kitchenChange:'',o.newOrder&&!o.seen?'New order':''].filter(Boolean).join(' · ')||status(o)))+'<p>'+escape(o.verdict||o.caseStatus||'Open')+'</p>'+(o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+bar(btn('View','info:'+o.id)+(o.kitchenChange&&!o.acknowledged||o.newOrder&&!o.seen||o.status==='Cancelled'&&!o.cancelSeen?btn('Acknowledge','ack:'+o.id):'')+(window.tdcKitchenAlert636(o)&&!o.closed&&!o.verdict?btn('Review issue','outcome:'+o.id,'gold'):'')))).join('')+(visible.length?'':empty('No matching requests.'))+(cmReview?(cmReview==='all'?box('Stock shortages',stocks630().filter(x=>x.left<0||x.off).map(x=>item630(x.m.name,'Break '+(x.b+1),'meal630:'+x.i+':'+x.b,stockText(x))).join('')||'No shortages'):''):box('Stock alerts',low().filter(x=>slot<0||slot===x.b).map(({m,b,left})=>'<p>'+escape(m.name)+' · Break '+(b+1)+' · '+left+' left</p>').join('')||'Stock levels are above thresholds.'))
 }
 let showAll=false
-function outcome(o){
- const options=manager?['Investigating','Escalate to school','Request refund review','Replaced','Resolved']:['Kitchen checked','Replacement prepared','Manager review']
- pop('Record outcome · #'+o.id,field('Action',select('result',options))+field('Internal note','<textarea id="note"></textarea>')+btn('Save outcome','saveOutcome:'+o.id,'gold'))
-}
 let range='Day',group='Food item',format=localStorage.paper6||'A4',printRows=[],reportHtml='',reportRows=[],caption='',labels=[],labelFormat=localStorage.label6||'60 × 40 mm',printPlan=[]
 const papers=['A4','A5','Letter','58 mm','80 mm'],sizes=['50 × 30 mm','60 × 40 mm','80 × 50 mm','58 mm','80 mm','Custom']
 const totals=rows=>{
@@ -531,7 +544,7 @@ function csv(){
 function preview(html,css,after,rollWidth){
  const frame=document.createElement('iframe')
  frame.setAttribute('aria-hidden','true');frame.tabIndex=-1
- frame.style.cssText='position:fixed;left:-200vw;top:0;width:900px;height:1000px;border:0;pointer-events:none'
+ frame.style.cssText='position:fixed;left:-10000px;top:0;width:900px;height:1000px;border:0;pointer-events:none'
  document.body.append(frame)
  const win=frame.contentWindow
  win.document.title='TDC · Print preview'
@@ -962,27 +975,19 @@ function allocate(changes){
  if(date===d.day)d.stock[b][i]=n;else d.alloc[date+'-'+b+'-'+i]=n
  }},changes.length+' daily changes saved')
 }
-function staff(){
- return bar(btn('Add kitchen staff','staff:new','gold')+btn('Request manager','requestManager'))+box('Canteen team',table(['Staff','Role','Status','Actions'],s.staff.flatMap((v,i)=>v.role==='Kitchen Staff'||v.role==='Canteen Manager'?[[escape(v.name)+' · '+escape(v.code),v.role,v.disabled?'Inactive':'Active',v.role==='Kitchen Staff'?bar(btn('Edit','staff:'+i)+btn(v.disabled?'Activate':'Deactivate','toggle:'+i)):'School managed']]:[])))+box('Manager requests',(s.managerRequests||[]).map(r=>'<p>'+escape(r.name)+' · '+(r.decision||'Pending school approval')+'</p>').join('')||'No pending requests')+box('Recent activity',s.audit.slice(-25).reverse().map(x=>'<p>'+escape(x)+'</p>').join('')||'No activity yet')
-}
-function reports(){
- const dates=range==='Week'?week(day):[day]
- const rows=s.orders.filter(o=>dates.includes(o.day)&&matches(o))
- const done=rows.filter(o=>['Delivered','Collected'].includes(o.fulfilment||o.status))
- const exceptions=rows.filter(o=>o.issue||['Absent','Missing','Review'].includes(o.status))
- caption='Operations · '+date(dates[0])+(dates.length>1?' – '+date(dates.at(-1)):'')+' · '+rows.length+' orders · '+done.length+' fulfilled'
- reportRows=[['Date','Break','Class','Order','Meals','Status','Issue'],...rows.map(o=>[date(o.day),o.b+1,roomOf(o),o.id,describe(o),status(o),o.issue||''])]
- const report=box('Orders by class',table(['Class','B1','B2','Completed'],s.classes.map(r=>{const a=rows.filter(o=>roomOf(o)===r);return [escape(r),a.filter(o=>o.b===0).length,a.filter(o=>o.b===1).length,a.filter(o=>done.includes(o)).length]})))+box('Meal demand',table(['Meal','Units'],totals(rows.filter(active)).map(([n,v])=>[escape(n),v])))+box('Exceptions',table(['Order','Outcome'],exceptions.map(o=>[o.id,escape(o.issue||o.status)])))
- reportHtml=report
- return filters(days('day',day,Ops.schoolDays),select('range',['Day','Week'],range),rooms(),select('paper',papers,format),btn('Print','print'),btn('CSV','csv'))+warn(caption+' · '+rows.filter(o=>o.cancelReason||['Cancelled','Refunded'].includes(o.status)).length+' cancellations / refunds · '+rows.filter(o=>historic(o)==='Uncollected').length+' uncollected · '+exceptions.length+' issues')+'<div class="grid">'+report+'</div>'
-}
+function staff(){return ''}
+function reports(){return '<div id="reports636"></div>'}
 function settings(){
- return box('Preferences',(manager?'<label><input type="checkbox" id="badge630" '+(localStorage['cm630badge:'+actor().code]==='off'?'':'checked')+'> Kitchen notification badge</label>':'')+field('Default print size',select('paper',papers,format))+field('Operator',select('operator',s.staff.filter(v=>v.role===role&&!v.disabled).map(v=>[v.code,v.name]),actor().code))+btn('Apply operator','operator'))+box('School service',s.breaks.map((br,b)=>'<p>'+br.name+' · Order by '+br.cut+' · Serve '+br.service+' · '+(s.delivery[s.day+'-'+b]?'Classroom delivery':'Fast Lane pickup')+'</p>').join('')+'<p>Distribution is managed by the school.</p>')+bar(btn('Print history','printLog')+'<a href="demo.html">Switch dashboard</a>')
+ const person=actor(),defaultPaper=localStorage['cm636paper:'+person.code]||'A4'
+ const service=s.breaks.map((br,i)=>'<li><div><strong>'+escape(br.name)+'</strong><p>'+(s.delivery[s.day+'-'+i]?'Classroom delivery':'Fast Lane pickup')+'</p></div><div><p>Order by '+escape(br.cut)+'</p><strong>Serve at '+escape(br.service)+'</strong></div></li>').join('')
+ const notifications='<label class="notify636"><span>Kitchen notification badge</span><input type="checkbox" id="badge630" '+(localStorage['cm630badge:'+person.code]==='off'?'':'checked')+'></label><p>Show a dot on the bell in Kitchen Operations. Alerts and meal issues stay available either way.</p><output id="notifySaved636" role="status"></output>'
+ const paper='<p>Choose the paper size for reports. Kitchen lists and labels have separate settings in Kitchen Operations.</p>'+field('Report paper size',select('reportPaper636',['A4','A5','Letter'],defaultPaper).replace('aria-label="reportPaper636"','aria-label="Report paper size"'))+'<div class="save636">'+btn('Save preference','savePaper636','gold')+'<output id="paperSaved636" role="status"></output></div>'
+ return '<div class="prefs636">'+box('My account',identity636())+box('Notifications',notifications)+box('Printing preferences',paper)+box('School service','<p>Service times and distribution are set by the school.</p><ul>'+service+'</ul>')+'</div>'
 }
 async function act(action){
  const [cmd,id,extra]=action.split(':'),o=current(id)
  if(manager&&['scope','hist','stage','go','overview'].includes(cmd))orderPage633=0
- if(['editMeal','saveMeal','pause','staff','toggle','requestManager','addManager','saveStaff','saveStock'].includes(cmd))requireRole()
+ if(['editMeal','saveMeal','pause','saveStock'].includes(cmd))requireRole()
  if(page==='Dashboard'&&cmd==='up630')cmSlot=slot
  if(cmd==='go'&&id!=='More'&&manager&&!leave632())return
  if(cmd==='go'&&id==='Stock'){stockFilter='All items';stockSlot=slot>=0?slot:0}
@@ -999,7 +1004,7 @@ async function act(action){
   go('Stock');if(extra){term=s.menu[+id].name;render()}return
  case 'review630':
   cmReview=id;showAll=false;room='';go('Requests')
-  if(id!=='all'&&id!=='today'){term=id;render()}return
+  return
  case 'up630':slot=+id;return act('overview:Upcoming')
  case 'page633':
   orderPage633=+id;selected='';detail=false;render();$('.orders633 .row')?.focus({preventScroll:true});$('.orders633')?.scrollIntoView({block:'start'});return
@@ -1009,7 +1014,14 @@ async function act(action){
  case 'go':if(manager&&id==='Orders'){room='';ss[ns+'room']='';stage='All';orderPane631='Details'}return navigate(id)
  case 'close':return modal.close()
  case 'profile':return profile()
- case 'operator':ss[ns+role]=$v('operator');modal.close();if(embedded)return location.reload();break
+ case 'exit636':
+  ss.removeItem(ns+role);ss.removeItem('cm630return')
+  return location.replace('demo.html')
+ case 'savePaper636':
+  localStorage['cm636paper:'+actor().code]=$v('reportPaper636')
+  $('#paperSaved636').textContent='Report preference saved.'
+  return
+
  case 'overview':orderPane631='Details';stage=id==='Upcoming'?'Scheduled':id;scope=id==='Upcoming'?'Upcoming':id==='Completed'?'History':'Current';historyType=id==='Completed'?'Completed':'All';room='';go('Orders');if(scope==='Upcoming')day=nextDay()||day;break
  case 'break':slot=+id;ss[ns+'slot']=slot;scope='Current';room='';stage='In Queue';return go('Orders')
  case 'low':stockFilter='Low / sold out';stockSlot=slot>=0?slot:low()[0]?.b??0;return go('Stock')
@@ -1062,20 +1074,11 @@ async function act(action){
  const reason=[$v('reason'),$v('note')].filter(Boolean).join(' · ')
  return commit(d=>{
  if(extra==='cancel')Object.assign(d,Ops.apply(d,{type:'requestCancel',id,reason}))
- else{const r=d.orders.find(o=>o.id===id);r.issue=reason;log(d,r,'Issue reported')}
+ else{const r=d.orders.find(o=>o.id===id);assert(!r.issue&&!r.verdict,'An issue already exists.');r.issue=reason;r.issueBy=role==='Canteen Manager'?'Canteen':'Kitchen';log(d,r,'Issue reported')}
  },'Order updated · #'+id)}
  case 'allCases':showAll=!showAll;if(embedded)return pop('Alerts',requests());break
  case 'ack':return commit(d=>{const r=d.orders.find(x=>x.id===id);Object.assign(r,{seen:true,cancelSeen:true,acknowledged:true});log(d,r,'Acknowledged')},'Acknowledged')
- case 'outcome':return outcome(o)
- case 'saveOutcome':{
- const result=$v('result'),note=$v('note')
- assert(note,'Add an internal note.')
- assert(!['Replaced','Resolved'].includes(result)||o.status!=='Refund review','Escalate a paid cancellation for financial review.')
- return commit(d=>{const r=d.orders.find(o=>o.id===id)
- r.caseStatus=result;r.closed=['Replaced','Resolved'].includes(result)
- r.notes??=[];r.notes.push(stamp()+' · '+actor().code+' · '+result+' · '+note)
- if(r.closed){r.verdict='Resolved';if(result==='Replaced'&&['Incorrect','Damaged','Missing'].includes(r.status)){r.fulfilment='Delivered';r.status='Delivered';r.collected=stamp()}}
- log(d,r,result)},result)}
+ case 'outcome':return window.tdcSupport(o.id)
  case 'group':group=id;break
 
  case 'print':return reportPrint()
@@ -1126,22 +1129,11 @@ async function act(action){
   assert(drafts632.size,'No changed quantities.')
   if(standard633)return saveStandard633()
   return allocate([...drafts632].map(([i,v])=>[day,stockSlot,i,v===''?-1:+v]))
- case 'staff':return pop('Kitchen staff',field('Name',input('staffName',s.staff[id]?.name||''))+btn('Save','saveStaff:'+id,'gold'))
- case 'saveStaff':case 'addManager':{
- const name=$v('staffName')
- assert(name&&!/[<>]/.test(name),'Enter a name.')
- return commit(d=>{
- if(cmd==='addManager'){d.managerRequests??=[];d.managerRequests.push({name,id:Date.now(),by:actor().code});return}
- if(id==='new')d.staff.push({name,code:'E'+(201+d.staff.length),role:'Kitchen Staff'})
- else{assert(d.staff[id].role==='Kitchen Staff','School-managed role.');d.staff[id].name=name}
- },cmd==='addManager'?'Sent for school approval':'Staff saved')}
- case 'toggle':return commit(d=>{assert(d.staff[id].role==='Kitchen Staff','School-managed role.');d.staff[id].disabled=!d.staff[id].disabled},'Staff access updated')
- case 'requestManager':return pop('Request school approval',field('Manager name',input('staffName'))+btn('Submit request','addManager','gold'))
  }
  render()
 }
 function fail(err){
- if(!manager||!['Menu','Stock'].includes(page))return alert(err.message)
+ if(!manager||!['Menu','Stock'].includes(page))return window.tdcNotice635(err.message)
  const root=modal.open?modal:$('.edit633')||$('#view')
  root.querySelector('.err632')?.remove()
  root.insertAdjacentHTML('afterbegin','<p role="alert" class="err632">'+escape(err.name==='QuotaExceededError'?'Demo storage is full. Try a smaller image or remove one before saving.':err.message)+'</p>')
@@ -1168,7 +1160,12 @@ scopeRoot.addEventListener('change',e=>{
  case 'reviewDate632':{const el=$('[data-review632]');el.innerHTML=availability632(el.dataset.review632,v);return}
  case 'state632':state632=v;break
  case 'cat632':cat632=v;break
- case 'badge630':localStorage['cm630badge:'+actor().code]=e.target.checked?'on':'off';return
+ case 'badge630':
+  localStorage['cm630badge:'+actor().code]=e.target.checked?'on':'off'
+  $('#notifySaved636').textContent='Notification preference saved.'
+  return
+ case 'reportPaper636':$('#paperSaved636').textContent='';return
+
  case 'slot':slot=+v;ss[ns+'slot']=slot;params.set('slot',v);history.replaceState(null,'','?'+params+location.hash);if(slot>=0)stockSlot=slot;break
  case 'day':if(drafts632.size&&!leave632()){e.target.value=day;return}day=v;break
  case 'range':range=v;break
@@ -1210,16 +1207,22 @@ if(embedded){
  reportRows=opts.rows
  return command==='export'?csv():reportPrint()
  }
- if(command==='settings'){page='Settings';return pop('Kitchen preferences',settings())}
+ if(command==='settings')return location.assign('kitchensettingalert.html'+(kitchenMode?'?manager=1':''))
+
  act(command).catch(fail)
  }catch(err){fail(err)}
  }
  return
 }
-window.addEventListener('pageshow',e=>{if(e.persisted&&raw!==localStorage.getItem(TDC.key))location.reload()})
+window.addEventListener('pageshow',e=>{if(e.persisted){if(!ss[ns+role])return location.replace('demo.html');location.reload()}})
 window.addEventListener('hashchange',route)
 window.addEventListener('resize',()=>{if(actor())nav()})
-window.addEventListener('storage',e=>{if(e.key===TDC.key){if(modal.open||page==='Stock'||dirty632){toast('Data changed. Reload before saving.');return}location.reload()}})
+if(manager&&!embedded)window.tdcOpenIssues635=()=>act('go:Requests')
+window.addEventListener('issueSaved635',()=>{
+ raw=localStorage.getItem(TDC.key);s=JSON.parse(raw)
+ if(manager&&!embedded)nav()
+})
+window.addEventListener('storage',e=>{if(e.key===TDC.key){if(modal.open||$('#issues635')?.shadowRoot?.querySelector('dialog[open]')||page==='Stock'||dirty632){toast('Data changed. Reload before saving.');return}location.reload()}})
 document.body.className=manager?'manager':'kitchen'
 route()
 if(manager&&ss.cm631state){
@@ -1230,5 +1233,5 @@ if(manager&&ss.cm631state){
  }
 }
 if(params.get('order')){term=params.get('order');render()}
-if(file==='canteenaddmanager'||file==='canteen_managementregistration')act('requestManager')
+if(file==='canteenaddmanager'||file==='canteen_managementregistration')$('[data-team=add]')?.click()
 })()

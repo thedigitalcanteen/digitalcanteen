@@ -668,3 +668,25 @@ dialog.alerts632 h2{margin:0}
 .stock633 .explain633:before{content:"i";position:absolute;left:14px;top:13px;line-height:17px;width:19px;height:19px;border:1.5px solid #a78022;border-radius:50%;text-align:center;font-weight:700;color:#866114;box-sizing:border-box}
 .banner:has(.warning634){background:#fff1d5;color:#743d08;border:1px solid #ecc183}
 .warning634:before{content:"⚠ ";font-size:18px}
+
+/* Manager preferences and read-only profile */
+.prefs636{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.prefs636 .sheet{margin:0;min-width:0;padding:22px}
+.prefs636 p,.identity636 p{font-size:14px;color:#66645d;line-height:1.5;margin:4px 0}
+.prefs636 h2{margin:0 0 16px}
+.identity636,.save636{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+.identity636>span{display:grid;place-items:center;border-radius:50%;background:#fbf2d3;color:#715914;width:48px;height:48px;font-weight:700}
+.identity636>div{flex:1 1 155px;overflow-wrap:anywhere}
+.identity636 strong{font-size:17px}
+.prefs636 ul{margin:12px 0 0;padding:0}
+.prefs636 li{display:flex;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid #edece6;gap:10px}
+.prefs636 li>div+div{text-align:right}
+.prefs636 output{color:#316841;font-size:14px}
+.prefs636 .notify636{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-size:15px;font-weight:600;color:#302e28}
+.prefs636 .sheet:nth-child(3) label{margin-top:16px}
+@media(max-width:820px){.prefs636{grid-template-columns:minmax(0,1fr);gap:12px}.prefs636 .sheet{padding:16px}}
+label.notify636 input[type=checkbox]{appearance:none;display:block;position:relative;width:44px;height:26px;min-height:26px;flex:none;border-radius:20px;cursor:pointer;background:#dddcd7;border:1px solid #a09c90;padding:0;margin:6px 0;transition:background .2s}
+label.notify636 input[type=checkbox]::before{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .2s}
+label.notify636 input[type=checkbox]:checked{background:#c3a244;border-color:#aa8a31}
+label.notify636 input[type=checkbox]:checked::before{transform:translateX(18px)}
+label.notify636 input[type=checkbox]:focus-visible{outline:2px solid #765c18;outline-offset:3px}

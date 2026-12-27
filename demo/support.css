@@ -105,3 +105,58 @@ footer{text-align:center;padding:24px;font-size:13px;color:#635e52}
 #results .blank{padding:18px 10px}
 .blank svg{display:block;box-sizing:content-box;margin:0 auto 8px;padding:8px;border-radius:50%;background:#f7edce;color:#85651e}
 .blank p{margin:3px auto 0}
+
+/* Shared operational review and family receipt */
+[hidden]{display:none!important}
+.team #layout{display:block}
+.team #results{max-height:none;padding:0;overflow:visible}
+.team .workspace{padding:clamp(14px,2vw,26px)}
+#panel .switch{display:flex;gap:6px;margin:0 0 20px;border-bottom:1px solid #ebe8e1}
+#panel .switch button{padding:9px 12px;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:15px;color:#6a6459}
+#panel .switch .gold{background:white;color:#624809;border-color:#cca746}
+.team #panel .grid{grid-template-columns:minmax(185px,2fr) repeat(3,minmax(130px,1fr))}
+.caseCard,.event{margin:10px 0 0;display:flex;align-items:center;gap:16px;padding:16px 18px;text-align:left;justify-content:space-between;width:100%;border:1px solid #e8e5dd;border-radius:14px;font-size:14px;font-weight:400;line-height:1.52;overflow-wrap:anywhere;transition:background .25s,border-color .25s,box-shadow .25s}
+.event{display:block}
+.caseCard:hover{background:#fffdf6;box-shadow:0 4px 14px #503e120c;border-color:#cfb563}
+.caseCard strong,.event strong{display:block;font-size:16px;margin-block:4px}
+.caseCard small,.event small,.step small,.cap small{font-size:13px;color:#726c60;display:block}
+.muted{color:#524f47;display:block;margin-bottom:5px}
+.caseCard .end{display:flex;flex-direction:column;align-items:flex-end;gap:14px;flex-shrink:0}
+.go{font-weight:650;color:#785910}
+.tag{display:inline-block;padding:5px 11px;font-size:13px;font-weight:650;border-radius:20px;background:#fef1d3;color:#895407}
+.tag.Resolved{background:#e2f5eb;color:#24664c}
+.tag.Under{background:#eef3fc;color:#355886}
+.tag.Escalated{background:#fbe8df;color:#983c1d}
+#caseDialog{margin:auto;width:min(94vw,605px);max-width:none;max-height:88dvh;color:#2c2b26;overflow:auto;overscroll-behavior:contain;border:0;background:white;border-radius:20px;padding:0;box-shadow:0 16px 50px #14130936;font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+#caseDialog::backdrop{background:#17161080}
+.cap{position:sticky;top:0;z-index:3;background:white;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee8dc;padding:18px 24px;gap:8px}
+.cap h2{margin:4px 0 0}
+.cap button{font-size:24px;width:44px;height:44px;line-height:1;padding:0;flex-shrink:0}
+.inside{padding:20px 24px 24px}
+.inside h3{font-size:15px;margin:18px 0 6px}
+.inside img{display:block;max-width:100%;max-height:215px;border-radius:10px;margin-top:12px}
+.inside .sheet{font-size:14px;margin-top:16px;line-height:1.7}
+.inside .exact{white-space:pre-wrap;overflow-wrap:anywhere}
+.inside .step{padding:10px 0;border-bottom:1px solid #eeeae1;font-size:14px}
+.inside details{padding:12px 0}
+.inside input[type=checkbox]{display:inline-block;width:20px;height:20px;min-height:0;vertical-align:middle;accent-color:#947125;margin:0 6px 0 0}
+.inside #issueError:not(:empty){padding:10px;color:#a32e18;background:#fff2ee;border-radius:10px}
+.inside button[data-do=startReview]{margin-top:18px;width:100%}
+@container(max-width:725px){
+.team #panel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.team #panel .grid:has(>label:nth-child(2):last-child){grid-template-columns:minmax(0,1fr)}
+}
+@container(max-width:515px){
+.caseCard{flex-direction:column;align-items:stretch;gap:10px;padding:13px}
+.caseCard .end{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#panel .switch button{padding:8px 6px;font-size:13px}
+.team .workspace{padding:12px}
+.team #panel .grid{gap:8px}
+}
+@container(max-width:355px){.team #panel .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.inside,.cap{padding:15px}.inside .send button{width:100%}}
+
+@container(min-width:300px) and (max-width:515px){
+ .team #panel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .team #panel .grid :is(input,select){font-size:13px;padding-left:8px}
+}

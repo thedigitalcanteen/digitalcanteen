@@ -36,3 +36,21 @@ body .tdSupportArea>:is(.wrap,#profileContent,.content-wrapper,.tdOverview,.stat
 body .tdSupportArea #supportSurface{display:block;clear:both;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 body .tdSupportArea #tdSupportTop,body:has(.tdSupportArea) #tdSupportNav{background:#f3e4b3!important;color:#624b11!important;border-radius:13px}
 @media(max-width:1024px){body .main-wrapper.tdSupportArea #supportSurface{padding-bottom:84px}}
+@media(max-width:1024px){
+ html body.manager #tdSupportTop span{display:none}
+ html body.manager header>strong,html body.manager header>small{white-space:nowrap}
+ html body.manager header select{padding-right:32px!important}
+}
+@media(max-width:920px){html body.manager header>small{display:none}}
+@media(max-width:780px){html body.manager header:has(select)>strong{display:none}}
+@media(max-width:480px){
+ html body.manager header:has(select) .brand{flex:0 0 37px}
+ html body.manager header:has(select) .brand img{width:37px}
+ html body.manager header:has(select) select{flex:1 1 auto;max-width:145px}
+}
+
+@media(max-width:355px){
+ html body.manager header:has(select){gap:3px;padding-inline:4px}
+ html body.manager header:has(select) .switch631{font-size:12px;padding-inline:6px}
+ html body.manager header:has(select) select{font-size:12px;padding-left:6px}
+}

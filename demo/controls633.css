@@ -21,12 +21,16 @@ select option:checked{background:#fff2cc;color:#574312}
 @supports (appearance:base-select){
  select:not([multiple]):not([size]),select:not([multiple]):not([size])::picker(select){appearance:base-select}
  select:not([multiple]):not([size]){align-items:center;justify-content:space-between;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background-image:none!important}
- /* Keep the indicator in a reserved gutter, even for clipped names. */
- select:not([multiple]):not([size]):not([hidden]){padding-inline-end:26px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex-wrap:nowrap!important;
+ /* Layered important rules protect only the picker gutter from legacy
+    toolbar padding shorthands. Keep the native select and its events. */
+ @layer tdcPicker {
+ select:not([multiple]):not([size]):not([hidden]){padding-inline-end:30px!important;justify-content:flex-start!important;text-align:start;
+ box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex-wrap:nowrap!important;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23837450' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-size:11px 8px!important;background-position:right 9px center!important}
  select:not([multiple]):not([size]):dir(rtl){background-position:left 9px center!important}
  select:not([multiple]):not([size])::picker-icon{display:none}
  @media(forced-colors:active){select:not([multiple]):not([size]):not([hidden]){background-image:none!important}select:not([multiple]):not([size])::picker-icon{display:block}}
+ }
  select::picker(select){margin:5px 0;max-height:min(48dvh,350px);max-width:calc(100vw - 20px);min-width:min(anchor-size(width),calc(100vw - 20px));width:max-content;color:#332f26;background:white;border-radius:14px;border:1px solid #e0daca;padding:5px;box-shadow:0 12px 35px #28200b22;font:500 15px/1.35 system-ui,sans-serif;overscroll-behavior:contain}
  select option{border-radius:9px;padding:10px 12px;min-height:42px;gap:12px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;transition:background-color .2s}
  select option:checked{background:#fff1c5;font-weight:600}
@@ -61,3 +65,12 @@ dialog.calendar633{box-sizing:border-box;position:fixed;margin:auto;inset:0;padd
 /* Mouse and touch use a quiet border. Keep a clear keyboard focus indicator. */
 :is(body,main,dialog,form,section,div,label) select:focus:not(:focus-visible){outline:none!important;box-shadow:none!important;border-color:#b89a4b!important}
 :is(body,main,dialog,form,section,div,label) select:focus-visible{outline:2px solid var(--tdc-ring)!important;outline-offset:-2px!important;box-shadow:none!important}
+
+/* Informational notices only. Do not replace confirmation or input dialogs. */
+html body dialog.tdcNotice635{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(408px,calc(100vw - 28px));max-height:90dvh;overflow:auto;background:#fff;color:#302c24;border:1px solid #e1dbcb;border-radius:18px;padding:22px;box-shadow:0 16px 56px #25211635;font:inherit;text-align:start}
+dialog.tdcNotice635::backdrop{background:#211e1959}
+dialog.tdcNotice635 h2{display:flex;align-items:center;gap:11px;font-size:19px;line-height:1.3;font-weight:650;letter-spacing:normal;margin:0;color:inherit}
+dialog.tdcNotice635 h2 svg{padding:7px;border-radius:50%;background:#fff3d1;color:#805a12;box-sizing:content-box;flex:none}
+dialog.tdcNotice635 p{font-size:15px;color:#514c40;line-height:1.5;margin:16px 0 20px;overflow-wrap:anywhere;white-space:pre-line}
+html body dialog.tdcNotice635 button{display:block;margin:0 0 0 auto;min-height:44px;padding:10px 24px;border:1px solid #d0ad47;border-radius:10px;background:#ebce79;color:#332907;font:inherit;font-weight:600;cursor:pointer;transition:background-color .25s ease}
+html body dialog.tdcNotice635 button:hover{background:#e0be59}

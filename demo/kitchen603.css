@@ -322,7 +322,11 @@ dialog:is(.pSetup,.prep5) [role=status]{font-size:13px;margin:10px 0 5px;line-he
 /* Kitchen operations */
 html body main.content .filter-bar.bar624,html body.kitchenpending main .filter-bar.bar624{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;padding:14px!important;margin:16px 0!important}
 html body main .bar624 .filter-search{flex:1 1 230px!important;max-width:none!important}
-html body main .bar624 #kRoom{width:auto!important;max-width:100%!important}
+/* Native appearance supplies the caret in browsers without base-select. */
+html body main .bar624 #kRoom{width:auto!important;max-width:100%!important;padding-inline-start:12px!important;box-sizing:border-box;text-align:start;min-height:44px!important;min-width:0}
+@media(min-width:1101px){
+ html body main .filter-bar.bar624 #kRoom{width:auto!important;max-width:min(18rem,100%)!important;min-width:min(150px,100%)!important;flex-shrink:0}
+}
 html body main .bar624 .filter-buttons{margin:0!important;gap:5px!important}
 html body main .bar624 button.btn[aria-pressed]{background:transparent!important;color:inherit!important;border:1px solid #9996!important}
 html body main .bar624 button.btn[aria-pressed=true]{background:#fff3d0!important;border-color:#bb9536!important;color:#604615!important}
@@ -562,3 +566,12 @@ dialog.pSetup .pList label:focus-within{outline:2px solid #947220;outline-offset
 dialog.pSetup label:has(#pAll){font-weight:600;padding-inline:12px}
 dialog.pSetup .pList small{color:#626057}
 dialog.pSetup:has(#pAll) [role=status]{font-weight:600;color:#554522;padding:10px 0;text-align:center}
+
+.kSettings .notify636{display:flex;flex-direction:row;align-items:center;gap:12px;margin-left:auto;justify-content:space-between;cursor:pointer;flex-shrink:0;font-size:14px}
+.kSettings .kProfile>div{overflow-wrap:anywhere}
+@media(max-width:850px){.kSettings .kAlerts{flex-wrap:wrap}.kSettings .notify636{width:100%;flex-shrink:1}}
+label.notify636 input[type=checkbox]{appearance:none;display:block;position:relative;width:44px;height:26px;min-height:26px;flex:none;border-radius:20px;cursor:pointer;background:#dddcd7;border:1px solid #a09c90;padding:0;margin:6px 0;transition:background .2s}
+label.notify636 input[type=checkbox]::before{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .2s}
+label.notify636 input[type=checkbox]:checked{background:#c3a244;border-color:#aa8a31}
+label.notify636 input[type=checkbox]:checked::before{transform:translateX(18px)}
+label.notify636 input[type=checkbox]:focus-visible{outline:2px solid #765c18;outline-offset:3px}

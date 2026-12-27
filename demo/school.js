@@ -144,5 +144,21 @@ root.TDC={settleReservation,offered,key,seed,held,available,left,used,act}
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=634';document.head.append(script)
+ script.src='support.js?v=636';document.head.append(script)
+}
+
+/* One shared classification for intake, staff queues and reporting. */
+if(typeof window!=='undefined'){
+ const types=window.tdcCategories636=Object.freeze(['Missing meal','Incorrect meal','Damaged meal','Pickup or delivery','Refund request','Wallet or card','Account access','Technical issue','Food quality','Other'])
+ const routine=c=>types.slice(0,4).includes(c)
+ const meal=window.tdcMeal636=c=>routine(c)||c==='Food quality'
+ window.tdcRoute636=(c,mode)=>mode==='School-led'?'School':mode==='TDC-managed'?'TDC':routine(c)?'Kitchen':meal(c)||c==='Refund request'?'Canteen':'TDC'
+ window.tdcCanteenVisible636=t=>t.owner==='Canteen'||t.owner==='Kitchen'||meal(t.category)||t.category==='Refund request'||!!t.kitchenAware
+ window.tdcKitchenVisible636=t=>!!t.order&&(meal(t.category)||!!t.kitchenAware)
+ window.tdcKitchenAlert636=o=>{
+  if(!o.issue)return false
+  const item=JSON.parse(localStorage.getItem('tdc:support:1')||'null')?.list?.find(t=>t.linked&&t.order===o.id)
+  return item?window.tdcKitchenVisible636(item):!/^Refund request/i.test(o.issue)
+ }
+ window.tdcIssueState636=t=>['Resolved','Closed'].includes(t.status)?'Resolved':['New','Submitted'].includes(t.status)?'Needs Review':['Escalated','Manager Review'].includes(t.status)?'Escalated':'Under Review'
 }
