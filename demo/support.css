@@ -161,8 +161,72 @@ footer{text-align:center;padding:24px;font-size:13px;color:#635e52}
  .team #panel .grid :is(input,select){font-size:13px;padding-left:8px}
 }
 
-#caseDialog .choices637{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 10px}
-#caseDialog .choices637 button{flex:1 0 auto}
 #caseDialog .hint637{border-left:3px solid #ceb056;background:#fffaec;padding:12px;color:#634812}
 #caseDialog #saved637{display:block;font-weight:600;color:#65501e}
-@media(max-width:520px){#caseDialog .choices637 button{width:100%}}
+
+/* Staff issue review keeps the decision controls outside the scrolling history. */
+#caseDialog.staffIssue[open]{display:flex;flex-direction:column;overflow:hidden;width:min(94vw,650px);max-height:94dvh;font-size:14px}
+.staffIssue .cap,.staffIssue .issueBar{flex:none;padding:16px 24px}
+.staffIssue .cap{gap:14px;align-items:flex-start}
+.staffIssue .cap button{margin-left:auto;border-radius:50%}
+.staffIssue .cap small{color:#785b19;font-weight:600}
+.staffIssue .owner{display:flex;gap:5px 12px;align-items:center;flex-wrap:wrap;margin-top:8px;color:#60594d;font-size:13px}
+.staffIssue .inside{overflow:auto;overscroll-behavior:contain;scroll-padding:8px}
+.staffIssue .inside:focus-visible,.staffIssue [role=tabpanel]:focus-visible{outline:2px solid #ad882d;outline-offset:-2px}
+.studentCard{background:#fffaec;border:1px solid #eee1b9;border-radius:14px;padding:15px 17px}
+.studentCard strong{font-size:16px}
+.studentCard .orderFacts{margin:6px 0 2px;color:#595348}
+.orderFacts strong{font-size:14px;color:#73551a}
+.studentCard details{margin-top:8px;padding:0;border-color:#eadfbf}
+.studentCard summary{padding:10px 0;color:#725316}
+.studentCard:has(details){padding-bottom:4px}
+.staffIssue .report{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin:18px 0}
+.report h3{margin:0}
+.report small{font-size:13px;display:block;margin:2px 0 6px}
+.report a{flex:none}
+.report img{width:clamp(64px,21vw,106px);height:90px;object-fit:contain;margin:0;background:#f8f7f4}
+.staffIssue [role=tablist]{display:flex;border-bottom:1px solid #e6e1d6}
+.staffIssue [role=tab]{padding:8px 10px;border:0;border-bottom:3px solid transparent;border-radius:0;color:#655f53}
+.staffIssue [aria-selected=true]{border-color:#c5a044;color:#694e0c}
+.staffIssue [role=tab] span{background:#f6f3e9;border-radius:12px;padding:2px 6px;font-size:12px}
+.staffIssue [role=tabpanel] p{font-size:13px;margin:10px 0}
+.staffIssue .step{position:relative;padding:0 0 14px 17px;border:0;border-left:1px solid #dfd6be;margin-left:5px}
+.staffIssue .step:last-child{border-color:transparent;padding-bottom:0}
+.staffIssue .step::before{position:absolute;left:-5px;top:5px;content:"";background:#be9c45;width:9px;height:9px;border-radius:50%}
+.staffIssue .step small{color:#625c50;margin-bottom:2px}
+.staffIssue label:has(#note){margin-bottom:8px}
+.staffIssue #note{min-height:76px}
+.noteButtons,.issueButtons{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.noteButtons button{color:#725316;border-color:#dcc789}
+.staffIssue #saved637:not(:empty){margin-top:6px;text-align:right}
+.issueBar{border-top:1px solid #ebe6da;background:white}
+.issueButtons button{min-width:120px}
+.issueBar #issueError:not(:empty){color:#a32e18;margin-bottom:8px;font-weight:600}
+.decisionIcon{display:grid;place-items:center;color:#775619;background:#fbf3d7;border-radius:50%;width:44px;height:44px;flex:none}
+.staffIssue fieldset{border:0;margin:18px 0 0;min-width:0;padding:0}
+.staffIssue legend{font-weight:700;padding:0}
+.staffIssue fieldset label{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:10px 12px;border:1px solid #ded9ce;border-radius:10px;min-height:46px;cursor:pointer}
+.staffIssue fieldset label:hover,.staffIssue fieldset label:has(:checked){background:#fff9e8;border-color:#bc983d}
+.staffIssue fieldset input{width:19px;height:19px;min-height:0;margin:0;accent-color:#8b6716;flex:none}
+.staffIssue label:has(#handed){font-weight:400;display:flex;align-items:flex-start;gap:4px;cursor:pointer}
+.staffIssue #handed{flex:none}
+.staffIssue .inside>p:last-child{margin-bottom:0}
+@media(max-width:520px){
+ .staffIssue .cap,.staffIssue .issueBar,.staffIssue .inside{padding:12px 14px}
+ .staffIssue .cap{gap:8px}
+ .staffIssue .cap h2{font-size:19px}
+ .staffIssue .owner{gap:4px 7px}
+ .staffIssue .tag{padding:4px 7px}
+ .studentCard{padding:12px}
+ .staffIssue [role=tab]{font-size:13px;flex:1;padding:6px 2px}
+ .issueButtons button{min-width:0;padding:9px 6px;flex:1}
+ .issueButtons .gold{flex:1.5}
+ .decisionIcon{width:34px;height:34px}
+}
+@media(max-height:475px){
+ #caseDialog.staffIssue[open]{max-height:98dvh}
+ .staffIssue .cap,.staffIssue .issueBar{padding-block:6px}
+ .staffIssue .owner{margin-top:3px}
+ .staffIssue .cap h2{display:inline;font-size:17px}
+ .staffIssue .cap small{display:inline;margin-right:10px}
+}

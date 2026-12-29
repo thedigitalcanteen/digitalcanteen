@@ -19,7 +19,7 @@ let childFilter=role==='Parent'&&params.has('child')?params.get('child'):''
 const order=t=>s.orders.find(o=>o.id===t.order)
 const owns=i=>role==='Student'?i===identity:s.students[i]?.parent===0
 const allowed=()=>role!=='Student'||db.policy.students&&!s.students[identity].disabled
-const visible=t=>family?owns(t.child):kitchen?window.tdcKitchenVisible636(t):role==='Canteen'?window.tdcCanteenVisible636(t):true
+const visible=t=>(!window.Rules641||Rules641.inScope(s,t)&&(!t.order||Rules641.inScope(s,order(t))))&&(family?owns(t.child):kitchen?window.tdcKitchenVisible636(t):role==='Canteen'?window.tdcCanteenVisible636(t):true)
 const isDelivery=o=>!!(o.dispatchedAt||o.status==='Delivered'||o.status!=='Collected'&&(s.delivery[o.day+'-'+o.b]||/classroom/i.test(o.issue)||o.demoExample&&o.fulfilment==='Missing'))
 const syncKey=o=>JSON.stringify([o.verdict,o.caseStatus,o.refund,o.notes?.length])
 const open=t=>!['Resolved','Closed'].includes(t.status)
@@ -62,7 +62,7 @@ function refresh(){
   if(t.status==='In progress'){t.status='Under Review';changed=true}
  }
  for(const o of s.orders){
-  if(!o.issue)continue
+  if(!o.issue||window.Rules641&&!Rules641.inScope(s,o))continue
   let t=db.list.find(x=>x.order===o.id&&x.linked)
   if(!t){
    t=db.list.find(x=>x.order===o.id&&open(x)&&(meal(x.category)||x.category==='Refund request'))
@@ -158,35 +158,99 @@ function outcomesFor(t,o){
  if(['Collected','Delivered'].includes(o.status)||t.category==='Food quality')outcomes.push(['checked',reviewed[t.category]])
  return outcomes
 }
-function localActions(t,o){
- const options=outcomesFor(t,o)
- const risk=safetyRisk(t)
- const hint=risk?'Possible food safety concern. Escalate immediately for investigation.':financialCase(t,o)?'Financial review stays open until TDC confirms the outcome.':options.length?'':'Escalate this issue for further review.'
- return (hint?'<p class="hint637">'+hint+'</p>':'')+
- field('Internal note · staff only','<textarea id="note" placeholder="Record what you checked or did." maxlength="1200"></textarea>')+
- '<div class="choices637">'+btn('Save Internal Note','note')+btn('Escalate','route637')+(options.length?btn('Resolve Issue','resolve637',true):'')+'</div>'+
- (assist(t)?btn('Request kitchen assistance','assist'):'')+'<output role="status" id="saved637"></output>'
+function issueCard(t,o,contact=''){
+ const c=s.students[t.child]
+ return '<section class="studentCard"><div><strong>'+esc(c.name)+'</strong> · '+esc(o?.room||c.room)+' · '+esc(c.code)+'</div>'+
+ (o?'<div class="orderFacts"><strong>#'+esc(o.id)+'</strong> · '+when(o)+' · '+(isDelivery(o)?'Classroom delivery':'Canteen pickup')+'</div><div>'+esc(foods(o))+'</div>':'')+contact+'</section>'
 }
+function issueBar(actions){
+ return '<div class="issueBar"><div id="issueError" role="alert"></div><div class="issueButtons">'+actions+'</div></div>'
+}
+function showHistory(d,i){
+ const tabs=d.querySelectorAll('[role=tab]')
+ tabs.forEach((tab,j)=>{
+  tab.setAttribute('aria-selected',i===j)
+  tab.tabIndex=i===j?0:-1
+  d.querySelector('#'+tab.getAttribute('aria-controls')).hidden=i!==j
+ })
+ tabs[i].focus({preventScroll:true})
+}
+function staffDetail(t,o,{contact,limited,events,notes,trail,photo}){
+ const d=root.getElementById('caseDialog')
+ const active=canWork(t),start=active&&['Needs Review','Escalated'].includes(state(t))
+ const working=active&&!start,update=role==='Kitchen'&&t.kitchenAware&&open(t)&&!active
+ const resolve=working&&outcomesFor(t,o).length>0
+ const hint=!working?'':safetyRisk(t)?'Possible food safety concern. Escalate immediately for investigation.':financialCase(t,o)?'Financial review stays open until TDC confirms the outcome.':resolve?'':'Escalate this issue for further review.'
+ const actions=start?btn('Start review','startReview',true):takeover(t)?btn('Take over review','take',true):working?
+  btn('Escalate','route637',!resolve)+(resolve?btn('Resolve Issue','resolve637',true):''):btn('Close','close')
+ const composer=working||update?
+  field((update?'Kitchen update':'Internal note')+' · Staff only','<textarea id="note" rows="2" maxlength="1200" placeholder="Record what you checked or did."></textarea>')+
+  '<div class="noteButtons">'+(working&&assist(t)?btn('Request kitchen assistance','assist'):'')+
+  btn(update?'Save kitchen update':'Save Note',update?'update':'note')+'</div><output role="status" id="saved637"></output>':''
+ const history=(arr,i,label,help)=>'<section id="timeline'+i+'" tabindex="0" role="tabpanel" aria-labelledby="tab'+i+'" '+(i?'hidden':'')+'><p>'+help+'</p>'+
+  (arr.length?trail(arr):'<small>No '+label+' yet.</small>')+'</section>'
+ const tab=(i,label,count)=>'<button type="button" id="tab'+i+'" role="tab" aria-selected="'+!i+'" tabindex="'+(-i)+'" aria-controls="timeline'+i+'">'+label+' <span>'+count+'</span></button>'
+ d.className='staffIssue'
+ d.oncancel=null
+ d.innerHTML='<div class="cap"><div><small>'+esc(t.ref)+' · Source: '+esc(src(t))+'</small><h2 id="caseTitle">'+esc(t.category)+'</h2><div class="owner">'+badge(t)+'<span>Owner: '+esc(labelOwner(t))+'</span></div></div>'+btn('×','close')+'</div>'+
+  '<div class="inside" tabindex="0">'+issueCard(t,o,contact)+
+  '<div class="report"><div><h3>Original report</h3><small>'+time(t.history[0]?.at||t.updated)+'</small><div class="exact">'+esc(limited?'Only the kitchen instructions are shared.':original(t))+'</div></div>'+photo+'</div>'+
+  (t.kitchenAware?'<div class="sheet"><strong>Kitchen assistance requested</strong><div class="exact">'+esc(t.kitchenAware)+'</div></div>':'')+
+  (hint?'<p class="hint637">'+hint+'</p>':'')+
+  '<div role="tablist" aria-label="Issue history">'+tab(0,'Status updates',events.length)+tab(1,'Internal notes',notes.length)+'</div>'+
+  history(events,0,'updates','The family can see these updates.')+history(notes,1,'notes','Only authorised staff can see these notes.')+
+  composer+'</div>'+issueBar(actions)
+ const tabs=d.querySelectorAll('[role=tab]')
+ tabs.forEach((tab,i)=>{
+  tab.onclick=()=>showHistory(d,i)
+  tab.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+   e.preventDefault()
+   showHistory(d,e.key==='Home'?0:e.key==='End'?1:1-i)
+  }
+ })
+ d.querySelector('.cap button').setAttribute('aria-label','Close')
+ if(!d.open)d.showModal()
+ d.querySelector('.cap button').focus({preventScroll:true})
+}
+function routesFor(t,o){
+ const routes=role==='Kitchen'?[['manager','Canteen Manager']]:[['school','School Manager']]
+ if(role==='Canteen'&&meal(t.category)&&!safetyRisk(t)&&t.linked&&Ops.paid(o)&&!o.refund&&!financialCase(t,o))routes.push(['claim','School Manager · refund review'])
+ if(role==='Canteen'&&!meal(t.category)&&t.category!=='Refund request')routes.unshift(['escalate','TDC'])
+ return routes
+}
+const selectedOption=name=>root.querySelector('input[name="'+name+'"]:checked')?.value
 function decision(t,resolving){
  requireOk(localTeam&&canWork(t)&&visible(t)&&staffCode(role))
- const o=order(t),choices=outcomesFor(t,o)
- requireOk(!resolving||choices.length)
- const d=root.getElementById('caseDialog')
- const routes=role==='Kitchen'?[['manager','Canteen Manager']]:[['school','School Manager']]
- if(role==='Canteen'&&meal(t.category)&&!safetyRisk(t)&&t.linked&&Ops.paid(o)&&!o.refund&&!financialCase(t,o))routes.push(['claim','School Manager · request refund review'])
- if(role==='Canteen'&&!meal(t.category)&&t.category!=='Refund request')routes.unshift(['escalate','TDC'])
- const heading=resolving?'Resolve Issue':'Escalate issue'
- const content=resolving?sel('Resolution','resolution637',[['','Select an outcome'],...choices],'')+
- field('Resolution details · visible to the family','<textarea id="summary" maxlength="360" placeholder="Describe how the issue was resolved."></textarea>')+
- field('','<input id="handed" type="checkbox"> I confirm this outcome, including any handover, and that there is no food safety concern or pending refund.')+
- '<p>This will close the issue and notify the family.</p>':
- sel('Send to','route637',routes,routes[0][0])+field('Reason · staff only','<textarea id="reason637" maxlength="1200"></textarea>')+
- '<p>This issue will remain open for review.</p>'
- d.innerHTML='<div class="cap"><div><small>'+esc(t.ref)+' · '+esc(t.category)+'</small><h2 id="caseTitle">'+heading+'</h2></div>'+btn('×','cancel637')+'</div><div class="inside"><div class="sheet">'+esc(s.students[t.child].name)+(o?' · #'+esc(o.id)+'<br>'+esc(foods(o)):'')+'</div>'+content+'<div id="issueError" role="alert"></div><div class="choices637">'+btn('Cancel','cancel637')+btn(resolving?'Confirm Resolution':'Confirm Escalation',resolving?'confirm637':'send637',true)+'</div></div>'
+ const o=order(t),choices=resolving?outcomesFor(t,o):routesFor(t,o)
+ requireOk(choices.length)
+ const d=root.getElementById('caseDialog'),body=d.querySelector('.inside')
+ const scroll=body.scrollTop,previous=[...d.childNodes],draft=d.querySelector('#note').value
+ const restore=e=>{
+  e?.preventDefault()
+  d.oncancel=null
+  d.replaceChildren(...previous)
+  body.scrollTop=scroll
+  d.querySelector(resolving?'[data-do=resolve637]':'[data-do=route637]').focus({preventScroll:true})
+ }
+ const name=resolving?'resolution637':'route637'
+ const cards=choices.map(([key,label],i)=>'<label><input type="radio" required name="'+name+'" value="'+key+'" '+(!resolving&&!i?'checked':'')+'>'+esc(label)+'</label>').join('')
+ const heading=resolving?'Resolve Issue':'Escalate Issue'
+ const glyph=icon(resolving?'M5 12l5 5L20 7':'M5 19L19 5M6 5h13v13')
+ const content=resolving?
+  field('Resolution details · Required · Visible to the family','<textarea id="summary" required maxlength="360" placeholder="Describe how the issue was resolved."></textarea>')+
+  field('','<input id="handed" required type="checkbox"> I confirm this outcome and any handover. There is no food safety concern or pending refund.')+
+  '<p>This closes the issue and notifies the family.</p>':
+  field('Reason · Required · Staff only','<textarea id="reason637" required maxlength="1200" placeholder="Explain what needs further review."></textarea>')+
+  '<p>The recipient takes over the open issue. The family sees the referral, but the reason stays private.</p>'
+ d.innerHTML='<div class="cap"><span class="decisionIcon">'+glyph+'</span><div><small>'+esc(t.ref)+' · '+esc(t.category)+'</small><h2 id="caseTitle">'+heading+'</h2></div>'+btn('×','cancel637')+'</div>'+
+  '<div class="inside" tabindex="0">'+issueCard(t,o)+'<fieldset><legend>'+(resolving?'Outcome':'Send to')+'</legend>'+cards+'</fieldset>'+content+'</div>'+
+  issueBar(btn('Cancel','cancel637')+btn(resolving?'Confirm Resolution':'Confirm Escalation',resolving?'confirm637':'send637',true))
  d.querySelector('.cap button').setAttribute('aria-label','Cancel')
- if(!resolving)root.getElementById('reason637').value=d.draft637
- d.scrollTop=0
- d.querySelector('select').focus({preventScroll:true})
+ if(!resolving)d.querySelector('#reason637').value=draft
+ d.oncancel=restore
+ d.querySelectorAll('[data-do=cancel637]').forEach(button=>button.onclick=e=>{e.stopPropagation();restore()})
+ d.querySelector('.issueBar button').focus({preventScroll:true})
 }
 function detail(t){
  requireOk(t&&visible(t),'This request is unavailable.')
@@ -204,12 +268,12 @@ function detail(t){
  if(!family&&!kitchen&&!limited)for(const n of o?.notes||[])if(!notes.some(h=>n.includes(h.text)))notes.push({text:n,by:'Operations',at:null})
  const trail=arr=>arr.slice().reverse().map(h=>'<div class="step"><small>'+esc(!family&&h.actorCode?h.employee?[h.employee.name,h.employee.role,h.employee.code].join(' · '):s.staff.find(x=>x.code===h.actorCode)?.name||h.actorCode:h.by)+(h.at?' · '+time(h.at):'')+'</small><div class="exact">'+esc(h.text)+'</div></div>').join('')
  const photo=!limited&&t.photo&&/^data:image\/(jpeg|png);base64,/.test(t.photo)?'<a href="'+esc(t.photo)+'" download="issue-photo.jpg"><img alt="Submitted photo" src="'+esc(t.photo)+'"></a>':''
+ if(localTeam)return staffDetail(t,o,{contact,limited,events,notes,trail,photo})
  let actions=''
  if(can){
   const financial=financialCase(t,o)
   const handover=canHand(t,o)
   if(state(t)==='Needs Review'||state(t)==='Escalated')actions+=btn('Start review','startReview',true)
-  else if(localTeam)actions=localActions(t,o)
   else {
    const outcomes=[['note','Save internal note']]
    if(assist(t))outcomes.push(['assist','Request kitchen assistance'])
@@ -283,7 +347,7 @@ function processIssue(t,a){
  const resolving=localTeam&&a==='confirm637',escalating=localTeam&&a==='send637'
  let resolution
  if(resolving){
-  const choice=outcomesFor(t,order(t)).find(([key])=>key===val('resolution637'))
+  const choice=outcomesFor(t,order(t)).find(([key])=>key===selectedOption('resolution637'))
   requireOk(choice,'Select a resolution.')
   requireOk(val('summary'),'Add resolution details for the family.')
   requireOk(!unsafeText(val('summary')),'Escalate food safety concerns for investigation.')
@@ -292,8 +356,9 @@ function processIssue(t,a){
   resolution={outcome:choice[1],details:val('summary'),at:now(),employee:{name:employee.name,code:employee.code,role:employee.role}}
   a=choice[0]
  }else if(escalating){
-  a=val('route637')
-  requireOk(role==='Kitchen'?a==='manager':a==='school'||a==='claim'&&meal(t.category)&&t.linked&&!safetyRisk(t)&&!financialCase(t,order(t))||a==='escalate'&&!meal(t.category))
+  a=selectedOption('route637')
+  requireOk(routesFor(t,order(t)).some(([key])=>key===a),'Choose a recipient.')
+  requireOk(val('reason637'),'Add a reason for escalation.')
  }else if(localTeam)requireOk(start||update||a==='note'||a==='assist')
  const note=start||resolving?'':val(escalating?'reason637':'note')
  const next=structuredClone(s),o=t.linked?next.orders.find(x=>x.id===t.order):null
@@ -361,9 +426,10 @@ function processIssue(t,a){
  next.audit.push(next.day+' '+next.time+' · '+(staffCode(role)||role)+' · '+t.ref+' · '+(notice&&a!=='resolve'?notice:outcome||a))
  commit(next);refresh()
  detail(db.list.find(x=>x.ref===t.ref))
- if(localTeam&&['note','assist'].includes(a)){
+ if(localTeam&&['note','assist','update'].includes(a)){
+  showHistory(root.getElementById('caseDialog'),1)
   const feedback=root.getElementById('saved637')
-  feedback.textContent=a==='note'?'Internal note saved.':'Kitchen assistance requested.'
+  feedback.textContent=a==='assist'?'Kitchen assistance requested.':'Internal note saved.'
   feedback.scrollIntoView({block:'nearest'})
  }
 }
@@ -385,19 +451,14 @@ function action(a){
  check()
  if(a==='list')return list()
  if(a==='new'&&family)return newCase()
- if(a==='policy'&&admin){view='policy';return policy()}
- if(a==='savePolicy'&&admin){
+ if(a==='policy'&&role==='TDC'){view='policy';return policy()}
+ if(a==='savePolicy'&&role==='TDC'){
   db.policy={students:val('students')==='yes',email:val('emails')==='Simulate',mode:val('mode')};save();location.reload();return
  }
  if(a==='events'||a==='issues'){activity=a==='events';issueType='';return list()}
  if(a==='dates'){onlyToday=false;return list()}
  if(a.startsWith('case:'))return detail(db.list.find(t=>t.ref===a.slice(5)))
- if(localTeam&&['resolve637','route637','cancel637'].includes(a)){
-  const t=db.list.find(x=>x.ref===selected),d=root.getElementById('caseDialog')
-  if(a==='cancel637'){detail(t);root.getElementById('note').value=d.draft637;root.getElementById('note').focus();return}
-  d.draft637=root.getElementById('note').value
-  return decision(t,a==='resolve637')
- }
+ if(localTeam&&['resolve637','route637'].includes(a))return decision(db.list.find(x=>x.ref===selected),a==='resolve637')
  if(['startReview','apply','take','update','note','assist','confirm637','send637'].includes(a))return processIssue(db.list.find(x=>x.ref===selected),a==='apply'?val('outcome'):a)
 }
 async function submit(){
@@ -434,7 +495,12 @@ function error(e){
 const icon=d=>'<svg class="navGlyph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
 const symbol=icon('M3 13v-2a9 9 0 0 1 18 0v4a5 5 0 0 1-5 5h-3M3 11h4v7H5a2 2 0 0 1-2-2zM21 11h-4v6h3M10 19h3v2h-3z')
 function page(review=''){
- root.getElementById('caseDialog').onclose=()=>{selected='';results()}
+ const dialog=root.getElementById('caseDialog')
+ dialog.onclose=()=>{dialog.oncancel=null;selected='';results()}
+ // Handle Escape before the browser can dismiss the entire review.
+ if(localTeam)dialog.onkeydown=e=>{
+  if(e.key==='Escape'&&dialog.oncancel){e.stopPropagation();dialog.oncancel(e)}
+ }
  root.querySelector('main').classList.toggle('team',!family)
 
  const byId=id=>root.getElementById(id)
@@ -449,7 +515,7 @@ function page(review=''){
  filter=family&&db.list.some(t=>visible(t)&&unread(t))?'All':'Open'
  byId('school').textContent=s.school
  root.querySelector('h1').textContent=family?'Help & Support':kitchen?'Meal issues':'Support centre'
- byId('actions').innerHTML=admin?btn('Support settings','policy'):''
+ byId('actions').innerHTML=role==='TDC'?btn('Support settings','policy'):''
  byId('guide').innerHTML=family?'<h2>Frequently asked questions</h2><input aria-label="Search FAQ" id="question" type="search" placeholder="Search FAQ">'+faq.map(([q,r])=>'<details><summary>'+q+'</summary><p>'+r+'</p></details>').join('')+'<p hidden id="none">Try a different search.</p>':
  ''
  byId('guide').hidden=!family
@@ -489,7 +555,7 @@ function page(review=''){
  })
  try{
   const id=review||params.get('order')
-  const linked=id&&(kitchen||role==='Canteen')&&db.list.find(t=>t.order===id&&visible(t)&&open(t))
+  const linked=id&&(kitchen||role==='Canteen'||role==='School')&&db.list.find(t=>t.order===id&&visible(t)&&open(t))
   if(linked){list();detail(linked);}else if(id&&family)newCase(id);else list()
  }catch(e){list();error(e)}
 }
@@ -506,10 +572,11 @@ function url(id='',childIndex){
 }
 function openSupport(id='',childIndex){location.href=url(id,childIndex)}
 function shortcuts(){
+ if(role==='School'&&document.querySelector('script[src*="sm641.js"]'))return
  const name=family?'Help & Support':kitchen?'Meal issues':role==='Canteen'?'Operational Issues':'Support centre'
  const link=document.createElement('link')
  if(family)link.onload=()=>{if(document.body.dataset.layout==='bottom')window.dispatchEvent(new Event('resize'))}
- link.rel='stylesheet';link.href='support-nav.css?v=637';document.head.append(link)
+ link.rel='stylesheet';link.href='support-nav.css?v=641';document.head.append(link)
  const manager=file.startsWith('canteen')
  const desk=document.createElement(manager?'button':'a'),mobile=document.createElement('a')
  desk.id='tdSupportNav';mobile.id='tdSupportTop'
@@ -593,7 +660,7 @@ function mountManager(host){
  if(!host||dedicated||!refresh())return
  inline=true;identity=s.active;activity=false;keyword=issueType=room='';activeSlot=+host.dataset.slot;onlyToday=host.dataset.review==='today'
  root=host.shadowRoot||host.attachShadow({mode:'open'});host.textContent=''
- root.innerHTML='<link rel="stylesheet" href="support.css?v=637"><link rel="stylesheet" href="controls633.css?v=637"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
+ root.innerHTML='<link rel="stylesheet" href="support.css?v=641"><link rel="stylesheet" href="controls633.css?v=641"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
  window.tdcControls633?.(root)
  page(host.dataset.review);window.dispatchEvent(new Event('issueBadge635'))
 }
@@ -604,7 +671,7 @@ function mount(){
  if(!surface){
   surface=document.createElement('div');surface.id='supportSurface'
   root=surface.attachShadow({mode:'open'});window.tdcControls633?.(root)
-  root.innerHTML=`<link rel="stylesheet" href="support.css?v=637"><link rel="stylesheet" href="controls633.css?v=637"><main class="wide">
+  root.innerHTML=`<link rel="stylesheet" href="support.css?v=641"><link rel="stylesheet" href="controls633.css?v=641"><main class="wide">
    <a id="back" href="demo.html">‹ Back</a>
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>

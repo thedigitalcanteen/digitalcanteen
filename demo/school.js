@@ -70,10 +70,12 @@ function act(s,a){
  }
  check(o&&o.day===s.day,'Select a current order.')
  if(a.type==='cancel'){
+  check(!root.Rules641,'Use the cancellation review.')
   check(o.status==='Reserved','Only reservations before cut-off can be cancelled.')
   o.status='Cancelled';record(s,o,'Released',o.total);return
  }
  if(a.type==='refund'){
+  check(!root.Rules641,'Use payment review.')
   check(['Paid','Queued','Preparing','Ready'].includes(o.status),'Only an unfulfilled paid order can be refunded in this simulation.')
   if(o.method!=='card')s.students[o.child].balance+=o.total;o.status='Refunded';record(s,o,'Refunded',o.total);return
  }
@@ -146,7 +148,7 @@ root.TDC={settleReservation,offered,stopped,scheduled,key,seed,held,available,le
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=637';document.head.append(script)
+ script.src='support.js?v=641';document.head.append(script)
 }
 
 /* One shared classification for intake, staff queues and reporting. */

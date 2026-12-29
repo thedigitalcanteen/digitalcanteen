@@ -1,3 +1,16 @@
+# The Digital Canteen 0.6.4.1
+
+School Manager Build 1. Use fictional information only. This browser demo simulates staff accounts, payment, notifications and history. The previous public version is preserved on backup/demo-0.6.3.7-before-641.
+
+- Overview combines meal sales excluding service fees, orders, fulfilled meals, open issues, break progress and the service schedule. Select a summary for details.
+- Orders offers current, upcoming and history views. Search and filter by day, break, class, status, source and payment. Inspect the order, print details, report a meal issue where eligible or review an existing issue.
+- Staff can add an order from School Manager Orders, Canteen Manager Orders and both kitchen views. Choose an open break, verify the student and confirm payment separately. Stock, blocked meals and combined spending limits apply.
+- School Managers can review a selection for cancellation. Canteen Managers can cancel individual eligible orders. Bulk access is off by default for this role. Kitchen staff can report issues. Family cancellations retain the existing cutoff.
+- Holds release once. Captured payments remain pending for TDC review. Cash is flagged for manual reconciliation. Cancelling stops preparation independently of the issue record.
+- Includes the private 0.6.3.7.1 improvements to selective preparation and classroom dispatch, partial dispatch reasons, reports and staff issue review.
+
+## Earlier releases
+
 # The Digital Canteen 0.6.3.7
 
 Use fictional records in one browser profile. The rollback branch is `backup/demo-0.6.3.6-before-637`. The demo uses local storage. Payments, role checks and notifications are simulations.

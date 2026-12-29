@@ -4,7 +4,7 @@ const icons=['M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 15h3','M7 4H4v17h16V4h-3M8 2h8
 icons.push('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h18v14H3zM3 10h18M9 10v9','M4 21v-4c0-6 13-6 13 0v4M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M20 15v6','M3 5h18v13H9l-6 4zM7 10h10M7 14h6','M4 20V9M11 20V3M18 20v-7','M4 6h16M4 12h16M4 18h16M9 3v6M15 9v6M8 15v6','M4 3v6l3 3 3-3V3M7 3v18M19 21V3q-7 4-5 11h5')
 const embedded=document.currentScript.hasAttribute('data-tools')
 const scopeRoot=embedded?document.body.appendChild(document.createElement('div')).attachShadow({mode:'open'}):document
-if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=637"><link rel="stylesheet" href="controls633.css?v=637"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
+if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=641"><link rel="stylesheet" href="controls633.css?v=641"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
 if(embedded)window.tdcControls633?.(scopeRoot)
 const $=q=>scopeRoot.querySelector(q),$$=q=>Array.from(scopeRoot.querySelectorAll(q))
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
@@ -42,7 +42,7 @@ if(manager||file.startsWith('kitchen')){
     if(!s.students[child]||s.students[child].disabled||Ops.blocked(s,child,i)||Ops.left(s,d,b,i)<q||s.orders.some(o=>o.day===d&&o.child===child&&o.b===b))continue
     s.active=child
     try{
-     s=Ops.apply(s,{type:'confirm',method:'card',key:'sample625',entries:[{d,b,i,q}]})
+     s=Ops.apply(s,{type:'confirm',fixture:true,method:'card',key:'sample625',entries:[{d,b,i,q}]})
      Object.assign(s.orders.at(-1),{demoExample:true,newOrder:false,seen:true})
     }catch(err){console.warn('Scheduled example skipped',err.message)}
    }
@@ -52,7 +52,7 @@ if(manager||file.startsWith('kitchen')){
 
  // One-time scenarios use dedicated orders, leaving existing orders and wallet balances intact.
  if((manager||file==='kitchendashboard')&&!s.alertExamples623&&!location.search.includes('help=1')){
-  const examples=s.orders.filter(o=>o.day===s.day&&o.child>2&&o.status==='Reserved'&&/^T1[34]\d\d$/.test(o.id))
+  const examples=s.orders.filter(o=>Rules641.inScope(s,o)&&o.day===s.day&&o.child>2&&o.status==='Reserved'&&/^T1[34]\d\d$/.test(o.id))
   if(examples.length>=3){
    const add=(source,attrs,kind)=>{
     const o={id:'T'+(++s.serial),child:source.child,day:s.day,b:source.b,lines:structuredClone(source.lines),item:source.item,total:source.total,method:'card',demoExample:true,...attrs}
@@ -70,10 +70,13 @@ if(![-1,0,1].includes(slot))slot=-1
 if(!s.classes.includes(room))room=''
 const nextDay=()=>Ops.schoolDays.find(x=>x>s.day)
 // Select a demo identity once per tab and role. An inactive account cannot inherit another person's access.
-const eligible636=x=>x.role===role&&!x.disabled&&!x.invitationPending
+const eligible636=x=>Rules641.inScope(s,x)&&x.role===role&&!x.disabled&&!x.invitationPending
 if(!ss[ns+role]&&s.staff.some(eligible636))ss[ns+role]=s.staff.find(eligible636).code
 const actor=()=>s.staff.find(x=>eligible636(x)&&x.code===ss[ns+role])
-const active=o=>!['Cancelled','Refunded','Refund review','Cancelled after charge'].includes(o.status)
+const identity641=()=>({...actor(),school:s.school})
+const allowed641=k=>Rules641.can(s,identity641(),k)
+const cancellable641=o=>allowed641('cancel')&&Rules641.preview(s,identity641(),[o.id]).eligible.length>0
+const active=o=>Rules641.inScope(s,o)&&!['Cancelled','Refunded','Refund review','Cancelled after charge'].includes(o.status)
 const person=o=>s.students[o.child],roomOf=o=>o.room||person(o).room
 const lines=o=>o.lines.filter((l,j)=>j!==o.refundLine)
 const name=l=>l.name||s.menu[l.i].name
@@ -111,7 +114,7 @@ const rooms=()=>select('room',[['','All classes'],...s.classes],room)
 const search=placeholder=>'<label class="search">'+icon(5)+input('term',term,'search','placeholder="'+placeholder+'" aria-label="'+placeholder+'"')+'</label>'
 const filters=(...xs)=>'<div class="tools">'+xs.join('')+'</div>'
 const match=(...args)=>args.join(' ').toLowerCase().includes(term.toLowerCase().replace(/^#/,'').trim())
-const matches=o=>(slot<0||o.b===slot)&&(!room||roomOf(o)===room)&&match(o.id,person(o).name,person(o).code,roomOf(o),describe(o))
+const matches=o=>Rules641.inScope(s,o)&&(slot<0||o.b===slot)&&(!room||roomOf(o)===room)&&match(o.id,person(o).name,person(o).code,roomOf(o),describe(o))
 const tabs=(list,chosen,cmd)=>'<div class="tabs">'+list.map(([k,t,n])=>btn(t+(n===undefined?'':' <b>'+n+'</b>'),cmd+':'+k,k===chosen?'active':'')).join('')+'</div>'
 const metric=(n,label,to,c='')=>btn('<span>'+icon(({Orders:1,'In Queue':2,Preparing:7,Ready:1,Completed:8,Upcoming:0,low:9})[to.split(':').pop()]??11)+'</span><strong>'+n+'</strong>'+label,to,'metric '+c)
 function go(dest,reset=true){
@@ -150,6 +153,7 @@ function render(){
  $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'<span class="name631">Canteen Manager<small>'+escape(actor().name)+'</small></span>':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock','Menu','Orders','Reports','Staff','Settings'].includes(page)?'':slots('slot',slot))+(!manager?bell():btn(icon(7)+'<span>Kitchen<span class="wide631"> Operations</span></span><span aria-hidden="true">→</span>','go:Kitchen','switch631'))+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(!manager&&(page==='Orders'||page==='Upcoming')?btn(icon(7)+'Prep list','go:Prep list','gold'):'')+'</div><div id="view"></div></div>'
  $('#view').innerHTML=({Dashboard:dashboard,Orders:orders,Upcoming:orders,History:orders,'Prep list':prep,Staff:staff,Menu:menu,Stock:stock,Reports:reports,Requests:()=>'<div id="issues635">Loading issues…</div>',Alerts:requests,Settings:settings})[page]()
  if(page==='Reports')TDCReports636.mount({root:$('#reports636'),s,slot,actor:actor(),preview,toast,active,lines,name,roomOf})
+ if(page==='Orders'&&manager&&allowed641('add'))$('.intro').insertAdjacentHTML('beforeend',btn('＋ Add order','add641','gold'))
  if(page==='Menu')$('.intro').insertAdjacentHTML('beforeend',btn('＋ Add New Meal','editMeal:new','gold add632'))
  if(page==='Stock')totals632()
  if(page==='Staff')TDCStaff.mount({root:$('#view'),s,actor:actor(),commit,modal})
@@ -410,6 +414,7 @@ function supervision633(){
  const check=(o,k)=>k==='All'||(k==='Needs attention'?problem630(o):past?historic(o)===k:k==='Completed'?fulfilled630(o):k==='In progress'?stages.includes(status(o)):status(o)===k)
  const visible=pool.filter(o=>check(o,chosen))
  const dates=past?select('day',[['','All dates'],...[...new Set(s.orders.map(o=>o.day))].sort().reverse().map(x=>[x,date(x)])],day):today?'':days('day',day,allDays().slice(1))
+ if(allowed641('bulk')&&visible.length)controls+=bar(btn('Select orders to cancel','bulk641'))
  const canReset=room||term||slot!==-1||chosen!=='All'||past&&day||!past&&!today&&day!==nextDay()
  controls+='<div class="filter633">'+filters(search('Search order, student or meal'),slots('slot',slot),rooms(),dates,btn('Reset filters','resetOrders633').replace('<button',canReset?'<button':'<button disabled'))+'</div>'
  const currentGroup=today&&stages.includes(chosen)?'In progress':chosen
@@ -433,7 +438,7 @@ function supervision633(){
 function watchOrder631(o){
  const state=status(o),issue=problem630(o),who=person(o)
  const delivery=o.fulfilment==='Delivered'||['Dispatched','Delivered','Returned','Missing','Incorrect','Damaged'].includes(o.status)||(!fulfilled630(o)&&cls(o))
- const canCancel=['Reserved','Paid','Queued','Preparing','Ready'].includes(o.status)&&!o.refund&&s.permissions.prepare&&!o.issue&&!o.closed
+ const canCancel=cancellable641(o)
  const entries=s.log.filter(e=>e.id===o.id).map(e=>({at:e.at,text:e.kind}))
  for(const event of s.audit||[]){
   if(typeof event!=='string'||!event.split(/[^A-Za-z0-9]+/).includes(o.id))continue
@@ -442,7 +447,7 @@ function watchOrder631(o){
  }
  entries.sort((a,b)=>String(a.at).localeCompare(String(b.at)))
  const activity='<ol class="orderEvents631">'+entries.map(e=>'<li><strong>'+escape(e.text)+'</strong><small>'+escape(e.at)+'</small></li>').join('')+'</ol>'+(entries.length?'':empty('No activity recorded.'))
- const amount=o.status==='Reserved'?'Reserved':o.status==='Cancelled'?'Released':o.status==='Refunded'?'Refunded':o.status==='Refund review'?'Refund review':o.status==='Cancelled after charge'?'Cancelled after charge':'Charged'
+ const amount=escape(Rules641.finance(o))+(o.actor641?' · Staff order by '+escape(o.actor641.name)+' · '+escape(o.actor641.role):'')
  const info='<div class="caption">ORDER ITEMS</div>'+lines(o).map(l=>'<div class="meal">'+photoTag(s.menu[l.i],l.i)+escape(name(l))+'<b>× '+l.q+'</b></div>').join('')+restriction(o)+(o.note?warn(escape(o.note)):'')+'<p>'+amount+' · '+money(o.total)+(o.method?' · '+escape(o.method):'')+'</p>'+
  (fulfilled630(o)?'<p class="done633">'+escape(o.status)+(o.collected?' · '+escape(o.collected):'')+'</p>':'')+
  (o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+
@@ -486,7 +491,7 @@ function ticket(o){
  return '<section class="ticket"><div class="line"><h2>#'+o.id+'</h2><i></i><span class="status s'+stages.indexOf(state)+'">'+escape(state)+'</span></div><div class="who"><strong>'+escape(person(o).name)+'</strong><p>'+escape(roomOf(o))+' · '+(delivery?'Class delivery':'Canteen pickup')+'</p><p>'+date(o.day)+' · '+br.name+' · '+br.service+'</p></div><div class="caption">ORDER ITEMS</div>'+lines(o).map(l=>'<div class="meal">'+photoTag(s.menu[l.i],l.i)+escape(name(l))+'<b>× '+l.q+'</b></div>').join('')+restriction(o)+(o.note?warn(escape(o.note)):'')+(o.issue?warn(escape(o.issue)+' · '+escape(o.verdict||o.caseStatus||'Open')):'')+(can&&action?btn(action,'advance:'+o.id,'gold'):'')+btn('Order details','info:'+o.id)+(printable(o)?'<label class="paperLine">Paper '+select('paperLabel',sizes,labelFormat)+'</label>'+btn('Print label','labels:'+o.id):'')+'</section>'
 }
 function info(o){
- pop('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(person(o).code)+' · '+escape(roomOf(o))+'</p><p>'+escape(describe(o))+'</p><p>'+escape(o.status)+' · '+money(o.total)+'</p>'+bar((['Reserved','Paid','Queued','Preparing','Ready'].includes(o.status)&&!o.refund&&(!manager||s.permissions.prepare&&!o.issue&&!o.closed)?btn('Cancel order','cancel:'+o.id,'outline danger'):'')+(!o.issue&&!o.refund&&o.status!=='Cancelled'&&(!manager||active(o)&&!problem630(o))?btn('Report issue','report:'+o.id):''))+box('Activity',s.log.filter(e=>e.id===o.id).reverse().map(e=>'<p>'+escape(e.at+' · '+e.kind)+'</p>').join('')||'No events yet'))
+ pop('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(person(o).code)+' · '+escape(roomOf(o))+'</p><p>'+escape(describe(o))+'</p><p>'+escape(o.status)+' · '+money(o.total)+'</p>'+bar((cancellable641(o)?btn('Cancel order','cancel:'+o.id,'outline danger'):'')+(!o.issue&&!o.refund&&o.status!=='Cancelled'&&(!manager||active(o)&&!problem630(o))?btn('Report issue','report:'+o.id):''))+box('Activity',s.log.filter(e=>e.id===o.id).reverse().map(e=>'<p>'+escape(e.at+' · '+e.kind)+'</p>').join('')||'No events yet'))
 }
 function transition(ids,target){
  assert(s.permissions.prepare,'Preparation is disabled.')
@@ -513,6 +518,7 @@ function bagModal627(title,html){
 function dispatch(o){
  const sent=o.status==='Dispatched',rows=classOrders(o,status(o))
  assert(cls(o)&&o.day===s.day&&rows.length&&(sent||status(o)==='Ready'),'This classroom is unavailable.')
+ if(!sent&&embedded&&window.reviewReady71){modal.close();return window.reviewReady71(o.id)}
  if(!sent&&s.orders.some(r=>r.day===s.day&&r.b===o.b&&roomOf(o)===roomOf(r)&&(['In Queue','Preparing'].includes(status(r))||status(r)==='Ready'&&!Ops.dispatchable(s,r))))return pop('Classroom not ready','Finish preparing all orders for this class and break before dispatch.')
  const title='Grade '+escape(roomOf(o))+' · '+escape(s.breaks[o.b].name)+' · Batch '+(sent?o.dispatchBatch||1:Ops.nextBatch(s,o))
  const print=btn('Print Bag Label','bag624:'+o.id,'bagLink627')
@@ -520,7 +526,7 @@ function dispatch(o){
  if(!sent)return bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' ready for dispatch</strong><small>Includes the entire classroom for this break, regardless of filters.</small></div><div class="scroll627">'+orders+'</div>'+btn('Dispatch Classroom','dispatch:'+o.id,'gold')+print)
  const start=rows.map(r=>r.dispatchedAt).filter(Boolean).sort()[0]
  const marked=rows.filter(r=>r.exception&&r.exception!=='Delivered')
- bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' dispatched'+(start?' at '+escape(start.slice(-5)):'')+(o.dispatchedBy?' · '+escape(o.dispatchedBy):'')+'</strong><small>Confirm when the bag returns. Record only returned packages and known issues.</small></div>'+
+ bagModal627(title,'<div class="bagInfo627"><strong>'+rows.length+' dispatched'+(start?' at '+escape(start.slice(-5)):'')+(o.dispatchedBy?' · '+escape(o.dispatchedBy):'')+'</strong>'+(o.dispatchReason?'<small>Partial dispatch · '+escape(o.dispatchReason)+' · '+escape(o.dispatchComment)+'</small>':'')+'<small>Confirm when the bag returns. Record only returned packages and known issues.</small></div>'+
  '<div><strong>Recorded exceptions · '+marked.length+'</strong>'+marked.map(r=>'<div class="order627"><div>'+bagRow627(r)+'<small class="reason627">'+escape(outcome627[r.exception]||r.exception)+'</small></div>'+btn('Remove','unmark627:'+r.id,'bagLink627')+'</div>').join('')+(marked.length?'<small role="status">Saved automatically</small>':'')+'</div>'+
  (marked.length<rows.length?btn('+ Record Returned Meal','return627:'+o.id):'')+
  '<details><summary>View Orders ('+rows.length+')</summary><div class="scroll627">'+orders+'</div></details>'+
@@ -599,6 +605,7 @@ function requests(){
  return filters(search('Order, student or meal'),rooms(),cmReview?btn('All requests','reset630'):btn(showAll?'Open only':'Include history','allCases'))+visible.map(o=>box('#'+o.id+' · '+escape(person(o).name),'<p>'+date(o.day)+' · '+escape(roomOf(o))+' · '+escape(describe(o))+'</p>'+warn(escape([window.tdcKitchenAlert636(o)?o.issue:null,o.cancelReason,o.kitchenChange&&!o.acknowledged?o.kitchenChange:'',o.newOrder&&!o.seen?'New order':''].filter(Boolean).join(' · ')||status(o)))+'<p>'+escape(o.verdict||o.caseStatus||'Open')+'</p>'+(o.notes||[]).map(n=>'<p>'+escape(n)+'</p>').join('')+bar(btn('View','info:'+o.id)+(o.kitchenChange&&!o.acknowledged||o.newOrder&&!o.seen||o.status==='Cancelled'&&!o.cancelSeen?btn('Acknowledge','ack:'+o.id):'')+(window.tdcKitchenAlert636(o)&&!o.closed&&!o.verdict?btn('Review issue','outcome:'+o.id,'gold'):'')))).join('')+(visible.length?'':empty('No matching requests.'))+(cmReview?(cmReview==='all'?box('Stock shortages',stocks630().filter(x=>x.left<0||x.off).map(x=>item630(x.m.name,'Break '+(x.b+1),'meal630:'+x.i+':'+x.b,stockText(x))).join('')||'No shortages'):''):box('Stock alerts',low().filter(x=>slot<0||slot===x.b).map(({m,b,left})=>'<p>'+escape(m.name)+' · Break '+(b+1)+' · '+left+' left</p>').join('')||'Stock levels are above thresholds.'))
 }
 let showAll=false
+let bagSelection71=null
 let range='Day',group='Food item',format=localStorage.paper6||'A4',printRows=[],reportHtml='',reportRows=[],caption='',labels=[],labelFormat=localStorage.label6||'60 × 40 mm',printPlan=[]
 const papers=['A4','A5','Letter','58 mm','80 mm'],sizes=['50 × 30 mm','60 × 40 mm','80 × 50 mm','58 mm','80 mm','Custom']
 const totals=rows=>{
@@ -1147,7 +1154,7 @@ async function act(action){
   modal.onchange=()=>{if($('#dimensions'))$('#dimensions').style.display=$v('labelFormat')==='Custom'?'grid':'none'}
   modal.onchange();return
  }
- case 'printClass':return printLabels(s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&['In Queue','Preparing','Ready'].includes(status(r))))
+ case 'printClass':return printLabels(s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&(!bagSelection71||bagSelection71.includes(r.id))&&['In Queue','Preparing','Ready'].includes(status(r))))
  case 'bagPreview':return printLabels(classOrders(o,status(o)))
  case 'return627':return findReturn627(o)
  case 'unmark627':return mark627(o,null)
@@ -1165,11 +1172,22 @@ async function act(action){
  case 'find':return scan()
  case 'locate':if(embedded)return inspect(o);if(page==='Overview')return inspect(o);if(historic(o))return info(o)
  room='';term='';selected=id;modal.close();stage=status(o);detail=true;render();scrollTo(0,0);return
- case 'cancel':case 'report':return makeCase(o,cmd==='cancel')
+ case 'add641':return T641UI.add()
+ case 'bulk641':{
+  assert(allowed641('bulk'),'Bulk cancellation is disabled.')
+  const ids=$$('.orders633 [data-act^="pick:"]').map(el=>el.dataset.act.split(':')[1])
+  const records=s.orders.filter(o=>ids.includes(o.id)&&matches(o))
+  pop('Select orders on this page',records.map(o=>'<label class="line"><input type="checkbox" name="batch641" value="'+escape(o.id)+'"> #'+escape(o.id)+' · '+escape(person(o).name)+' · '+money(o.total)+'</label>').join('')+bar(btn('Review cancellation','review641','gold')))
+  return}
+ case 'review641':{
+  const ids=$$('[name=batch641]:checked').map(x=>x.value)
+  assert(ids.length,'Select one or more orders.');modal.close();return T641UI.cancel(ids)}
+ case 'cancel':modal.close();return T641UI.cancel([id])
+ case 'report':return makeCase(o,false)
  case 'case':{
  const reason=[$v('reason'),$v('note')].filter(Boolean).join(' · ')
  return commit(d=>{
- if(extra==='cancel')Object.assign(d,Ops.apply(d,{type:'requestCancel',id,reason}))
+ if(extra==='cancel')throw Error('Use manager review.')
  else{const r=d.orders.find(o=>o.id===id);assert(!r.issue&&!r.verdict,'An issue already exists.');r.issue=reason;r.issueBy=role==='Canteen Manager'?'Canteen':'Kitchen';log(d,r,'Issue reported')}
  },'Order updated · #'+id)}
  case 'allCases':showAll=!showAll;if(embedded)return pop('Alerts',requests());break
@@ -1292,7 +1310,8 @@ if(embedded){
  if(command==='printLog'){labels=s.orders;page='Settings';return printLog()}
  if(command==='alerts'){term=room='';showAll=false;return pop('Alerts',requests())}
  if(command==='classBag'){
-  const rows=s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&['In Queue','Preparing','Ready'].includes(status(r)))
+  bagSelection71=opts.ids||null
+  const rows=s.orders.filter(r=>r.day===o.day&&r.b===o.b&&roomOf(r)===roomOf(o)&&(!bagSelection71||bagSelection71.includes(r.id))&&['In Queue','Preparing','Ready'].includes(status(r)))
   assert(rows.length&&cls(o),'No active classroom orders.')
   return pop('Classroom Bag Label',field('Format',select('labelFormat',sizes.filter(x=>x!=='Custom'),labelFormat))+'<p>'+escape(roomOf(o))+' · '+rows.length+' orders</p>'+btn('Print Bag Label','printClass:'+o.id,'gold'))
  }

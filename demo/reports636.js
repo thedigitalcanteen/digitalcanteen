@@ -29,12 +29,9 @@ window.TDCReports636=(()=>{
   const add=(title,head,rows,bar=-1,link=-1)=>parts.push({title,head,rows,bar,link})
   if(tab===0){
    const counts=list=>[list.length,list.filter(fulfilled).length,list.filter(pending).length]
-   add('Orders by break',['Break','Orders','Fulfilled','Outstanding'],s.breaks.flatMap((_,i)=>br<0||br===i?[['Break '+(i+1),...counts(orders.filter(o=>o.b===i))]]:[]),1)
+   add('Orders by break',['Break','Orders','Fulfilled','Outstanding','Service time'],s.breaks.flatMap((b,i)=>br<0||br===i?[[b.name,...counts(orders.filter(o=>o.b===i)),b.service]]:[]))
    const classes=Array.from(new Set(orders.map(roomOf))).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
-   add('Orders by class',['Class','Break 1','Break 2','Total'],classes.map(c=>{
-    const list=orders.filter(o=>roomOf(o)===c)
-    return [c,list.filter(o=>o.b===0).length,list.filter(o=>o.b===1).length,list.length]
-   }),3)
+   add('Orders by class',['Class','Orders','Fulfilled','Outstanding'],classes.map(c=>[c,...counts(orders.filter(o=>roomOf(o)===c))]))
   }
   if(tab===1){
    const demand=new Map()
@@ -88,21 +85,47 @@ window.TDCReports636=(()=>{
    return '<div class="rpRank">'+name+'<div class="rpBar"><div style="width:'+100*r[key]/max+'%"></div></div><strong>'+r[key]+'</strong></div>'
   }).join('')
  }
+ const percent=(value,total)=>total?(100*value/total).toLocaleString('en-GB',{maximumFractionDigits:1})+'%':'—'
+ function performance(stats){
+  const [total,done,open,cancelled,refunded]=stats.map(r=>r[1])
+  // An order can have both a handover and a refund. Only service outcomes divide the bar.
+  const rest=total-done-open
+  const segments=[['done','Fulfilled',done],['open','Outstanding',open],['other',rest===cancelled?'Cancelled':'Other',rest]]
+  const bar=segments.map(([key,,n])=>'<span class="rp-'+key+'" style="flex:'+n+'"></span>').join('')
+  const legend=segments.map(([key,label,n])=>'<span><i class="rp-'+key+'"></i>'+label+' <b>'+percent(n,total)+'</b></span>').join('')
+  return '<section class="rpPerformance"><h3>Order performance</h3>'+
+   '<div class="rpStats">'+stats.slice(0,3).map(([label,n],i)=>'<div><span>'+(i?label:'Total orders')+'</span><strong>'+n+'</strong></div>').join('')+'</div>'+
+   '<div class="rpTrack" aria-hidden="true">'+bar+'</div><div class="rpLegend">'+legend+'</div>'+
+   '<div class="rpSecondary"><span>Cancelled <b>'+cancelled+'</b></span><span>Refunded <b>'+refunded+'</b></span><small>Refunds can overlap other totals.</small></div>'+
+   (rest!==cancelled?'<small>Other includes cancellations and inactive orders without a recorded handover.</small>':'')+'</section>'
+ }
+ function breakCards(rows,total){
+  return '<div class="rpBreaks">'+rows.map(([label,n,done,open,time])=>
+   '<article><div class="rpHead"><b>'+esc(label)+'</b><time>'+esc(time)+'</time></div>'+
+   '<strong>'+n+'</strong> '+(n===1?'order':'orders')+
+   '<div class="rpBar" aria-hidden="true"><div style="width:'+(total?100*n/total:0)+'%"></div></div>'+
+   '<div class="rpSplit"><span>Fulfilled <b>'+done+'</b></span><span>Outstanding <b>'+open+'</b></span></div></article>'
+  ).join('')+'</div>'
+ }
+ function classTable(part,expand=false){
+  return part.rows.length?table({...part,rows:expand?part.rows:part.rows.slice(0,4)}):'<p>No orders in this period.</p>'
+ }
  function output(data,screen=true){
   const {stats,parts,tab}=data
-  const summary='<div class="rpStats">'+stats.map(([key,n])=>'<div><span>'+key+'</span><strong>'+n+'</strong></div>').join('')+'</div>'+
-  '<p class="rpNote">Outstanding includes orders still within their service window. Refunds can overlap other totals.</p>'
-  if(!screen)return summary+parts.map(p=>'<h3>'+p.title+'</h3>'+(p.rows.length?table(p):'<p>No records in this period.</p>')).join('')
+  if(!screen){
+   const summary='<div class="rpStats">'+stats.map(([key,n])=>'<div><span>'+key+'</span><strong>'+n+'</strong></div>').join('')+'</div>'+
+  '<p class="rpNote">Outstanding includes active orders awaiting handover. Refunds can overlap other totals.</p>'
+   return summary+parts.map(p=>'<h3>'+p.title+'</h3>'+(p.rows.length?table(p):'<p>No records in this period.</p>')).join('')
+  }
   if(tab===1){
    const rows=parts[0].rows
-   return rows.length?'<div class="rpParts"><section><div class="rpHead"><h3>Top 5 meals</h3><small>Units ordered</small></div>'+ranks(rows.slice(0,5),3,true)+'</section>'+
-    '<section><div class="rpHead"><h3>All meals</h3><input type="search" id="rpSearch" aria-label="Search meals" placeholder="Search meals">'+select('Sort by ','Sort',[['most','Most ordered'],['least','Least ordered'],['name','Meal name'],['one','Break 1'],['two','Break 2']],'most')+'</div><div id="rpMeals"></div></section></div>':'<p>No meals ordered in this period.</p>'
+   return rows.length?'<div class="rpParts rpDemand"><section><div class="rpHead"><h3>Top 5 meals</h3><small>Units ordered</small></div>'+ranks(rows.slice(0,5),3,true)+'</section>'+
+    '<section><div class="rpHead"><h3>All meals</h3><small>'+rows.reduce((n,r)=>n+r[3],0)+' units ordered</small></div><div class="rpTools"><input type="search" id="rpSearch" aria-label="Search meals" placeholder="Search meals">'+select('Sort by ','Sort',[['most','Most ordered'],['least','Least ordered'],['name','Meal name'],['one','Break 1'],['two','Break 2']],'most')+'</div><div id="rpMeals"></div></section></div>':'<p>No meals ordered in this period.</p>'
   }
-  const [total,done]=stats.map(r=>r[1]),pct=total?Math.round(100*done/total):0
   const [breaks,classes]=parts
-  return summary+'<div class="rpParts"><section><div class="rpHead"><h3>Order fulfilment</h3><span>'+done+' of '+total+' fulfilled · <strong>'+pct+'%</strong></span></div><div class="rpBar"><div style="width:'+pct+'%"></div></div></section>'+
-   '<div class="rpParts rpPair"><section><div class="rpHead"><h3>Orders by break</h3><small>Orders</small></div>'+ranks(breaks.rows,1)+'</section>'+
-   '<section><div class="rpHead"><h3>Orders by class</h3>'+(classes.rows.length>4?'<button data-rmore aria-expanded="false">View All ('+classes.rows.length+')</button>':'')+'</div><div id="rpClasses">'+(ranks(classes.rows.slice(0,4),3)||'<p>No orders in this period.</p>')+'</div></section></div></div>'
+  return '<div class="rpParts">'+performance(stats)+'<div class="rpParts rpPair">'+
+   '<section><div class="rpHead"><h3>Break performance</h3></div>'+breakCards(breaks.rows,stats[0][1])+'</section>'+
+   '<section><div class="rpHead"><h3>Classroom performance</h3>'+(classes.rows.length>4?'<button data-rmore aria-controls="rpClasses" aria-expanded="false">View All ('+classes.rows.length+')</button>':'')+'</div><div id="rpClasses">'+classTable(classes)+'</div></section></div></div>'
  }
  function detail(data,row){
   const d=document.createElement('dialog')
@@ -159,8 +182,8 @@ window.TDCReports636=(()=>{
   const dateInput=(key,label)=>'<label>'+label+'<input type="date" id="rp'+key+'" value="'+esc(f[key])+'"></label>'
   function render(){
    const custom=f.period==='Custom'
-   root.innerHTML='<div class="rpFilters">'+select('Period','period',['Daily','Weekly','Monthly','Custom'].map(n=>[n,n]),f.period)+dateInput('date',custom?'From':f.period==='Daily'?'Date':'Date in '+(f.period==='Weekly'?'week':'month'))+(custom?dateInput('end','To'):'')+select('Class','room',[['','All classes'],...s.classes.map(n=>[n,n])],f.room)+select('Break','br',[[-1,'All breaks'],[0,'Break 1'],[1,'Break 2']],f.br)+'</div>'+
-    '<div class="rpHead"><div class="rpTabs">'+tabs.map((t,i)=>'<button data-rt="'+i+'" aria-pressed="'+(i===f.tab)+'">'+t+'</button>').join('')+'</div><div class="rpActions"><button data-rdownload>Export CSV</button><button data-rprint class="gold">Print report</button></div></div><div id="rpDetail"></div>'
+   root.innerHTML='<div class="rpHead"><div class="rpTabs" role="group" aria-label="Report type">'+tabs.map((t,i)=>'<button data-rt="'+i+'" aria-pressed="'+(i===f.tab)+'">'+t+'</button>').join('')+'</div><div class="rpActions"><button data-rdownload>Export CSV</button><button data-rprint class="gold">Print report</button></div></div>'+
+    '<div class="rpFilters">'+select('Period','period',['Daily','Weekly','Monthly','Custom'].map(n=>[n,n]),f.period)+dateInput('date',custom?'From':f.period==='Daily'?'Date':'Date in '+(f.period==='Weekly'?'week':'month'))+(custom?dateInput('end','To'):'')+select('Class','room',[['','All classes'],...s.classes.map(n=>[n,n])],f.room)+select('Break','br',[[-1,'All breaks'],[0,'Break 1'],[1,'Break 2']],f.br)+'</div><div id="rpDetail"></div>'
    update()
   }
   function update(){
@@ -191,7 +214,7 @@ window.TDCReports636=(()=>{
    else if(b.hasAttribute('data-top'))detail(data,data.parts[0].rows[+b.dataset.top])
    else if(b.hasAttribute('data-rmore')){
     const expand=b.getAttribute('aria-expanded')!=='true',part=data.parts[1]
-    root.querySelector('#rpClasses').innerHTML=expand?table(part):ranks(part.rows.slice(0,4),3)
+    root.querySelector('#rpClasses').innerHTML=classTable(part,expand)
     b.setAttribute('aria-expanded',String(expand))
     b.textContent=expand?'Show less':'View All ('+part.rows.length+')'
    }

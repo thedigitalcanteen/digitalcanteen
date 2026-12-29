@@ -214,3 +214,30 @@ console.log('PASS: draft, rollback, cancel, swap, credit, capacity, rollover, cu
  a.equal(Ops.left(sample,future,1,0),0)
  console.log('PASS: break defaults, explicit zero, current allocation and suspension')
 }
+
+// Selective dispatch must be atomic, with a reason whenever a classroom is split.
+{
+ const base=TDC.seed(),room='4A',b=0,employee=base.staff.find(x=>x.role==='Kitchen Staff'&&!x.disabled).code
+ base.delivery[base.day+'-0']=true
+ base.orders=['Ready','Ready','Preparing','Queued','Cancelled'].map((status,i)=>({id:'Z'+i,status,day:base.day,room,b,child:0,lines:[{i:0,q:1}]}))
+ const one={type:'dispatch',employee,room,b,ids:['Z0'],partial:true}
+ for(const data of [{},{reason:'Unknown'},{reason:Ops.reasons.at(-1),comment:'  '},{ids:['Z2']},{ids:['Z0','Z0']},{ids:['Z4']}])a.throws(()=>Ops.apply(base,{...one,...data}))
+ const part={...one,reason:Ops.reasons[0]}
+ a.throws(()=>Ops.apply(base,{...part,type:'dispatchBulk',day:base.day,groups:[part,part]}))
+ const sent=Ops.apply(base,part)
+ a.equal(sent.orders[0].dispatchReason,part.reason)
+ a.equal(sent.orders[0].dispatchedBy,employee)
+ a.deepEqual(sent.orders.slice(1),base.orders.slice(1))
+ a.throws(()=>Ops.apply(sent,part))
+ const second=Ops.apply(sent,{...part,ids:['Z1']})
+ a.equal(second.orders[1].dispatchBatch,2)
+ const group={type:'confirmBags',day:base.day,employee,groups:[{room,b,ids:['Z0'],batch:1},{room,b,ids:['Z1'],batch:2}]}
+ second.orders[1].exception='Returned'
+ a.throws(()=>Ops.apply(second,group))
+ a.equal(second.orders[0].status,'Dispatched')
+ delete second.orders[1].exception
+ const done=Ops.apply(second,group)
+ a.equal(done.orders[1].status,'Delivered')
+ a.throws(()=>Ops.apply(done,group))
+ console.log('PASS: partial dispatch, reason checks, untouched orders, distinct bags, exceptions and duplicate confirmation')
+}
