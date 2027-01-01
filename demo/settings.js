@@ -96,9 +96,9 @@ function schedule(){
   const v=date(d,i),[name,num]=day(v).split(' ')
   return '<span class="'+(TDC.serviceClosed(state,v)?'closed':Ops.schoolDays.includes(v)?'':'off')+'">'+name+'<br><b>'+num+'</b></span>'
  }).join('')+'</div>'
- const service=closed?'Closed through '+day(s.closedTo):paused?'Paused until '+esc(s.pause.until.slice(11)):TDC.serviceClosed(state,d)?'Holiday':state.breaks.some((_,i)=>Ops.open(state,d,i))?'Open':'Past cutoff'
+ const service=closed?'Closed through '+day(s.closedTo):paused?'Paused until '+esc(s.pause.until.slice(11)):s.closedDates?.includes(d)?'Closed':TDC.serviceClosed(state,d)?'Holiday':state.breaks.some((_,i)=>Ops.open(state,d,i))?'Open':'Past cutoff'
  return panel('Break times',state.breaks.map((b,i)=>row('Break '+(i+1),'Order by '+esc(b.cut)+' · '+method(state.delivery[d+'-'+i]),'<b>'+esc(b.service)+'</b>')).join('')+row('Meal distribution',method(state.schoolDelivery),btn('Change','distribution')),btn('Edit times','times'))+
- panel('School calendar',week+row(day(d)+' – '+day(date(d,6)),s.holidays.length?s.holidays.map(day).join(' · '):'No holidays scheduled',btn('Manage','holiday')))+
+ panel('School calendar',week+row(day(d)+' – '+day(date(d,6)),[...s.holidays.map(day),...(s.closedDates||[]).map(v=>day(v)+' · Closed')].join(' · ')||'No holidays scheduled',btn('Manage','holiday')))+
  panel('Service controls',(!closed?row('New orders','Pausing preserves existing orders.',btn(paused?'Reopen':'Pause',paused?'reopen':'pause')):row('Resume service','Existing cancellations remain in place.',btn('Reopen','reopen')))+row('Emergency closure','Review orders before closing.',btn(closed?'Extend':'Review','closure','danger'))+
  (affectedClosed().length?row('Existing orders on closed dates','Review separately. Payments require TDC review.',btn('Review orders','cancelOrders')):''),tag(service))
 }
@@ -154,7 +154,10 @@ function times(){
    return {...b,cut,service,queue:cut>b.queue||b.queue>=service?cut:b.queue}
   })
   const orders=activeOrders(today(),Ops.schoolDays.at(-1)).filter(o=>breaks[o.b]?.cut!==state.breaks[o.b]?.cut||breaks[o.b]?.service!==state.breaks[o.b]?.service)
-  open('Review break times',breaks.map((b,i)=>row('Break '+(i+1),'Order by '+b.cut+' · Serve at '+b.service)).join('')+impact(orders),()=>write('Break times changed',x=>{x.breaks=breaks},'',orders,true),'Confirm times')
+  open('Review break times',breaks.map((b,i)=>row('Break '+(i+1),'Order by '+b.cut+' · Serve at '+b.service)).join('')+impact(orders),()=>write('Break times changed',(x,cfg)=>{
+   x.breaks=breaks
+   if(cfg.regularBreaks){cfg.regularBreaks=breaks;delete cfg.datedBreaks[x.day]}
+  },'',orders,true),'Confirm times')
   return false
  },'Review impact')
 }
@@ -197,10 +200,11 @@ function cancelOrders(){
 }
 function act(k){
  if(k.startsWith('tab')||k==='back'){
+  const prior=q('nav [aria-current]')
   detail=k!=='back'
   if(detail)page=Number(k.slice(3))
   const u=new URL(location.href);u.searchParams.set('section',sections[page]);history.replaceState(null,'',u);window.schoolNav?.updateAddress()
-  render();return
+  render();if(detail)window.tdcMotion?.slide(prior,q('nav [aria-current]'));return
  }
  if(k==='close')return dialog.close()
  if(k==='role0'||k==='role1'){kitchen=k==='role1';render();return}

@@ -1,14 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<style>html[data-tdc-start] body{opacity:0!important;pointer-events:none!important}</style>
-<script>
-document.documentElement.dataset.tdcStart='';
-document.addEventListener('DOMContentLoaded',function(){
- // Recovery if the shared script failed to load.
- setTimeout(function(){delete document.documentElement.dataset.tdcStart},1000)
-},{once:true})
-</script>
+<head><style>@view-transition{navigation:auto}html[data-tdc-wait]{background:#f6f7f8;color-scheme:light}html[data-tdc-wait] body{opacity:0!important;pointer-events:none!important}</style>
+<script src="motion.js"></script><script>if(window.tdcMotion)document.documentElement.dataset.tdcWait=''</script><link rel="expect" href="#tdcPaintReady" blocking="render">
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Digital Canteen Dashboard</title>
@@ -474,7 +468,7 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 </style>
 
-<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="family.css?v=school-manager"><script defer src="family.js?v=school-manager"></script><link rel="stylesheet" href="controls633.css?v=641"><script defer src="controls633.js?v=641"></script><link rel="stylesheet" href="experience.css">
+<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="family.css?v=overview-fixes"><script defer src="family.js?v=overview-fixes"></script><link rel="stylesheet" href="controls633.css?v=641"><script defer src="controls633.js?v=641"></script><link rel="stylesheet" href="experience.css?v=overview-fixes">
 </head>
 <style>
      
@@ -2609,7 +2603,7 @@ header{padding: 15px 40px;}
         </div>
     </div>
 </div>
-<script src="school.js?v=school-manager"></script><script src="operations.js?v=school-manager"></script><script src="rules641.js?v=school-manager"></script><script src="linked.js?v=school-manager"></script><link rel="stylesheet" href="account.css"><script src="account.js"></script></body>
+<script src="school.js?v=overview-fixes"></script><script src="operations.js?v=overview-fixes"></script><script src="rules641.js?v=overview-fixes"></script><script src="linked.js?v=overview-fixes"></script><link rel="stylesheet" href="account.css"><script src="account.js"></script></body>
 </html>
 <style>
     .confirm-popup {

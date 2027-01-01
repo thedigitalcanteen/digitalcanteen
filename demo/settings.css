@@ -102,7 +102,7 @@
 #tdc-set .access details{padding:15px 3px;color:#605535}
 @container(max-width:560px){#tdc-set .access article{padding:15px 14px 3px}#tdc-set .chooser{width:100%}#tdc-set .chooser button{flex:auto;min-height:44px}#tdc-set .access .control{gap:5px}}
 #tdc-set nav button:last-child{display:inline-flex;margin-top:0}
-@container(min-width:721px){#tdc-set nav{gap:0;justify-content:space-between}#tdc-set nav button:last-child{flex:none;font-size:14px;padding:12px 2px;margin-bottom:-1px}}
+@container(min-width:721px){#tdc-set nav{gap:clamp(15px,calc(8cqw - 42px),36px);justify-content:flex-start}#tdc-set nav button:last-child{flex:none;font-size:14px;padding:12px 2px;margin-bottom:-1px}}
 #tdc-set nav button svg{display:block;width:18px;height:18px}
 #tdc-set .history{font-size:12px;margin-top:18px;border-top:1px solid var(--line);color:var(--soft)}
 #tdc-set .history li{margin:7px 0}

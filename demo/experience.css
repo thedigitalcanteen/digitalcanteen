@@ -1,12 +1,21 @@
+@view-transition{navigation:auto}
 /* Keep shared chrome stationary on legacy, same-origin document transitions. */
 @keyframes tdcEnter {from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes tdcModal {from{opacity:.2;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
 @media screen and (prefers-reduced-motion:no-preference) {
- body:not(.smShell)>main:only-of-type{animation:tdcEnter .2s ease-out}
+ body:not(.smShell)>aside:only-of-type{view-transition-name:tdc-rail}
+ body:not(.smShell)>main:only-of-type>header:only-of-type,body:not(.smShell)>.main-content>header:only-of-type{view-transition-name:tdc-bar}
+ body:not(.smShell) main>.dashboard-container:only-of-type{view-transition-name:tdc-work}
+ ::view-transition-group(*){animation-duration:200ms;animation-timing-function:ease-out}
+ ::view-transition-group(tdc-rail),::view-transition-group(tdc-bar){animation-duration:0s}
+ ::view-transition-old(tdc-rail),::view-transition-old(tdc-bar){animation:none;opacity:0}
+ ::view-transition-new(tdc-rail),::view-transition-new(tdc-bar){animation:none}
+ ::view-transition-new(tdc-work){animation:tdcEnter 200ms ease-out}
+ @supports not (view-transition-name:tdc-work){body:not(.smShell) main>.dashboard-container{animation:tdcEnter .2s ease-out}}
  dialog[open]{animation:tdcModal .2s ease-out}
  button:not(:disabled):active{scale:.98;transition:scale .1s}
  .smShell .smRail nav a{transition:color .15s,background-color .15s}
- .smPanel,.smPage main article,.smPage main .smList,.smPage main .smDetail{animation:tdcEnter .15s ease-out}
+ .smPage main .smDetail{animation:tdcEnter .15s ease-out}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
 @media print{.smShell :is(.smRail,.smMobile,.smBar){display:none!important}}
@@ -40,3 +49,13 @@ body main :is(.selection642,.bulk637) button.select642[aria-pressed=true]{border
 body main :is(.selection642,.bulk637) button.select642[aria-pressed=true]:before{content:'×';font-size:20px;border:0;line-height:15px}
 body main :is(.selection642,.bulk637) button.select642[aria-pressed]:hover{background:#fcf5df}
 @media(forced-colors:active){input[type=checkbox]{appearance:auto!important}}
+
+/* Match the kitchen overview's 300 ms lift on pointer devices. */
+@media screen and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ body :is(.smKpi,.smGrid>.smPanel,.cm630>.today630,.stats630>.metric,.cm630 article,.stat-card:not(.ATMCard),.chart-card,.table-card,.child-card,.qmItem,.qmCart,.qmRecent,.qmUpcoming,.dashboard-container :is(.menu-card,.order-card,.meal-card)){
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease,background-color .3s ease!important
+ }
+ body :is(.smKpi,.smGrid>.smPanel,.cm630>.today630,.stats630>.metric,.cm630 article,.stat-card:not(.ATMCard),.chart-card,.table-card,.child-card,.qmItem,.qmCart,.qmRecent,.qmUpcoming,.dashboard-container :is(.menu-card,.order-card,.meal-card)):hover{
+  transform:translateY(-5px)!important;box-shadow:0 12px 30px rgba(0,0,0,.15)!important;border-color:#d4af37!important
+ }
+}

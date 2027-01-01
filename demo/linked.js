@@ -428,7 +428,7 @@ function kitchen(){
  const rf=q('[data-op=rooms]')
  rf.textContent=rooms.length>1?rooms.length+' Classrooms':title
  rf.title=title;rf.disabled=!options.length
- caption=period===-1?(Ops.open(s,date,1)?'Preliminary':'Final')+' · All Breaks · '+count(data)+(term?' · Filtered':''):(Ops.open(s,date,period)?'Preliminary · Open until '+s.breaks[period].cut:'Final · Ordering closed')+' · '+count(data)+(term?' · Filtered':'')
+ caption=period===-1?(Ops.open(s,date,1)?'Preliminary':'Final')+' · All Breaks · '+count(data)+(term?' · Filtered':''):(Ops.open(s,date,period)?'Preliminary · Open until '+TDC.breaksFor(s,date)[period].cut:'Final · Ordering closed')+' · '+count(data)+(term?' · Filtered':'')
  if(span==='Week')caption=(days.some(d=>s.breaks.some((_,i)=>(period<0||period===i)&&Ops.open(s,d,i)))?'Preliminary':'Final')+' · '+dayName(days[0])+' – '+dayName(days.at(-1))+' · '+count(data)
  caption+=' · '+title+(period<0?'':' · '+s.breaks[period].name)
  const flagged=data.filter(o=>blockedNotice(o))
@@ -1358,7 +1358,7 @@ function run(){
  $('.roleTitle')?.insertAdjacentHTML('afterend','<div class="tdOverview"><div><p>'+esc(s.school)+' · '+dayName(s.day)+'</p><strong>'+today().length+' orders today</strong></div><a href="schoolmanagerorderhistory.html">'+s.orders.filter(o=>o.issue&&!o.verdict).length+' open cases →</a></div>')}
  if(manager)all('.confirm-order').forEach(x=>x.remove())
 }
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+window.addEventListener('pageshow',e=>{if(e.persisted&&JSON.stringify(s)!==localStorage.getItem(key))location.reload()})
 window.addEventListener('storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return location.reload();const fresh=read();if(page.startsWith("parent")&&JSON.stringify(familyIds(fresh))!==JSON.stringify(familyIds()))return location.reload();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else notice635('The selected child or saved orders changed in another tab. Reload before continuing.')})
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';')
 const btn=(text,cmd)=>'<button type="button" class="tdbtn" data-op="'+esc(cmd)+'">'+esc(text)+'</button>'
@@ -1873,7 +1873,7 @@ function plan(weekly,quick=false){
  }
  function render(){
  tabs.forEach((el,j)=>{el.setAttribute('aria-pressed',j===b);el.disabled=!!order&&j!==order.b||chosen()&&!Ops.open(s,d,j)})
- txt('.qmBreaks small',chosen()?'Order by '+s.breaks[b].cut:'Choose a day')
+ txt('.qmBreaks small',chosen()?'Order by '+TDC.breaksFor(s,d)[b].cut:'Choose a day')
  food.draw()
  const items=$('#orderItems'),a=cartItems()
  items.replaceChildren()
@@ -1994,7 +1994,7 @@ function canCancel637(o){
  return Rules641.familyEligible(s,o)
 }
 function deadline637(o){
- const [h,m]=s.breaks[o.b].cut.split(':')
+ const [h,m]=TDC.breaksFor(s,o.day)[o.b].cut.split(':')
  return canCancel637(o)?'Cancel before '+(+h%12||12)+':'+m+(+h<12?' AM':' PM')+' · '+dayName(o.day):'Cancellation closed'
 }
 function confirm637(rows,commit,day){
@@ -2696,6 +2696,6 @@ function integrations(){
 }
 
 document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
- try{run()}finally{delete document.documentElement.dataset.tdcStart}
+ try{run();window.tdcPainted=true}catch(e){window.tdcBootFailed=true;throw e}finally{delete document.documentElement.dataset.tdcStart}
 },0))
 })()

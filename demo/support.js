@@ -745,6 +745,7 @@ function mountManager(host){
  inline=true;identity=s.active;activity=false;keyword=issueType=room='';activeSlot=+host.dataset.slot;onlyToday=host.dataset.review==='today'
  root=host.shadowRoot||host.attachShadow({mode:'open'});host.textContent=''
  root.innerHTML='<link rel="stylesheet" href="support.css?v=school-manager"><link rel="stylesheet" href="controls633.css?v=641"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
+ window.tdcMotion?.awaitStyles(root)
  window.tdcControls633?.(root)
  page(host.dataset.review);window.dispatchEvent(new Event('issueBadge635'))
 }
@@ -760,6 +761,7 @@ function mount(){
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>
    <footer>Demo · Use fictional information only · Emails are simulated</footer></main>`+dialog635
+  window.tdcMotion?.awaitStyles(root)
   document.title=(kitchen?'Meal Issues':'Help & Support')+' · The Digital Canteen'
   const adminTitle=document.querySelector('.header-title h1')
   if(adminTitle){adminTitle.textContent='TDC Super Admin';const subtitle=adminTitle.parentElement.querySelector('p');if(subtitle)subtitle.textContent='Support and escalation'}
@@ -806,6 +808,22 @@ if(role==='School'){
   const t=ticket(null,'','School Configuration','School')
   Object.assign(t,{schoolRequest:true,subject:'Student ID artwork',school:s.school,owner:'TDC',description:message,photo:''})
   log(t,message);commit(s);return t.ref
+ }
+ window.requestSchoolHandover=(ref,expected)=>{
+  requireOk(refresh()&&staffCode(role)&&role==='School')
+  check()
+  const t=db.list.find(x=>x.ref===ref)
+  requireOk(t&&visible(t)&&canWork(t)&&JSON.stringify(t)===expected,'Reopen this issue to review the latest update.')
+  const o=order(t)
+  requireOk(o&&!financialCase(t,o)&&!safetyRisk(t)&&!o.verdict,'Continue the review in Support Centre.')
+  log(t,'Please check the handover record and report the outcome.',true)
+  t.owner='Canteen';t.status='Escalated';t.referredBy=role
+  log(t,'Sent to the canteen manager for a handover check.')
+  const next=structuredClone(s)
+  const record=next.orders.find(x=>x.id===o.id)
+  if(t.linked){record.caseStatus='Manager review';t.lastCase=record.caseStatus;t.sync=syncKey(record)}
+  next.audit.push(s.day+' '+s.time+' · '+staffCode(role)+' · '+ref+' · Handover check requested')
+  commit(next)
  }
  window.openSchoolSupport=()=>{
   dedicated=true

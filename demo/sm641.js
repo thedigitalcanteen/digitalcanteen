@@ -117,27 +117,17 @@ const schedule=()=>s.breaks.map((br,b)=>tileText(br.name+' · '+distribution(b),
 function overview(){
   const open=cases().filter(t=>!['Closed','Resolved'].includes(t.status))
   const requests=(s.managerRequests||[]).filter(t=>scoped(t)&&!t.decision)
-  const alerts=[...(window.Rules641?.alerts(s,actor)||[]),...all.filter(o=>o.directoryReview&&o.day>=s.day&&!fulfilled(o)&&!['Cancelled','Refunded'].includes(o.status)).map(o=>({text:'#'+o.id+' · Review required',at:o.directoryReview}))]
+  const alerts=[...(window.Rules641?.alerts(s,actor)||[]),...all.filter(o=>o.directoryReview&&o.day>=s.day&&!fulfilled(o)&&!['Cancelled','Refunded'].includes(o.status)).map(o=>({id:o.id,text:'#'+o.id+' · Review required',at:o.directoryReview}))]
   const active=today.filter(o=>Ops.historyGroup(o)!=='Cancelled'||fulfilled(o))
   const count=active.filter(fulfilled).length
   const kpi=(name,value,txt,key,symbol)=>'<section class="smPanel smKpi" data-kpi="'+key+'"><span>'+icon(symbol)+name+'</span><b>'+value+'</b><small>'+txt+'</small></section>'
   const manager=s.staff.find(x=>scoped(x)&&x.role==='Canteen Manager'&&!x.disabled&&!x.invitationPending)
-  const service='<div class="smManager">'+icon('Canteen Menu')+'<div><strong>Main Canteen</strong><small>'+esc(manager?.name||'Unassigned')+' · Canteen Manager</small></div></div>'+s.breaks.map((br,b)=>{
+  const service='<div class="smManager">'+icon('Canteen Menu')+'<div><strong>'+esc(s.canteen||'Main Canteen')+'</strong><small>'+esc(manager?.name||'Unassigned')+' · Canteen Manager</small></div><button class="ovLink" data-sm="service">View details '+icon('Next')+'</button></div>'+s.breaks.map((br,b)=>{
     const group=active.filter(o=>o.b===b),n=group.filter(fulfilled).length
-    return '<div class="smBreak"><span><strong>Break '+(b+1)+' · '+esc(br.service)+'</strong><small>'+distribution(b)+' · Order by '+esc(br.cut)+'</small></span><span>'+n+' / '+group.length+' fulfilled</span><progress max="'+(group.length||1)+'" value="'+n+'"></progress><small>'+group.length+' active orders</small><small>'+(!group.length?'No orders':n===group.length?'Fulfilled':n?'In progress':'Awaiting service')+'</small></div>'
+    return '<div class="smBreak" role="button" tabindex="0" data-service="'+b+'"><span><strong>Break '+(b+1)+' · '+esc(br.service)+'</strong><small>'+distribution(b)+' · Order by '+esc(br.cut)+'</small></span><span>'+n+' / '+group.length+' fulfilled</span><progress max="'+(group.length||1)+'" value="'+n+'"></progress><small>'+group.length+' active orders</small><small>'+(!group.length?'No orders':n===group.length?'Fulfilled':n?'In progress':'Awaiting service')+'</small></div>'
   }).join('')
-  const days=[]
-  for(let d=new Date(s.day);days.length<5;d.setUTCDate(d.getUTCDate()-1)){
-    if([0,6].includes(d.getUTCDay()))continue
-    const date=d.toISOString().slice(0,10)
-    days.unshift([date,revenue(all.filter(o=>o.day===date))])
-  }
-  const max=Math.max(400,Math.ceil(Math.max(...days.map(d=>d[1]))/10000)*10000)
-  const bars='<div class="smAxis">'+[4,3,2,1,0].map(n=>'<span>'+n*max/400+'</span>').join('')+'</div>'+days.map(([d,v])=>'<div class="smCol" title="'+money(v)+'"><i style="height:'+v*100/max+'%"><span>'+Number((v/100).toFixed(2))+'</span></i><small>'+day(d,{weekday:'short',day:'numeric'})+'</small></div>').join('')
-  const week=Array.from({length:7},(_,i)=>new Date(Date.parse(s.day)+i*86400000).toISOString().slice(0,10))
   const closed=d=>!Ops.schoolDays.includes(d)||TDC.serviceClosed(s,d)
-  const strip='<div class="smWeek">'+week.map(d=>'<div class="'+(d===s.day?'now':'')+'"><small>'+day(d,{weekday:'short'})+'</small><b>'+Number(d.slice(-2))+'</b><i class="'+(closed(d)?'off':'')+'"></i></div>').join('')+'</div>'
-  const serviceLabel=closed(s.day)?'No service today':s.breaks.some((_,b)=>Ops.open(s,s.day,b))?'Ordering open':'Ordering closed'
+  const serviceLabel=closed(s.day)?'No service today':TDC.paused(s)?'Ordering paused':s.breaks.some((_,b)=>Ops.open(s,s.day,b))?'Ordering open':'Ordering closed'
   const needs=open.filter(t=>t.owner==='School')
   const prefs=s.smSettings
   if(prefs&&(!prefs.recipient||prefs.recipient==='all'||prefs.recipient===actor.code)){
@@ -145,7 +135,7 @@ function overview(){
    if(prefs.requests!==false&&requests.length)alerts.push({text:requests.length+' pending registrations',at})
    if(prefs.issues!==false&&needs.length)alerts.push({text:needs.length+' support cases need school attention',at})
    if(prefs.digest)alerts.push({text:count+' of '+active.length+' active orders fulfilled · '+money(revenue(today))+' meal sales',at})
-   if(prefs.alerts!==false)for(const h of (s.settingsHistory||[]).filter(h=>scoped(h.actor)&&h.at.startsWith(s.day)&&/^(Distribution|Closed|Holiday|Ordering|Break)/.test(h.action)))alerts.push({text:h.action,at:h.at})
+   if(prefs.alerts!==false)for(const h of (s.settingsHistory||[]).filter(h=>scoped(h.actor)&&h.at.startsWith(s.day)&&/^(Distribution|Closed|Holiday|Ordering|Break|Schedule)/.test(h.action)))alerts.push({text:h.action,at:h.at})
   }
   const attention=(key,name,desc,num,sym)=>tile(icon(sym)+'<span>'+name+'<small>'+desc+'</small></span>',key,num)
   main.innerHTML=head('Overview','<small>'+esc(s.school)+' · '+day(s.day)+'</small>')+
@@ -154,16 +144,10 @@ function overview(){
    kpi('Fulfilled Orders',count+' / '+active.length,Math.round(100*count/(active.length||1))+'% fulfilled','fulfilled','Fulfilled')+
    kpi('Open Issues',open.length,needs.length+' require school attention','issues','TDC Support')+'</div>'+
    '<div class="smGrid">'+card('Canteen Service',service,'<span class="smBadge">'+serviceLabel+'</span>')+
-   card('Requires Attention',attention('requests','Pending registrations','Accounts awaiting approval',requests.length,'User Management')+attention('issues','School intervention','Issues assigned to your team',needs.length,'TDC Support')+attention('alerts','Operational exceptions','Order notifications',alerts.length,'Alert'))+
-   card('Sales Overview','<small>Last 5 school days · AED</small><div class="smBars">'+bars+'</div>',link('Reports','View Reports'))+
-   card('Upcoming School Schedule',strip+'<div class="smTitle"><small>'+week.filter(d=>!closed(d)).length+' operating days</small><small>'+s.breaks.length+' breaks per day</small></div><small>'+s.breaks.map((br,b)=>'Break '+(b+1)+' · '+br.service).join(' &nbsp; / &nbsp; ')+'</small><p>Next non-service day · '+day(week.find(closed))+'</p>','<button data-sm="schedule">View Schedule '+icon('Next')+'</button>')+'</div>'
-  main.onclick=e=>{
-    const key=e.target.closest('[data-sm]')?.dataset.sm
-    if(key==='issues')modal('School intervention',needs.map(supportLink).join('')||'No issues require your intervention.',link('TDC Support','Support Centre'))
-    if(key==='requests')modal('Pending registrations',requests.map(r=>tileText(r.name,'Awaiting approval')).join('')||'No registrations awaiting approval.','<a href="schoolmanageruser.html#Approvals">Review approvals</a>')
-    if(key==='alerts')modal('Operational exceptions',alerts.slice().reverse().map(a=>tileText(a.text,a.at)).join('')||'No order notifications.',link('Orders'))
-    if(key==='schedule')modal('School schedule',strip+week.map(d=>tileText(day(d),closed(d)?'No service':s.breaks.map(br=>br.service).join(' · '))).join('')+schedule(),'<a href="schoolmanagerdashboard.html?page=settings&amp;section=schedule">Edit Schedule '+icon('Next')+'</a>')
-  }
+   card('Requires Attention',attention('requests','Pending registrations','Accounts awaiting approval',requests.length,'User Management')+attention('issues','School intervention','Issues assigned to your team',needs.length,'TDC Support')+attention('alerts','Operational exceptions','Order notifications',alerts.length,'Alert'),'<button class="ovLink" data-sm="attention">View all '+icon('Next')+'</button>')+
+   card('Sales Overview','<div id="ovSales"></div>','<button class="ovLink" data-sm="sales">View details '+icon('Next')+'</button>')+
+   card('Upcoming School Schedule','<div id="ovSchedule"></div>','<button class="ovLink" data-sm="schedule">View Schedule '+icon('Next')+'</button>')+'</div>'
+  window.installOverview({main,s,actor,snapshot,modal,esc,icon,link,day,money,tileText,items,active,all,requests,needs,alerts,manager,distribution,fulfilled,supportLink,status,student,scoped})
 }
 function orderPage(){
   const initialDay=query.get('day')||s.day

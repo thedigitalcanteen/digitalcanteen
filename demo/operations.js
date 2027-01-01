@@ -64,7 +64,7 @@ function change(s,a){
  TDC.act(s,{type:'advance',time:'18:00'})
  demand(!s.orders.some(r=>r.day===s.day&&r.status==='Reserved'&&(!rules||rules.inScope(s,r))),'Review outstanding reservations before continuing to the next day.')
  s.orders.filter(r=>r.day===s.day&&['Paid','Queued','Ready','Preparing','Dispatched'].includes(r.status)).forEach(r=>{r.status='Review';event(s,r,'Review')})
- s.stock=s.stock.map((row,b)=>row.map((_,i)=>stock(s,d,b,i)));s.day=d;s.offset=schoolDays.indexOf(d);s.period=0;s.time='07:30';s.baskets={};break}
+ s.stock=s.stock.map((row,b)=>row.map((_,i)=>stock(s,d,b,i)));if(s.smSettings?.regularBreaks)s.breaks=structuredClone(root.TDC.breaksFor(s,d));s.day=d;s.offset=schoolDays.indexOf(d);s.period=0;s.time='07:30';s.baskets={};break}
  case 'draft':s.plans[id]=a.entries;break
  case 'cancelDay':{
  for(const oid of a.ids){demand(s.orders.some(r=>r.id===oid&&r.day===a.d),'Review the service day.');change(s,{type:'cancel',id:oid,student:a.student})}

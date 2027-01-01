@@ -1,0 +1,66 @@
+/* School overview and review dialogs */
+body.smPage .smGrid .ovLink,body.smPage .ovDialog .ovLink{border:0;background:transparent;color:#82631e;font-size:14px;min-height:38px;padding:5px;gap:4px}
+body.smPage .smGrid .ovLink:hover,body.smPage .ovDialog .ovLink:hover{background:#faf6e7}
+.smManager .ovLink{margin-left:auto}
+body.smPage .smBreak[role=button]{cursor:pointer;transition:background-color .3s}
+.smPage .smBreak[role=button]:hover{background:#fdfaf0}
+body.smShell dialog.ovDialog{width:min(710px,95vw);max-height:92dvh}
+body.smShell dialog.ovWide{height:94dvh;width:min(1120px,97vw);max-height:94dvh}
+.ovWide .smBody{flex:1}
+.ovDialog .ovExpand{margin-left:auto;font-size:13px;color:#71561b}
+.ovDialog .ovSub{margin:0 0 14px}
+.ovDialog .smFoot a.smGold{color:#352d1d;border:1px solid #d2b153;padding:11px 15px;border-radius:10px}
+.ovDialog .smFoot,.ovDialog .smTitle{gap:8px}
+.ovDialog .smBody{background:white;overflow-x:hidden}
+.ovDialog :is(label,input,select){display:block;min-width:0;font-size:14px}
+.ovDialog label{margin-block:12px;font-weight:600}
+.ovDialog label :is(input,select){width:100%;border-radius:10px;min-height:44px;padding:9px;border:1px solid #dcd9cc;background:white;margin-top:5px;font:inherit;color:inherit;font-weight:400}
+.ovRow,.ovDates,.ovGroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ovRow{justify-content:space-between;min-height:40px}
+.ovRow>*{min-width:0;overflow-wrap:anywhere}
+.ovRow b,.ovRecord b{font-size:15px}
+.ovDates button{font-size:22px;padding:2px 12px}
+.ovGroup{background:#f5f4f1;padding:4px;border-radius:12px;gap:3px;width:fit-content}
+body.smPage .ovGroup button{background:transparent;border:1px solid transparent;font-size:14px;min-height:36px;padding:6px 11px}
+body.smPage .ovGroup [aria-pressed=true]{background:#fdf7e1;border-color:#d2b353;color:#705720}
+.ovPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ovDialog [hidden]{display:none!important}
+.ovRecord{padding:14px 16px;border:1px solid #e8e5dc;border-radius:14px;margin:12px 0;overflow-wrap:anywhere}
+.ovDialog .ovRecord .smLine,.smPage .ovInfo .smLine{padding:10px 0;font-size:14px}
+.ovBadge{display:inline-block;padding:5px 10px;border-radius:20px;background:#f5f4ef;color:#605e54;font-size:12px;font-weight:600}
+.ovBadge.warn{background:#f9ebe3;color:#904622}
+.ovBadge.ok{background:#eaf4ed;color:#336446}
+.ovNote,.ovMetrics{border-radius:12px;background:#faf7e9;margin:10px 0;padding:13px;font-size:14px;overflow-wrap:anywhere}
+.ovMetrics{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ovMetrics b{font-size:clamp(15px,1.2vw,19px);font-variant-numeric:tabular-nums}
+.ovTrack{height:9px;background:#efefed;margin:16px 0;display:flex;border-radius:10px;overflow:hidden}
+.ovDot,.ovCalendar i{display:inline-block;width:7px;height:7px;background:#598463;border-radius:50%;margin-right:4px}
+.ovInfo{margin-top:16px;padding-top:12px;border-top:1px solid #e9e8e2}
+#ovSchedule .ovInfo{min-height:180px}
+.smPage .ovCalendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:14px 0}
+body.smPage .ovCalendar button{display:flex;flex-direction:column;padding:7px 0;gap:4px;min-width:0;background:white;border:1px solid transparent;color:#302f2b}
+.ovCalendar small,.ovCalendar i{margin:0}
+.ovCalendar :is(.weekend,.outside) i{background:#cbc9c3}
+.ovCalendar .modified i{background:#c19b37}
+.ovCalendar :is(.closed,.holiday) i{background:#bd6555}
+body.smPage .ovCalendar button:hover,body.smPage .ovCalendar [aria-pressed=true]{background:#faf5df;border-color:#dfc677;color:#725618}
+.ovCalendar .ovToday b{text-decoration:underline;text-underline-offset:2px}
+body.smPage .ovPlot{margin:32px 0 36px;height:138px}
+body.smPage .ovPlot button.smCol{background:transparent;border-radius:6px;gap:0;min-height:100%;transition:background-color .2s}
+body.smPage .ovPlot .smCol i{min-height:2px;max-width:76px;background:#ddcb95;transition:background-color .2s}
+body.smPage .ovPlot button.smCol:is(:hover,[aria-pressed=true]){background:#f7efce70}
+body.smPage .ovPlot button.smCol[aria-pressed=true] i{background:#bd912b}
+body.smPage .ovPlot button.smCol[aria-pressed=true] small{font-weight:bold;color:#725618}
+.ovSaved{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:12px;background:#302e29;color:white;z-index:99999}
+@media(max-width:600px){
+ .ovPair{grid-template-columns:1fr;gap:0}
+ .smShell .ovDialog :is(.smBody,.smTitle,.smFoot){padding:12px}
+ .ovDialog .smFoot :is(a,button),.ovDialog .ovGroup button{font-size:13px!important;padding:8px!important}
+ .ovMetrics{padding:10px;gap:7px}
+ .ovMetrics small,.ovCalendar small{font-size:11px}
+ .ovMetrics b{font-size:13px}
+ .smPage .ovPlot .smCol :is(small,span){font-size:10px}
+ .ovRow b{font-size:14px}
+ .smManager{flex-wrap:wrap}
+ .ovRecord{padding:10px}
+}

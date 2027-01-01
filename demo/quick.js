@@ -166,13 +166,13 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
    const n=s.quickCarts?.[[s.active,d,i].join(':')]?.reduce((v,l)=>v+l.q,0)
    el.textContent='Break '+(i+1)+' · '+(i?'Afternoon':'Morning')+(el.disabled?' (closed)':n?' ('+n+')':'')
   })
-  q('.qmBreaks small').textContent=d?'Order by '+s.breaks[b].cut:'Closed'
+  q('.qmBreaks small').textContent=d?'Order by '+TDC.breaksFor(s,d)[b].cut:'Closed'
   q('.qmStats').innerHTML='<span>Reserved · '+cash(TDC.held(s,s.active))+'</span><a href="'+scheduled+'">Saved meals · '+Object.entries(s.plans).filter(([k])=>k.startsWith(s.active+'-')).flatMap(([,v])=>v).reduce((n,l)=>n+l.q,0)+'</a>'
   const upcoming=s.orders.filter(o=>o.child===s.active&&o.day>=s.day&&['Reserved','Queued','Preparing','Ready','Dispatched'].includes(o.status)).sort((x,y)=>x.day.localeCompare(y.day)||x.b-y.b)
   const first=upcoming[0],count=upcoming.flatMap(o=>o.lines).reduce((n,l)=>n+l.q,0)
   const link=q('.qmUpcoming')
   link.href=scheduled+'?week='+Math.max(0,Math.floor(Ops.schoolDays.indexOf(first?.day||d||s.day)/5))+'&day='+(first?.day||d||s.day)
-  link.innerHTML='<strong>'+count+' upcoming meal'+(count===1?'':'s')+'</strong><span>'+(first?dayName(first.day)+' · '+s.breaks[first.b].service:'Schedule your order')+' ›</span>'
+  link.innerHTML='<strong>'+count+' upcoming meal'+(count===1?'':'s')+'</strong><span>'+(first?dayName(first.day)+' · '+TDC.breaksFor(s,first.day)[first.b].service:'Schedule your order')+' ›</span>'
   list();cart();recent()
  }
  window.addEventListener('balancechange',render)

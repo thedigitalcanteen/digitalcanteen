@@ -28,9 +28,13 @@ function serviceFee(subtotal){
  return subtotal>1000?99:49
 }
 // Pause is measured on the fictional service clock. Existing holds are unchanged.
+function breaksFor(s,d){
+ const cfg=s.smSettings
+ return cfg?.datedBreaks?.[d]||cfg?.regularBreaks||s.breaks
+}
 function serviceClosed(s,d){
  const cfg=s.smSettings
- return !!(cfg?.holidays?.includes(d)||(cfg?.closedFrom<=d&&d<=cfg?.closedTo))
+ return !!(cfg?.closedDates?.includes(d)||cfg?.holidays?.includes(d)||(cfg?.closedFrom<=d&&d<=cfg?.closedTo))
 }
 function paused(s){
  const p=s.smSettings?.pause
@@ -160,7 +164,7 @@ function seed(){
  s.day=date
  return s
 }
-root.TDC={serviceClosed,paused,serviceFee,settleReservation,offered,stopped,scheduled,key,seed,held,available,left,used,act}
+root.TDC={breaksFor,serviceClosed,paused,serviceFee,settleReservation,offered,stopped,scheduled,key,seed,held,available,left,used,act}
 })(globalThis)
 
 // Shared demo support follows dashboard navigation and the current demo school.

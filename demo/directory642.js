@@ -96,9 +96,29 @@ const records=key=>(s[key]||[]).map((x,i)=>({x,i})).filter(({x})=>inside(x))
 const linked=i=>records(student).filter(r=>r.x.parent===i)
 const roleName={students:'Student',parents:'Parent',staff:'Staff Member',managerRequests:'Request'}
 const details=(x,i)=>tab===student?'Grade '+x.room:tab===parent?linked(i).length+' linked students':x.role||'Canteen Manager'
+const directoryViews=new Map()
 function draw(message=''){
  const type=roleName[tab]
- host.innerHTML='<div class="smTitle"><h1>User Management</h1><div class="dFlex">'+btn('export','Export')+(tab===student?btn('print',printer+' Print IDs','dPrint'):'')+(tab!==req?btn('add','＋ Add '+type,'smGold'):'')+'</div></div><section class="smPanel"><div class="smTabs dTabs">'+Object.keys(tabs).map(t=>'<button data-dir="tab:'+t+'" aria-pressed="'+(t===tab)+'">'+tabs[t]+(t===req?' ('+records(req).filter(r=>!r.x.decision).length+')':'')+'</button>').join('')+'</div><div class="dTools"><input class="dSearch" type="search" placeholder="Search by name or ID" aria-label="Search '+tabs[tab]+'">'+(tab===student?select('grade',grades,'','All grades')+select('room',s.classes,'','All classes'):tab===staff?select('role',['Kitchen Staff','Canteen Manager','School Manager'],'','All roles'):'')+select('status',tab===req?['Pending','Approve','Decline']:['Active','Inactive','Archived','Pending Activation'],'','All statuses')+'</div><div role="status">'+E(message)+'</div><div id="directoryRows"></div></section>'
+ const tpl=document.createElement('template')
+ tpl.innerHTML='<div class="smTitle"><h1>User Management</h1><div class="dFlex">'+btn('export','Export')+(tab===student?btn('print',printer+' Print IDs','dPrint'):'')+(tab!==req?btn('add','＋ Add '+type,'smGold'):'')+'</div></div><section class="smPanel"><div class="smTabs dTabs">'+Object.keys(tabs).map(t=>'<button data-dir="tab:'+t+'" aria-pressed="'+(t===tab)+'">'+tabs[t]+(t===req?' ('+records(req).filter(r=>!r.x.decision).length+')':'')+'</button>').join('')+'</div><div class="dTools"><input class="dSearch" type="search" placeholder="Search by name or ID" aria-label="Search '+tabs[tab]+'">'+(tab===student?select('grade',grades,'','All grades')+select('room',s.classes,'','All classes'):tab===staff?select('role',['Kitchen Staff','Canteen Manager','School Manager'],'','All roles'):'')+select('status',tab===req?['Pending','Approve','Decline']:['Active','Inactive','Archived','Pending Activation'],'','All statuses')+'</div><div role="status">'+E(message)+'</div><div id="directoryRows"></div></section>'
+ const before=host.querySelector('.dTabs [aria-pressed=true]')
+ if(!before)host.replaceChildren(tpl.content)
+ else{
+  for(const selector of ['.smTitle .dFlex','.smPanel>.dTools','[role=status]'])host.querySelector(selector).replaceChildren(...tpl.content.querySelector(selector).childNodes)
+  const buttons=[...host.querySelectorAll('.dTabs button')]
+  buttons.forEach((b,i)=>{
+   const next=tpl.content.querySelectorAll('.dTabs button')[i]
+   b.setAttribute('aria-pressed',next.getAttribute('aria-pressed'))
+   if(b.textContent!==next.textContent)b.textContent=next.textContent
+  })
+  const after=host.querySelector('.dTabs [aria-pressed=true]')
+  if(before!==after){
+   window.tdcMotion?.slide(before,after)
+   window.tdcMotion?.enter(host.querySelector('#directoryRows'),buttons.indexOf(after)-buttons.indexOf(before))
+  }
+ }
+ const saved=directoryViews.get(tab)
+ if(saved)for(const el of host.querySelectorAll('.smPanel>.dTools :is(input,select)'))el.value=saved[el.name]||''
  host.oninput=e=>{if(e?.target.type==='checkbox')return;page=0;selected.clear();rows()}
  host.onchange=e=>{if(e.target.matches('select'))host.oninput()}
  rows()
@@ -395,14 +415,8 @@ function association(i,x,other){
 }
 function approval(i,r){
  show('Review request',block(r.name,row('Role',r.role||'Canteen Manager')+row('Reference',r.id)+row('Email',r.email)+row('Phone',r.phone)+row('Submitted',r.at)+row('Details',r.reason||r.note)+row('Status',state(r)),'honey')+(r.decision?row('Reason',r.reason642):field('Reason')),btn('close','Close')+(r.decision?'':submit('Decline','smDanger')+submit('Approve')),(v,action)=>{
- valid(!r.decision&&['Approve','Decline'].includes(action)&&v.Reason.trim(),'Review the request and enter a reason.')
- if(action==='Approve'){
- const x={name:r.name,role:'Canteen Manager',school,code:'E'+(Math.max(200,...s.staff.map(u=>+String(u.code).slice(1)||0))+1),email:r.email?.toLowerCase(),phone:r.phone}
- valid((!r.role||r.role===x.role)&&!duplicate(x)&&!s.staff.some(u=>u.name.toLowerCase()===x.name.toLowerCase()),'Review this identity or role before proceeding.')
- Object.assign(x,{canteen:s.canteen,photo:r.photo}); TDCStaff.issueApproved(x,r.activationMethod||(r.email?'email':'temporary'))
- s.staff.push(x);r.code=x.code
- }
- r.decision=action;r.reason642=v.Reason;save(r,action==='Approve'?'Request approved':'Request declined',v.Reason)
+ window.decideRegistration(s,r,action,v.Reason)
+ save(r,action==='Approve'?'Request approved':'Request declined',v.Reason)
  })
 }
 const visibleMeals=ids=>(ids||[]).filter(n=>Number.isInteger(n)&&inside(s.menu[n]))
@@ -519,7 +533,12 @@ function click(e){
   host.routeHash=location.hash
   return TDCStaff.schoolPopup(a==='add'?'create':a,x?.code,msg=>{snapshot=read();s=JSON.parse(snapshot);rows();host.querySelector('[role=status]').textContent=msg||''})
  }
- if(a==='tab'){history.replaceState(null,'','#'+tabs[k]);host.routeHash=location.hash;tab=k;page=0;picking=false;selected.clear();return draw()}
+ if(a==='tab'){
+  if(k===tab)return
+  const filters={page}
+  for(const el of host.querySelectorAll('.smPanel>.dTools :is(input,select)'))filters[el.name]=el.value
+  directoryViews.set(tab,filters)
+  history.replaceState(null,'','#'+tabs[k]);host.routeHash=location.hash;tab=k;page=directoryViews.get(k)?.page||0;picking=false;selected.clear();return draw()}
  if(a==='next'||a==='prev'){page+=a==='next'?1:-1;return rows()}
  if(a==='export'&&(read()!==snapshot||sessionStorage['ops6:School Manager']!==actor))return window.schoolNav.refresh()
  if(a==='export')return TDCReports636.xlsx(tabs[tab]+'.xlsx',[['Name','Reference',tab===student?'Grade':tab===parent?'Children':'Role','Status'],...result.map(({x,i})=>[x.name,x.code||x.id,details(x,i),state(x)])])
@@ -552,4 +571,20 @@ function click(e){
 }
 host.onclick=click
 draw()
+}
+
+// Both school review surfaces apply the same identity and activation checks.
+window.decideRegistration=function(s,r,action,reason){
+ const school=s.school
+ const valid=(ok,message)=>{if(!ok)throw Error(message)}
+ const duplicate=v=>[...s.staff,...s.parents,...s.students].some(u=>String(u.code).toUpperCase()===v.code||v.email&&u.email?.toLowerCase()===v.email)
+ valid(s.managerRequests.includes(r)&&Rules641.inScope(s,r),'Request unavailable.')
+ valid(!r.decision&&['Approve','Decline'].includes(action)&&reason.trim(),'Review the request and enter a reason.')
+ if(action==='Approve'){
+ const x={name:r.name,role:'Canteen Manager',school,code:'E'+(Math.max(200,...s.staff.map(u=>+String(u.code).slice(1)||0))+1),email:r.email?.toLowerCase(),phone:r.phone}
+ valid((!r.role||r.role===x.role)&&!duplicate(x)&&!s.staff.some(u=>u.name.toLowerCase()===x.name.toLowerCase()),'Review this identity or role before proceeding.')
+ Object.assign(x,{canteen:s.canteen,photo:r.photo}); TDCStaff.issueApproved(x,r.activationMethod||(r.email?'email':'temporary'))
+ s.staff.push(x);r.code=x.code
+ }
+ r.decision=action;r.reason642=reason
 }

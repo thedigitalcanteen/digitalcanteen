@@ -17,6 +17,7 @@ if(schoolMenu){
  <link rel="stylesheet" href="schoolmenu.css">
  <div class="wrap manager630" id="schoolWorkspace"></div>
  <dialog></dialog><div id="toast" role="status"></div>`
+ window.tdcMotion?.awaitStyles(scopeRoot)
  window.tdcControls633(scopeRoot)
 }
 if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=school-manager"><link rel="stylesheet" href="controls633.css?v=641"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
@@ -136,13 +137,17 @@ const match=(...args)=>args.join(' ').toLowerCase().includes(term.toLowerCase().
 const matches=o=>Rules641.inScope(s,o)&&(slot<0||o.b===slot)&&(!room||roomOf(o)===room)&&match(o.id,person(o).name,person(o).code,roomOf(o),describe(o))
 const tabs=(list,chosen,cmd)=>'<div class="tabs">'+list.map(([k,t,n])=>btn(t+(n===undefined?'':' <b>'+n+'</b>'),cmd+':'+k,k===chosen?'active':'')).join('')+'</div>'
 const metric=(n,label,to,c='')=>btn('<span>'+icon(({Orders:1,'In Queue':2,Preparing:7,Ready:1,Completed:8,Upcoming:0,low:9})[to.split(':').pop()]??11)+'</span><strong>'+n+'</strong>'+label,to,'metric '+c)
+const menuViews=new Map()
+let renderedPage
 function go(dest,reset=true){
+ if(schoolMenu&&page)menuViews.set(page,{day,term,stockSlot})
  if(!pages.includes(dest))dest=first
  if(page!==dest&&dest==='Stock'){standard633=false;if(slot>=0)stockSlot=slot}
  if(page==='Dashboard'&&dest!==page){cmSlot??=slot;cmY=scrollY;room=''}
  if(dest!=='Requests')cmReview=''
  if(dest==='Dashboard'&&cmSlot!==undefined){slot=cmSlot;params.set('slot',slot);history.replaceState(null,'','?'+params+location.hash);ss[ns+'slot']=slot;cmSlot=undefined}
  if(reset){day=dest==='Upcoming'?nextDay()||s.day:s.day;term='';detail=false;selected=''}
+ if(schoolMenu&&menuViews.has(dest))({day,term,stockSlot}=menuViews.get(dest))
  if(page&&dest!==page&&decodeURIComponent(location.hash.slice(1))!==dest&&!(dest===first&&!location.hash))history.pushState(null,'','#'+encodeURIComponent(dest))
  page=dest;modal.close();render();scrollTo(0,dest==='Dashboard'?cmY:0)
 }
@@ -155,7 +160,15 @@ function navigate(dest){
 function navBtn(p){const count=manager?issues630().length:alerts().length;return btn(icon(glyph[p])+(!manager?({Upcoming:innerWidth>=1200?'Upcoming Orders':'Upcoming',Orders:innerWidth>=1200?'Current Orders':'Current',History:innerWidth>=1200?'Order History':'History'}[p]||p):p==='Dashboard'?'Overview':p==='Requests'?'Operational Issues':p)+((['Alerts','Requests'].includes(p)||p==='More')&&count?'<sup>'+count+'</sup>':''),'go:'+p,p===page||p==='More'&&pages.indexOf(page)>=4?'active':'')}
 function nav(){
  const small=!manager||innerWidth<1000
- $('nav').innerHTML='<a class="brand" href="demo.html" aria-label="Switch dashboards"><img alt="TDC" src="images/canteen_logo.png"></a>'+(!manager?pages.slice(0,5):small?[...pages.slice(0,4),'More']:[...pages]).map(navBtn).join('')
+ const navHtml='<a class="brand" href="demo.html" aria-label="Switch dashboards"><img alt="TDC" src="images/canteen_logo.png"></a>'+(!manager?pages.slice(0,5):small?[...pages.slice(0,4),'More']:[...pages]).map(navBtn).join('')
+ const navRoot=$('nav'),tpl=document.createElement('template')
+ tpl.innerHTML=navHtml
+ if(navRoot.children.length!==tpl.content.children.length)navRoot.replaceChildren(tpl.content)
+ else [...navRoot.children].forEach((el,i)=>{
+  const copy=tpl.content.children[i]
+  el.className=copy.className
+  if(el.innerHTML!==copy.innerHTML)el.innerHTML=copy.innerHTML
+ })
 }
 const kitchenMode=!manager&&params.get('manager')==='1'
 function renderSchoolMenu(){
@@ -167,10 +180,26 @@ function renderSchoolMenu(){
  const tabs=pages.map(p=>'<button type="button" aria-pressed="'+(p===page)+'" data-act="go:'+p+'">'+
   (p==='Menu'?'Menu Management':'Daily Availability')+'</button>').join('')
  const add=page==='Menu'&&s.permissions.stock?btn('＋ Add New Meal','editMeal:new','gold add632'):''
- workspace.innerHTML=`<div class="line intro"><div><h1>Canteen Menu</h1>
+ const tpl=document.createElement('template')
+ tpl.innerHTML=`<div class="line intro"><div><h1>Canteen Menu</h1>
   <p>${escape(s.school)} · ${escape(s.canteen||'Main Canteen')}</p></div><i></i>${add}</div>
   <div class="tabsStock633" role="group" aria-label="Canteen Menu">${tabs}</div>
   <div id="view">${page==='Menu'?menu():stock()}</div>`
+ const old=workspace.querySelector('.tabsStock633 [aria-pressed=true]')
+ if(!old)workspace.replaceChildren(tpl.content)
+ else{
+  const intro=workspace.querySelector('.intro')
+  intro.querySelector('.add632')?.remove()
+  if(add)intro.insertAdjacentHTML('beforeend',add)
+  const next=workspace.querySelector('[data-act="go:'+page+'"]')
+  old.setAttribute('aria-pressed','false');next.setAttribute('aria-pressed','true')
+  const view=workspace.querySelector('#view')
+  view.replaceChildren(...tpl.content.querySelector('#view').childNodes)
+  if(old!==next){
+   window.tdcMotion?.slide(old,next)
+   window.tdcMotion?.enter(view,page==='Menu'?-1:1)
+  }
+ }
  if(page==='Stock')totals632()
  if(!s.permissions.stock){
   for(const control of $$('[data-stock], [data-act^="editMeal:"], [data-act^="pause:"], [data-act="cats632"]'))control.disabled=true
@@ -188,7 +217,17 @@ function render(){
  }
  const intro=page==='Orders'?s.orders.filter(o=>o.day===day&&active(o)&&matches(o)):null
  const sub=manager&&page==='Orders'?escape(s.school)+' · '+(day?date(day):'All dates'):intro&&scope==='Current'?(slot<0?'All Breaks':s.breaks[slot].name+' · '+s.breaks[slot].service)+' · '+intro.length+' orders · '+intro.filter(o=>['Collected','Delivered'].includes(o.status)).length+' completed':escape(s.school)+' · '+date(s.day)
- $('main').innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'<span class="name631">Canteen Manager<small>'+escape(actor().name)+'</small></span>':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock','Menu','Orders','Reports','Staff','Settings'].includes(page)?'':slots('slot',slot))+(!manager?bell():btn(icon(7)+'<span>Kitchen<span class="wide631"> Operations</span></span><span aria-hidden="true">→</span>','go:Kitchen','switch631'))+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(!manager&&(page==='Orders'||page==='Upcoming')?btn(icon(7)+'Prep list','go:Prep list','gold'):'')+'</div><div id="view"></div></div>'
+ const frame=document.createElement('template')
+ frame.innerHTML='<header><a class="brand" href="demo.html" aria-label="Switch dashboards"><img src="images/canteen_logo.png" alt=""></a><strong>'+(manager?'<span class="name631">Canteen Manager<small>'+escape(actor().name)+'</small></span>':'Kitchen')+'</strong><small>'+date(s.day)+(manager?' · '+s.time:'')+'</small><i></i>'+(manager&&['Dashboard','Stock','Menu','Orders','Reports','Staff','Settings'].includes(page)?'':slots('slot',slot))+(!manager?bell():btn(icon(7)+'<span>Kitchen<span class="wide631"> Operations</span></span><span aria-hidden="true">→</span>','go:Kitchen','switch631'))+btn(manager||kitchenMode?'CM':'KS','profile','profile')+'</header><div class="wrap '+(detail?'opened':'')+'"><div class="line intro"><div><h1>'+title()+'</h1><p>'+sub+'</p></div><i></i>'+(!manager&&(page==='Orders'||page==='Upcoming')?btn(icon(7)+'Prep list','go:Prep list','gold'):'')+'</div><div id="view"></div></div>'
+ const head=$('main>header')
+ if(!head||!$('main>.wrap'))$('main').replaceChildren(frame.content)
+ else{
+  const fresh=frame.content.querySelector('header')
+  if(head.innerHTML!==fresh.innerHTML)head.replaceChildren(...fresh.childNodes)
+  $('main>.wrap').replaceWith(frame.content.querySelector('.wrap'))
+ }
+ if(renderedPage&&renderedPage!==page)window.tdcMotion?.enter($('main>.wrap'),pages.indexOf(page)-pages.indexOf(renderedPage))
+ renderedPage=page
  $('#view').innerHTML=({Dashboard:dashboard,Orders:orders,Upcoming:orders,History:orders,'Prep list':prep,Staff:staff,Menu:menu,Stock:stock,Reports:reports,Requests:()=>'<div id="issues635">Loading issues…</div>',Alerts:requests,Settings:settings})[page]()
  if(page==='Reports')TDCReports636.mount({root:$('#reports636'),s,slot,actor:actor(),preview,toast,active,lines,name,roomOf})
  if(page==='Orders'&&manager&&allowed641('add'))$('.intro').insertAdjacentHTML('beforeend',btn('＋ Add order','add641','gold'))
@@ -211,7 +250,7 @@ function inspect(o){
  pop('Order details',ticket(o))
 }
 function boardCard(o,k){
- const who=person(o),at=s.breaks[o.b].service.replace(/^(\d+):(\d+)$/,(_,h,m)=>(+h%12||12)+':'+m+(+h>=12?' PM':' AM'))
+ const who=person(o),at=TDC.breaksFor(s,o.day)[o.b].service.replace(/^(\d+):(\d+)$/,(_,h,m)=>(+h%12||12)+':'+m+(+h>=12?' PM':' AM'))
  const count=lines(o).reduce((n,l)=>n+l.q,0)
  const name=escape(who.name),meta=escape(roomOf(o))+' · Break '+(o.b+1)
  const id=o.id,action='advance:'+id

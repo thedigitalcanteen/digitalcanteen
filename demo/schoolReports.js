@@ -138,6 +138,7 @@ function panels(rows,tab){
  return cards(stats)+grid(status,section('Cancellations & refunds','finance',pair('Cancelled orders',t.cancelled)+pair('Refunded orders',t.refunded)+pair('Under review',t.review)+'<small>Financial and fulfilment states can overlap.</small>'))+grid(daily,breaks)
 }
 
+window.schoolSales={project,total,parts}
 window.schoolReports=function(main,s){
  const code=sessionStorage['ops6:School Manager'],initial=localStorage.getItem(TDC.key)
  const authorized=state=>state?.school===s.school&&!!code&&state.staff.filter(x=>x.code===code).length===1&&state.staff.some(u=>
@@ -149,6 +150,8 @@ window.schoolReports=function(main,s){
  try{const stored=JSON.parse(sessionStorage[key]||'{}')
   if(tabs[stored.tab]&&dimensions.includes(stored.dimension)&&Object.hasOwn(metrics,stored.sort)&&[10,25,50,100].includes(stored.size))state={...defaults,...stored}
  }catch{}
+ const query=new URLSearchParams(location.search),from=query.get('from'),to=query.get('to')
+ if([from,to].every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))&&from<=to)state={...defaults,day:'custom',from,to}
  let rows=[],groups=[],wide=false,scroll=0,selected=[],subset=[],context='',opener
  const $=sel=>main.querySelector(sel)
  main.classList.add('sr')
@@ -321,9 +324,24 @@ window.schoolReports=function(main,s){
   if(cmd==='close')return dialog.close()
   if(cmd==='download'||!fresh())return
   switch(cmd){
-   case 'tab':state.tab=+param;state.sort=['sales','ordered','fulfilled'][state.tab];state.desc=true;state.dimension='meal';change();break
+   case 'tab':{
+    if(state.tab===+param)break
+    const dir=+param-state.tab
+    window.tdcMotion?.slide($('.srTabs [aria-pressed=true]'),el)
+    state.tab=+param;state.sort=['sales','ordered','fulfilled'][state.tab];state.desc=true;state.dimension='meal';change()
+    window.tdcMotion?.enter(results,dir)
+    window.tdcMotion?.enter($('.srTable'),dir)
+    break
+   }
    case 'reset':for(const k of [...Object.keys(fTitles),'term'])fld(k).value='';change();break
-   case 'group':state.dimension=param;state.start=0;renderTable();break
+   case 'group':{
+    if(param===state.dimension)break
+    const dir=dimensions.indexOf(param)-dimensions.indexOf(state.dimension)
+    window.tdcMotion?.slide($('.srSwitch [aria-pressed=true]'),el)
+    state.dimension=param;state.start=0;renderTable()
+    window.tdcMotion?.enter($('.srTable'),dir)
+    break
+   }
    case 'sort':state.desc=state.sort===param?!state.desc:param!=='name';state.sort=param;state.start=0;renderTable();break
    case 'next':case 'prev':{const size=wide?state.size:5;state.start=(Math.floor(state.start/size)+(cmd==='next'?1:-1))*size;renderTable();break}
    case 'detail':details(param,rows,el.closest('.srHead').querySelector('h2').textContent);break
