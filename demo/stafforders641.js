@@ -1,7 +1,7 @@
 /* B1-05/06/08/09. Staff ordering uses shared demo state and Rules641 for every decision. */
 (() => {
 'use strict'
-const css = new URL('stafforders641.css?v=641', document.currentScript.src).href
+const css = new URL('stafforders641.css?v=school-manager', document.currentScript.src).href
 const money = n => 'AED ' + (n / 100).toFixed(2)
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -10,7 +10,7 @@ const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB',
 const read = () => JSON.parse(localStorage.getItem(TDC.key))
 const params = new URLSearchParams(location.search)
 const page = location.pathname.split('/').pop()
-const role = page.startsWith('schoolmanager') ? 'School Manager'
+const role = page.startsWith('school') ? 'School Manager'
   : page.startsWith('canteenmanager') || params.get('manager') === '1' ? 'Canteen Manager'
   : page.startsWith('kitchen') ? 'Kitchen Staff' : null
 const session = 'ops6:' + role
@@ -61,6 +61,7 @@ function openOrders(orderIds) {
     }
     let s, actor, saving=false
     function frame(title,subtitle,content,action,back=false) {
+      dialog.classList.toggle('review',title==='Review order')
       dialog.innerHTML=`
         <header><span class="badge">${icon(ids?'cancel':'add')}</span>
         <div><h2 id="title" tabindex="-1">${esc(title)}</h2><small>${esc(subtitle)}</small></div>
@@ -108,7 +109,12 @@ function openOrders(orderIds) {
       }
       try { sessionStorage[notice]=message } catch {}
       window.dispatchEvent(new Event('T641saved'))
-      location.reload()
+      if(window.schoolNav){
+        delete sessionStorage[notice]
+        dialog.close()
+        schoolNav.refresh()
+        toast(message)
+      }else location.reload()
     }
 
     /** @param {string} reason Retain staff input if the preview has changed. */
@@ -130,14 +136,20 @@ function openOrders(orderIds) {
           <small>Value of eligible orders</small></div><b>${money(total)}</b></div>
         ${count?`<h3>Orders to cancel</h3><div class="list">${rows}</div>`:''}
         ${skipped.length?`<h3>Skipped · no changes</h3><div class="list">${excluded}</div>`:''}
-        ${count?`<label for="reason">Reason for cancellation</label>
-          <textarea id="reason" rows="2" maxlength="300" placeholder="Explain why these meals cannot be served"></textarea>
+        ${count?`<label for="reasonType">Reason for cancellation</label>
+          <select id="reasonType" aria-label="Cancellation reason"><option value="">Choose reason</option><option>Supplier shortage</option><option>Meal unavailable</option><option>School closure</option><option>Duplicate order</option><option>Other</option></select><textarea id="reason" rows="2" maxlength="300" placeholder="Explain why these meals cannot be served"></textarea>
           <p>These orders will leave the kitchen queue. Holds are released. Paid orders go to TDC for review. Cash requires manual review. No refund is issued here.</p>`:''}`,
         count?'Confirm cancellation':'')
       if(!count)return
       $('#reason').value=reason
+      const noteLabel=document.createElement('label')
+      noteLabel.htmlFor='reason';$('#reason').before(noteLabel)
+      const updateNote=()=>{const required=$('#reasonType').value==='Other';noteLabel.textContent=required?'Specify reason *':'Additional notes (optional)';$('#reason').required=required}
+      $('#reasonType').onchange=updateNote;updateNote()
       $('#go').onclick=()=>{
-        const text=$('#reason').value.trim()
+        const kind=$('#reasonType').value,note=$('#reason').value.trim()
+        if(kind==='Other'&&!note){fail(Error('Explain the reason for cancellation.'));return}
+        const text=[kind,note].filter(Boolean).join(' · ')
         if(!text){fail(Error('Enter a reason before confirming.'));$('#reason').focus();return}
         commit(latest=>Rules641.cancel(latest,actor,ids,text,signature),
           ()=>count===1?'Order cancelled':count+' orders cancelled',
@@ -199,7 +211,7 @@ function openOrders(orderIds) {
         const q=$('#meal').value.trim().toLowerCase()
         $('#meals').innerHTML=s.menu.map((meal,i)=>{
           if(!Rules641.inScope(s,meal)||!meal.name.toLowerCase().includes(q))return ''
-          const qty=draft.lines.find(l=>l.i===i)?.q||0
+          const qty=draft.lines.find(l=>l.i===i&&l.b===draft.b)?.q||0
           const available=left(i)
           const blocked=Ops.blocked(s,draft.child,i)
           const status=blocked?'Blocked':available>0?available+' left':'Unavailable'
@@ -208,6 +220,11 @@ function openOrders(orderIds) {
             <button data-plus="${i}" ${blocked||qty>=available?'disabled':''} aria-label="Add one ${esc(meal.name)}">+</button></div></div>`
         }).join('')||'<p>No matching meals.</p>'
         const count=draft.lines.reduce((n,l)=>n+l.q,0)
+        for(const button of dialog.querySelectorAll('[data-break]')){
+          const b=Number(button.dataset.break)
+          const portions=draft.lines.filter(l=>l.b===b).reduce((sum,l)=>sum+l.q,0)
+          button.textContent='Break '+(b+1)+' · '+s.breaks[b].service+(portions?' ('+portions+')':'')
+        }
         $('#go').disabled=!count
         $('#go').textContent=count?'Review order ('+count+')':'Review order'
       }
@@ -229,8 +246,8 @@ function openOrders(orderIds) {
         const btn=e.target.closest('button')
         if(!btn)return
         const i=Number(btn.dataset.plus??btn.dataset.minus)
-        let line=draft.lines.find(l=>l.i===i)
-        if(!line){line={i,q:0};draft.lines.push(line)}
+        let line=draft.lines.find(l=>l.i===i&&l.b===draft.b)
+        if(!line){line={i,q:0,b:draft.b};draft.lines.push(line)}
         line.q+=btn.hasAttribute('data-plus')?1:-1
         draft.lines=draft.lines.filter(l=>l.q>0)
         meals()
@@ -244,14 +261,24 @@ function openOrders(orderIds) {
         try { s=fresh(); review() } catch(e){fail(e)}
       }
     }
+    function breakSummary(group){
+      const portions=group.lines.reduce((sum,line)=>sum+line.q,0)
+      const rows=group.lines.map(line=>
+        '<div class="line"><span>'+line.q+' × '+esc(line.name)+'</span><b>'+money(line.q*line.price)+'</b></div>'
+      ).join('')
+      return '<div class="breakSummary" data-group="'+group.b+'">'+
+        '<div class="line breakTitle"><strong>Break '+(group.b+1)+'</strong><small>'+portions+(portions===1?' meal':' meals')+'</small></div>'+
+        rows+'<div class="line fee"><span>Service fee</span><span>'+money(group.fee)+'</span></div></div>'
+    }
     function review(){
       const quote=Rules641.quote(s,actor,draft)
       const cash=draft.method==='cash'
       const c=s.students[draft.child]
-      frame('Review order',day(draft.day)+' · Break '+(draft.b+1),
+      const breaks=quote.groups.length===1?'Break '+(quote.groups[0].b+1):quote.groups.length+' breaks'
+      frame('Review order',day(draft.day)+' · '+breaks,
         '<div class="summary">'+identity(c)+'<strong>'+money(quote.total)+'</strong></div>'+
-        quote.lines.map(l=>'<div class="line"><span>'+l.q+' × '+esc(l.name)+'</span><b>'+money(l.q*l.price)+'</b></div>').join('')+
-        '<div class="line"><span>Service fee</span><b>'+money(quote.fee)+'</b></div>'+
+        quote.groups.map(breakSummary).join('')+
+        '<div class="line orderTotal"><strong>Order total</strong><b>'+money(quote.total)+'</b></div>'+
         '<h3>Payment method</h3>'+choices()+
         '<p>'+(cash?'Record the cash received. The wallet balance stays the same.':'Available balance '+money(TDC.available(s,draft.child))+' · The parent will be notified.')+'</p>'+
         '<label for="verify">Confirm student ID</label><input id="verify" autocomplete="off" value="'+esc(draft.authorization)+'">'+
@@ -269,17 +296,18 @@ function openOrders(orderIds) {
       $('#go').onclick=()=>{
         draft.verified=$('#authorized').checked
         commit(latest=>Rules641.create(latest,actor,draft,quote.signature),
-          next=>'Order #'+next.orders.at(-1).id+' added · '+money(quote.total),fail)
+          next=>'Order '+next.orders.slice(-quote.groups.length).map(o=>'#'+o.id).join(', ')+' added · '+money(quote.total),fail)
       }
     }
     function choices(){
-      return '<div class="choices">'+['wallet','cash'].map(m=>'<button data-method="'+m+'" aria-pressed="'+(m===draft.method)+'">'+(m==='cash'?'Cash':'Wallet')+'</button>').join('')+'</div>'
+      return '<div class="choices">'+['wallet','cash'].filter(m=>Rules641.paymentAllowed(s,actor,m)).map(m=>'<button data-method="'+m+'" aria-pressed="'+(m===draft.method)+'">'+(m==='cash'?'Cash':'Wallet')+'</button>').join('')+'</div>'
     }
     try {
       s=read()
       actor={role,code,school:s.school,name:s.staff.find(x=>x.code===code)?.name}
       if(ids)return cancellation()
       if(!Rules641.can(s,actor,'add'))throw Error('Order creation is unavailable for this account.')
+      draft.method=['wallet','cash'].find(m=>Rules641.paymentAllowed(s,actor,m))||'wallet'
       draft.day=s.day
       draft.b=s.breaks.findIndex((_,b)=>Ops.open(s,s.day,b))
       if(draft.b<0)throw Error('Ordering has closed for today.')
@@ -290,6 +318,9 @@ function openOrders(orderIds) {
 window.T641UI=Object.freeze({add:()=>openOrders(),cancel:ids=>openOrders(ids)})
 if(role&&sessionStorage[notice]){
  const msg=sessionStorage[notice];delete sessionStorage[notice]
+ toast(msg)
+}
+function toast(msg){
  surface((root,host)=>{
    root.innerHTML+='<div class="toast" role="status">'+esc(msg)+'</div>'
    setTimeout(()=>host.remove(),4500)

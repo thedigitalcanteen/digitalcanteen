@@ -37,7 +37,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
 
  const buttons=[...root.querySelectorAll('.qmBreaks button')]
  const childBox=q('#qmChild')
- childBox.innerHTML=student?esc(child().name):'<select aria-label="Choose child">'+s.students.slice(0,2).map((x,i)=>'<option value="'+i+'">'+esc(x.name+' · '+x.room)+'</option>').join('')+'</select>'
+ childBox.innerHTML=student?esc(child().name):'<select aria-label="Choose child">'+s.students.map((x,i)=>x.parent===(s.account??0)&&!x.disabled&&Rules641.inScope(s,x)?'<option value="'+i+'">'+esc(x.name+' · '+x.room)+'</option>':'').join('')+'</select>'
  if(!student)childBox.firstChild.onchange=e=>{
   if(!commit(next=>next.active=+e.target.value))e.target.value=s.active
   reset()
@@ -88,7 +88,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
   store(a)
  }
  function cart(){
-  const a=basket(),sub=total(a),fee=a.length?s.breaks[b].fee:0
+  const a=basket(),sub=total(a),fee=a.length?TDC.serviceFee(sub):0
   const dest=d?esc(child().name)+' · '+dayName(d)+' · Break '+(b+1):'Ordering closed'
   q('#viewCart').innerHTML='<span>'+a.reduce((n,l)=>n+l.q,0)+'</span> View cart <span>'+cash(sub+fee)+' ›</span>'
   q('#viewCart').hidden=!a.length
@@ -142,7 +142,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
    const button=item.querySelector('button');button.disabled=!d
    button.onclick=()=>{
     const next=merge(o.lines),error=problem(next)
-    const dialog=modal('Order again','<section><b>'+dayName(d)+' · Break '+(b+1)+'</b><br>'+o.lines.map(l=>l.q+' × '+name(l.i)+' · '+cash(l.q*s.menu[l.i].price)).join('<br>')+'</section><p>Cart total with service fee: '+cash(total(next)+s.breaks[b].fee)+'</p>'+(error?'<p class="tdissue">'+esc(error)+'</p>':'<button class="tdbtn">Add to cart</button>'))
+    const dialog=modal('Order again','<section><b>'+dayName(d)+' · Break '+(b+1)+'</b><br>'+o.lines.map(l=>l.q+' × '+name(l.i)+' · '+cash(l.q*s.menu[l.i].price)).join('<br>')+'</section><p>Cart total with service fee: '+cash(total(next)+TDC.serviceFee(total(next)))+'</p>'+(error?'<p class="tdissue">'+esc(error)+'</p>':'<button class="tdbtn">Add to cart</button>'))
     if(!error)dialog.querySelector('.tdbtn').onclick=()=>{dialog.close();store(next);if(innerWidth<760)q("#viewCart").click();q(".qmSide").scrollTop=0}
    }
    box.append(item)

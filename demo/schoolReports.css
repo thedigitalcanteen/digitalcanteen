@@ -1,0 +1,107 @@
+/* School Manager reports. Keep shared TDC fields, dropdowns and buttons. */
+body.smShell main.sr,.smShell dialog.sr{font-variant-numeric:tabular-nums;color-scheme:light;min-width:0}
+.sr [hidden],.sr .srNarrow,.srWide .srHead [data-report=expand],.srWide [name=rank],.srTally:empty{display:none!important}
+.sr .srHead,.sr .srTabs,.sr .srSwitch,.sr .srPair,.sr .srFoot,.sr .srWide .srNarrow,.sr .srTally,.sr .srDates{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sr .srHead,.sr .srPair,.sr .srTally{justify-content:space-between}
+.sr .srTabs{margin:20px 0 14px;border-bottom:1px solid #deded8;gap:clamp(12px,3vw,40px);flex-wrap:nowrap}
+.sr .srTabs button{padding:10px 4px 13px;border:0;border-bottom:3px solid transparent;color:#68675f;font-size:15px;background:transparent;border-radius:0}
+.sr .srTabs [aria-pressed=true]{border-color:#c9a440;color:#735613}
+.sr .srStage,.sr .srResults,.sr .srGrid,.sr .srStats{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.sr .srDemand:not(.srWide) .srResults{grid-row:3}
+.sr .srDemand .srBoard{grid-row:2}
+.sr .srFilters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.sr .srFilters :is(select,input){font-size:14px;flex:1 0 125px;width:0;min-width:0}
+.sr .srFilters [name=meal]{flex:1.6 0 150px}
+.sr .srFilters [type=search]{flex:1.6 0 170px}
+.sr .srDates{width:100%}
+.sr .srDates label{display:flex;align-items:center;gap:8px}
+.sr .srDates input{flex:auto;width:152px}
+.sr button.srLink{padding:4px 0;min-height:32px;font-size:14px;color:var(--gold);border:none;background:none;gap:2px}
+.sr .srStats,.sr .srPanel,.sr .srBoard{background:white;border:1px solid #e8e6e0;border-radius:17px;padding:18px 21px;min-width:0}
+.sr .srStats{grid-template-columns:1.25fr 1fr 1fr 1fr;gap:0;padding:0;overflow:hidden}
+.sr .srStats>div{min-width:0;padding:20px;border-right:1px solid #eeeae1;font-size:14px;overflow-wrap:anywhere}
+.sr .srStats>div:first-child{background:#fcf7e7;color:#775812}
+.sr .srStats>div:last-child{border:0}
+.sr .srStats strong{display:block;margin-top:5px;font-size:clamp(21px,1.8vw,30px);line-height:1.25}
+.sr .srGrid{grid-template-columns:1.35fr 1fr}
+.sr .srPair{padding:13px 0;border-bottom:1px solid #eeede7}
+.sr .srPair+small{margin-top:16px}
+.sr .srTrack{display:block;width:100%;height:8px;background:#f1f0eb;border-radius:9px;overflow:hidden}
+.sr .srTrack i{display:block;height:100%;background:#cbae5c;border-radius:9px}
+.sr .srChart{overflow:auto}
+.sr .srChart svg{width:100%;height:auto;max-height:225px;display:block;margin-top:10px;fill:#69685f;stroke:none;font-size:11px}
+.sr .srRing{display:flex;align-items:center;gap:6%}
+.sr .srRing>div:first-child{width:38%;max-width:160px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#337c6c var(--rate),#d3ad56 0);padding:3%}
+.sr .srRing>div>b{display:grid;place-items:center;background:white;width:100%;height:100%;border-radius:50%;font-size:clamp(16px,1.55vw,22px)}
+.sr .srRing>div:last-child{flex:1}
+.sr .srBoard .srHead{justify-content:flex-start}
+.sr .srSwitch{background:#f3f3f0;border-radius:12px;gap:2px;padding:4px}
+.sr .srSwitch button{min-height:35px;padding:6px 13px;font-size:14px;background:none;border-color:transparent;color:#65645c}
+.sr .srSwitch [aria-pressed=true]{background:#fff7dc;color:#745211;border-color:#d6b358}
+.sr [name=rank],.sr [data-report=prev],.sr .srWide [data-report=expand]{margin-left:auto}
+.sr .srBoard :is(button,select){font-size:14px}
+.sr .srTable{overflow:auto;margin:12px 0 0}
+.sr table{width:100%;border-collapse:collapse;font-size:14px}
+.sr th,.sr td{padding:4px 10px;white-space:nowrap;text-align:right;border-bottom:1px solid #ecebe6}
+.sr :is(td,th):first-child{text-align:left;width:35%;white-space:normal;overflow-wrap:anywhere}
+.sr :is(td,th):last-child{width:30px;color:#926e21}
+.sr th{background:#f6f6f3;position:sticky;top:0}
+.sr .srTable button{background:none;border:0;color:inherit;text-align:inherit;min-height:35px;padding:4px 0;font-weight:600}
+.sr .srTable th button{color:#66665e;font-weight:500}
+.sr .srTable [aria-sort] button{color:#805d0d;font-weight:700}
+.sr td:nth-last-child(2){font-weight:600}
+.sr tbody tr{cursor:pointer}
+.sr tbody tr:hover{background:#fdf9ea}
+.sr td .srTrack{display:inline-block;width:54px;vertical-align:middle;margin-right:10px}
+.sr .srFoot{padding-top:10px;gap:8px}
+.sr .srFoot :is(button,select){min-height:36px;padding:7px 11px}
+.sr .srFoot label{display:flex;align-items:center;gap:7px}
+.srLock.smShell{overflow:hidden!important}
+.sr .srStage.srWide{position:fixed;inset:0;background:#f6f7f8;z-index:1500;display:flex;flex-direction:column;padding:clamp(12px,2vw,28px);overflow:auto}
+.sr .srStage.srWide .srNarrow{display:flex!important;justify-content:space-between}
+.sr .srWide .srBoard{flex:auto;display:flex;flex-direction:column;min-height:300px}
+.sr .srWide .srTable{flex:1;min-height:90px}
+.sr .srWide .srTable :is(th,td):first-child{min-width:clamp(105px,30vw,140px);position:sticky;left:0;box-shadow:1px 0 #ecebe6}
+.sr .srWide .srTable th:first-child{z-index:2}
+.sr .srWide .srTable td:first-child{background:white}
+.sr .srWide .srTable tr:hover td:first-child{background:#fdf9ea}
+.sr .srWide .srTally{gap:12px}
+.sr .srWide .srPair{border:0;padding:7px 0}
+.smShell .srPop.smDialog{width:min(620px,94vw)}
+.srPop .smBody :is(input,select){display:block;width:100%;margin:6px 0 12px}
+.srPop .smBody .srEntry{display:flex;width:100%;justify-content:space-between;text-align:left;border:none;border-bottom:1px solid #e8e6de;border-radius:0;padding:12px 4px}
+.srPop .srEntry span{margin-right:auto}
+.srPop .smBody details{padding-top:18px;cursor:pointer}
+@media(max-width:1180px){
+ .sr .srStats>div{padding:15px}
+ .sr .srStats{grid-template-columns:repeat(2,1fr)}
+ .sr .srGrid{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+ .sr .srPanel,.sr .srBoard{padding:12px}
+ .sr .srHead{gap:8px}
+ .sr .srTabs{gap:5px;justify-content:space-between}
+ .sr .srTabs button{font-size:13px;padding-inline:0}
+ .sr .srTabs svg{display:none}
+ .sr .srBoard .srHead h2{width:100%}
+ .sr .srStats>div{font-size:13px;padding:12px}
+ .sr .srStats strong{font-size:19px}
+ .sr .srSwitch button{padding-inline:8px;font-size:13px}
+ .sr [name=rank]{margin-left:0}
+ .sr .srStage:not(.srWide) .srTable :is(th,td){padding:5px 3px;white-space:normal;font-size:12px}
+ .sr .srStage:not(.srWide) .srTable button{font-size:12px}
+ .sr .srStage:not(.srWide) .srTable :is(th,td):last-child{display:none}
+ .sr .srFilters :is(select,input){font-size:13px}
+ .sr .srFilters [name=meal]{flex-basis:125px}
+ .sr .srFoot button{font-size:13px;padding:6px}
+ .sr .srWide{gap:10px}
+ .sr .srWide .srTable :is(th,td){font-size:13px;padding-inline:7px}
+ .sr .srWide .srTable :is(th,td):first-child{width:clamp(105px,30vw,140px)}
+ .sr .srWide .srTable td .srTrack{width:31px}
+ .sr .srWide .srPair{font-size:12px;padding:0}
+ .sr .srWide .srFoot small{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .sr .srWide,.sr .srResults>.srGrid{animation:srReveal .2s ease-out}
+ @keyframes srReveal{from{opacity:.35;transform:translateY(5px)}}
+}

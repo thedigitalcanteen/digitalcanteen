@@ -1,0 +1,17 @@
+/* Shared menu controls run inside the school shell, with its own header heights. */
+:host { display:block; font:15px/1.4 Arial,sans-serif; color:#292824 }
+.tabsStock633 { margin:16px 0; }
+.tabsStock633[hidden] { display:none }
+dialog:has(.av637) { width:min(530px,95vw) }
+.stock633 td [data-act^="resume637:"] {
+  min-height:38px;
+  font-size:13px;
+  padding:6px 10px;
+  white-space:normal;
+}
+.intro { flex-wrap:wrap }
+@media (max-width:760px) {
+  .tabsStock633 { gap:0 }
+  .tabsStock633 button { flex:1; padding:6px; font-size:14px; justify-content:center }
+  .stock633 td [data-act^="resume637:"] { padding:6px; font-size:12px }
+}

@@ -7,6 +7,8 @@ let s=read()
 const save=()=>localStorage.setItem(key,JSON.stringify(s))
 if(!localStorage.getItem(key))save()
 const student=page.startsWith('student'),prefix=student?'student':'parents',cash=n=>'AED '+(n/100).toFixed(2)
+const familyIds=(model=s)=>model.students.flatMap((x,i)=>x.parent===(model.account??0)&&!x.disabled&&Rules641.inScope(model,x)?[i]:[])
+if(page.startsWith('parent')&&!familyIds().includes(s.active)&&familyIds().length){s.active=familyIds()[0];save()}
 const set=(el,t)=>{if(el)el.textContent=t}, child=()=>s.students[s.active],br=()=>s.breaks[s.period],today=()=>s.orders.filter(o=>o.day===s.day).reverse()
 const lines=()=>s.baskets[s.active+'-'+s.period]||[], sum=a=>a.reduce((v,l)=>v+l.q*s.menu[l.i].price,0)
 const describe=o=>o.lines.map(l=>l.q+' × '+(l.name||s.menu[l.i].name)).join(', ')
@@ -14,13 +16,13 @@ const txt=(selector,t)=>set($(selector),t)
 const handle=(el,fn)=>{if(el)el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();fn()}}
 const notice635=message=>(window.tdcNotice635||window.alert)(message)
 function advance(){
- const t=['09:00','09:45','11:30','12:15'].find(x=>x>s.time)
+ const t=s.breaks.flatMap(b=>[b.cut,b.service]).sort().find(x=>x>s.time)
  if(!t)return notice635('All breaks complete. Reset on the demo selector to replay.')
- TDC.act(s,{type:'advance',time:t});if(t==='09:45')s.period=1;sessionStorage.removeItem('tdc:break:'+s.day)
+ TDC.act(s,{type:'advance',time:t});if(t>=s.breaks[0].service)s.period=1;sessionStorage.removeItem('tdc:break:'+s.day)
  save();location.reload()
 }
 function summary(){
- const a=lines(),sub=sum(a),fee=sub?br().fee:0
+ const a=lines(),sub=sum(a),fee=a.length?TDC.serviceFee(sub):0
  txt('#subtotal',cash(sub));txt('#totalAmount',cash(sub+fee))
  const r=$('#subtotal')?.parentElement
  if(r){set(r.nextElementSibling?.lastElementChild,cash(fee));if(r.nextElementSibling?.nextElementSibling)r.nextElementSibling.nextElementSibling.style.display='none'}
@@ -106,7 +108,7 @@ function menu(){
  if(val===null)return
  try{if(!/^\d+$/.test(val))throw Error('Enter a whole quantity.');TDC.act(s,{type:'stock',item:i,b,n:+val});save();summary()}catch(err){notice635(err.message)}return
  }
- if(Ops.blocked(s,s.active,i))return notice635("Blocked by parent.")
+ if(Ops.blocked(s,s.active,i))return notice635("Restricted for this student.")
  if(s.time>=s.breaks[b].cut)return notice635('Ordering has closed for this break.')
  s.period=b;const a=s.baskets[s.active+'-'+b]||=[],l=a.find(v=>v.i===i)
  if((l?.q||0)>=TDC.left(s,b,i))return notice635('No more available for this break.')
@@ -588,7 +590,7 @@ function kitchen(){
   const el=popup(msg,'<p>'+esc(person.name)+' · '+esc(s.breaks[current].name)+' · '+dayName(d)+'</p>')
   el.addEventListener('close',()=>search.focus())
  }
- const prepSelection=[new Set(),new Set()]
+ const prepSelection=[new Set(),new Set()],prepMode=[false,false]
  let prepScope=''
  function bulkAsk(list,ready,selected=false){
   if(!list.length||!s.permissions.prepare)return
@@ -602,33 +604,94 @@ function kitchen(){
    else processOrder(selected?'startselected':'startall',null,ids)
   })
  }
+ // Keep selection local to its stage. Only the stage's explicit action commits a change.
+ function selectButton642(title,fn){
+  const b=document.createElement('button')
+  b.type='button';b.className='select642';b.textContent=title;b.onclick=fn
+  return b
+ }
+ function selectCard642(card,box,begin){
+  if(box.disabled)return
+  card.classList.add('selectable642')
+  card.onclick=e=>{
+   if(e.target.closest('button,a,input,label,[role="button"],summary,select,textarea'))return
+   begin()
+   box.click()
+  }
+ }
+ function bagSelection642(host,bar,boxes,master,send){
+  const toggle=selectButton642('Select Classrooms',()=>setMode(!open))
+  const counter=document.createElement('span')
+  counter.className='count642';counter.setAttribute('aria-live','polite')
+  const clear=selectButton642('Clear',()=>{master.checked=false;master.onchange()})
+  clear.classList.add('clear642')
+  let open=false
+  bar.prepend(toggle)
+  bar.insertBefore(counter,send);bar.insertBefore(clear,send)
+  function reflect(){
+   const n=boxes.filter(box=>box.checked).length
+   counter.textContent=n+' selected'
+   clear.disabled=!n
+  }
+  function setMode(value){
+   open=value
+   toggle.textContent=open?'Exit Selection':'Select Classrooms'
+   toggle.setAttribute('aria-pressed',String(open))
+   host.classList.toggle('choosing642',open)
+   if(!open){master.checked=false;master.onchange()}
+   reflect()
+  }
+  bar.addEventListener('change',reflect)
+  for(const box of boxes){
+   box.addEventListener('change',reflect)
+   selectCard642(box.closest('.sent626,.bag624'),box,()=>setMode(true))
+  }
+  toggle.disabled=!boxes.length
+  setMode(false)
+ }
  function prepControls(host,orders,ready){
-  const chosen=prepSelection[+ready]
+  const index=+ready,chosen=prepSelection[index]
+  orders=orders.filter(o=>!o.dietaryReview&&!o.lines.some(l=>s.students[o.child]?.medicalItems?.includes(l.i)))
   const eligible=new Set(orders.map(o=>o.id))
   for(const id of chosen)if(!eligible.has(id))chosen.delete(id)
   const action=host.querySelector('.action-link'),originalLabel=action.textContent
-  const clear=document.createElement('button')
-  clear.type='button';clear.className='clearPrep637';clear.textContent='Clear'
+  if(!chosen.size)prepMode[index]=false
+  const toggle=selectButton642('Select Orders',()=>{
+   if(prepMode[index])chosen.clear()
+   prepMode[index]=!prepMode[index];update()
+  })
+  const clear=selectButton642('Clear',()=>{chosen.clear();update();toggle.focus()})
+  clear.classList.add('clearPrep637')
   clear.ariaLabel='Clear '+(ready?'preparing':'queue')+' selection'
-  action.before(clear)
+  const all=selectButton642('Select All ('+eligible.size+')',()=>{eligible.forEach(id=>chosen.add(id));update()})
+  const controls=document.createElement('div')
+  controls.className='selection642'
+  action.before(controls);controls.append(toggle,all,clear,action)
   action.setAttribute('aria-live','polite')
   const checks=[]
   function update(){
-   clear.hidden=!chosen.size
-   action.textContent=chosen.size?(ready?'Mark Selected Ready':'Start Preparing Selected')+' ('+chosen.size+')':originalLabel
+   const open=prepMode[index],enabled=s.permissions.prepare&&eligible.size
+   host.classList.toggle('choosing642',open)
+   toggle.hidden=!enabled;toggle.textContent=open?'Exit Selection':'Select Orders'
+   toggle.setAttribute('aria-pressed',String(open))
+   clear.hidden=all.hidden=!open;clear.disabled=!chosen.size
+   all.disabled=chosen.size===eligible.size
+   action.disabled=!enabled||open&&!chosen.size
+   action.setAttribute('aria-disabled',String(action.disabled))
+   action.textContent=open?(ready?'Mark Selected Ready':'Start Preparing Selected')+' ('+chosen.size+')':originalLabel
    for(const check of checks)check.checked=chosen.has(check.value)
   }
-  clear.onclick=()=>{chosen.clear();update();action.focus()}
-  handle(action,()=>bulkAsk(chosen.size?orders.filter(o=>chosen.has(o.id)):orders,ready,!!chosen.size))
+  handle(action,()=>{if(!action.disabled)bulkAsk(prepMode[index]?orders.filter(o=>chosen.has(o.id)):orders,ready,prepMode[index])})
   for(const badge of host.querySelectorAll(ready?'.prep-order-id':'.order-id-badge')){
    const card=badge.closest('[data-order]'),id=card.dataset.order
    const label=document.createElement('label'),check=document.createElement('input')
    label.className='pickPrep637'
-   check.type='checkbox';check.value=id;check.disabled=!s.permissions.prepare
+   check.type='checkbox';check.value=id;check.disabled=!s.permissions.prepare||!eligible.has(id)
    check.ariaLabel='Select order '+id+' for '+card.querySelector(ready?'.prep-student':'h4').textContent
    label.onclick=e=>e.stopPropagation()
-   check.onchange=()=>{if(check.checked)chosen.add(id);else chosen.delete(id);update()}
+   check.onchange=()=>{prepMode[index]=true;if(check.checked)chosen.add(id);else chosen.delete(id);update()}
    badge.before(label);label.append(check,badge);checks.push(check)
+   selectCard642(card,check,()=>{prepMode[index]=true;update()})
   }
   update()
  }
@@ -648,7 +711,7 @@ function kitchen(){
   }
   if(!s.delivery[d+'-'+pickupBreak()])modeBar.querySelector('div').insertAdjacentHTML('beforeend','<small>ID scan · '+esc(s.breaks[pickupBreak()].name)+'</small>')
   modeBar.querySelector('button').onclick=()=>{
-   const outstanding=s.orders.filter(o=>o.day===d&&o.status==='Dispatched').length
+   const outstanding=s.orders.filter(o=>Rules641.inScope(s,o)&&o.day===d&&o.status==='Dispatched').length
    ask('Switch to '+target+'?',name+' → '+target+'. Applies to open orders for all breaks today. Completed orders stay unchanged.'+(on&&outstanding?' '+outstanding+' dispatched orders will stay saved. Review them in Dispatched Classrooms.':''),'Confirm Switch',()=>{
     try{
      const next=structuredClone(s)
@@ -662,7 +725,7 @@ function kitchen(){
  function openReady71(o){
   if(!o)return
   const room=grades(o).room
-  const rows=s.orders.filter(r=>r.day===d&&r.b===o.b&&grades(r).room===room&&['Ready','Preparing','In Queue'].includes(stage(r)))
+  const rows=s.orders.filter(r=>Rules641.inScope(s,r)&&r.day===d&&r.b===o.b&&grades(r).room===room&&['Ready','Preparing','In Queue'].includes(stage(r)))
   const ids=rows.filter(r=>Ops.dispatchable(s,r)).map(r=>r.id)
   if(!ids.length||!s.permissions.collect)return popup('Dispatch unavailable','<p>No eligible orders.</p>')
   reviewDispatch637([{room,b:o.b,title:'Grade '+room+' · '+s.breaks[o.b].name,ids,number:Ops.nextBatch(s,o),
@@ -728,7 +791,7 @@ function kitchen(){
   if(!s.permissions.collect||bags.length<2)return
   const bar=document.createElement('div')
   bar.className='bulk637 confirmBags71'
-  bar.innerHTML='<label><input type="checkbox"> Select all unflagged</label><button disabled>Confirm Selected</button>'
+  bar.innerHTML='<label><input type="checkbox"> Select all bags</label><button disabled>Confirm Selected</button>'
   section.querySelector('summary').after(bar)
   const master=bar.firstElementChild.firstElementChild,send=bar.lastElementChild,options=[]
   const selected=()=>options.filter(x=>x.box.checked)
@@ -743,19 +806,18 @@ function kitchen(){
   section.querySelectorAll('.sent626').forEach((row,i)=>{
    const batch=bags[i],box=document.createElement('input')
    box.type='checkbox';box.ariaLabel='Select '+row.querySelector('strong').textContent
-   box.disabled=batch.some(o=>o.exception&&o.exception!=='Delivered')
+
    row.querySelector('strong').prepend(box)
    if(!box.disabled)options.push({batch,box})
    box.onchange=sync
   })
   master.onchange=()=>{options.forEach(x=>x.box.checked=master.checked);sync()}
   sync()
+  bagSelection642(section,bar,options.map(x=>x.box),master,send)
   send.onclick=()=>{
    const groups=selected().map(({batch})=>({room:batch[0].room||grades(batch[0]).room,b:batch[0].b,batch:batch[0].dispatchBatch||1,ids:batch.map(o=>o.id)}))
-   const el=popup('Confirm Distribution','<div class="body71"><p>Confirm only returned bags with no missing or returned meals. Review any exceptions individually first.</p>'+groups.map(g=>'<p><b>Grade '+esc(g.room)+' · '+esc(s.breaks[g.b].name)+' · Batch '+g.batch+'</b><br>'+g.ids.length+' packages</p>').join('')+'</div><footer><button>Cancel</button><button class="gold">Confirm '+groups.length+(groups.length===1?' bag':' bags')+'</button></footer>')
-   el.classList.add('flow71')
-   el.querySelector('footer button').onclick=()=>el.close()
-   el.querySelector('.gold').onclick=()=>{el.close();if(mutate({type:'confirmBags',day:d,groups,employee:actor.code},false))draw()}
+   if(localStorage.getItem(TDC.key)!==JSON.stringify(s))return notice635('Orders changed. Reload and select the bags again.')
+   kTools('confirmBags',{groups,day:d})
   }
  }
  function classes624(host,visible){
@@ -781,7 +843,7 @@ function kitchen(){
   send.onclick=()=>reviewDispatch637(selected())
   for(const o of groups.values()){
    const room=grades(o).room
-   const rows=s.orders.filter(r=>r.day===d&&r.b===o.b&&grades(r).room===room&&['Ready','Preparing','In Queue'].includes(stage(r)))
+   const rows=s.orders.filter(r=>Rules641.inScope(s,r)&&r.day===d&&r.b===o.b&&grades(r).room===room&&['Ready','Preparing','In Queue'].includes(stage(r)))
    const ready=rows.filter(r=>Ops.dispatchable(s,r))
    const item=document.createElement('article');item.className='bag624'
    const complete=ready.length===rows.length&&s.permissions.collect
@@ -799,6 +861,7 @@ function kitchen(){
    name.replaceWith(label);label.append(check,name)
    const blocked=rows.filter(r=>stage(r)==='Ready'&&!Ops.dispatchable(s,r)).length
    if(blocked)item.querySelector('progress').insertAdjacentHTML('afterend','<small class="kWarning">'+blocked+' blocked from dispatch</small>')
+   label.onclick=e=>{if(check.disabled)e.preventDefault();else if(!host.classList.contains('choosing642')){e.preventDefault();item.click()}}
    const group={room,b:o.b,title,check,ids:ready.map(r=>r.id),number:Ops.nextBatch(s,o),blocked,
      preparing:rows.filter(r=>stage(r)==='Preparing').length,queue:rows.filter(r=>stage(r)==='In Queue').length,complete}
    if(!check.disabled){
@@ -841,6 +904,7 @@ function kitchen(){
    host.append(item)
   }
   sync()
+  bagSelection642(host,bar,options.map(g=>g.check),selectAll,send)
  }
  const future=Ops.schoolDays.filter(x=>x>s.day)
  const requested=params.get('day')
@@ -984,7 +1048,7 @@ function kitchen(){
  if(upcoming)return scheduled(group('Scheduled'),q)
  if(!dashboard)return current(group)
  const scope=JSON.stringify([d,slot,roomFilter,q,s.delivery,s.permissions.prepare])
- if(scope!==prepScope){prepSelection.forEach(set=>set.clear());prepScope=scope}
+ if(scope!==prepScope){prepSelection.forEach(set=>set.clear());prepMode.fill(false);prepScope=scope}
  board.querySelector('.dot.orange')?.closest('.column-header')?.insertAdjacentHTML('beforeend','<button class="action-link" id="readyBatch">✓ Mark All Ready</button>')
  const bulk=$('#readyBatch')
  if(bulk)bulk.disabled=!group('Preparing').length||!s.permissions.prepare
@@ -1055,7 +1119,7 @@ function kitchen(){
  set(q('.prep-student'),c.name);set(q('.prep-items'),describe(o))
  handle(q('.btn-ready'),()=>processOrder('ready',o.id))
  const who=q('.prep-student');who.tabIndex=0;who.role='button';who.ariaLabel='View details for '+c.name
- who.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();details(o)}}
+ who.onclick=e=>{e.stopPropagation();details(o)};who.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();details(o)}}
  if(blockedNotice(o)||o.note||o.issue&&!o.verdict)q('.prep-items').insertAdjacentHTML('afterend','<p class="kWarning">'+esc(blockedNotice(o)||o.note||'Issue reported')+'</p>')
  card.style.cursor='pointer';card.onclick=()=>details(o)
  })
@@ -1140,7 +1204,7 @@ function kitchen(){
  if(!upcoming)$('#workDate').innerHTML='<b>'+dayName(d)+'</b>'
  tools.innerHTML=''
  if(d===s.day&&!upcoming){
- const sent=s.orders.filter(o=>o.day===d&&o.status==='Dispatched'&&(slot===-1||slot===o.b)&&(!roomFilter||roomFilter===(o.room||grades(o).room)))
+ const sent=s.orders.filter(o=>Rules641.inScope(s,o)&&o.day===d&&o.status==='Dispatched'&&(slot===-1||slot===o.b)&&(!roomFilter||roomFilter===(o.room||grades(o).room)))
  if(sent.length){
    const bags=new Map()
    for(const o of sent){
@@ -1204,7 +1268,7 @@ function kitchen(){
  ids??=batch.map(r=>r.id)
  for(const ref of ids){
   const order=s.orders.find(r=>r.id===ref)
-  if(!order||order.day!==s.day||stage(order)!=='In Queue')throw Error('Review the selected orders.')
+  if(!order||!Rules641.inScope(s,order)||order.day!==s.day||stage(order)!=='In Queue')throw Error('Review the selected orders.')
   TDC.act(copy,{type:'prepare',id:ref})
  }
  }else{
@@ -1227,14 +1291,14 @@ function kitchen(){
 }
 function school(){
  const a=today(),paid=a.filter(o=>['Paid','Queued','Preparing','Ready','Collected','Delivered','Dispatched','Review','Absent','Missing'].includes(o.status))
- const numbers=[cash(paid.reduce((n,o)=>n+o.total-(o.refund||0)-s.breaks[o.b].fee,0)),a.filter(o=>stageLabel(o)==='In Queue').length,a.filter(o=>stageLabel(o)==='Preparing').length]
+ const numbers=[cash(paid.reduce((n,o)=>n+o.total-(o.refund||0)-(o.fee??s.breaks[o.b].fee),0)),a.filter(o=>stageLabel(o)==='In Queue').length,a.filter(o=>stageLabel(o)==='Preparing').length]
  const popular=s.menu.map((m,i)=>({i,...m,n:paid.reduce((v,o)=>v+o.lines.filter((l,j)=>l.i===i&&j!==o.refundLine).reduce((u,l)=>u+l.q,0),0)})).sort((a,b)=>b.n-a.n)
  all('.item-name').forEach((x,i)=>{const m=popular[i];if(!m)return
  set(x,m.n?m.name:'—');set(all('.item-stats')[i],m.n+' sold today');set(all('.item-price')[i],m.n?cash(m.price):'—')
  if(all('.item-img')[i])all('.item-img')[i].src=img(m.i)})
  txt('.panel-subtitle','Food sales over the last 7 days')
  const days=Array.from({length:7},(_,i)=>new Date(Date.parse(s.day)+(i-6)*86400000).toISOString().slice(0,10))
- const sales=days.map(d=>s.orders.filter(o=>o.day===d&&['Paid','Queued','Preparing','Ready','Collected','Delivered','Dispatched','Review','Absent','Missing'].includes(o.status)).reduce((v,o)=>v+o.total-(o.refund||0)-s.breaks[o.b].fee,0))
+ const sales=days.map(d=>s.orders.filter(o=>o.day===d&&['Paid','Queued','Preparing','Ready','Collected','Delivered','Dispatched','Review','Absent','Missing'].includes(o.status)).reduce((v,o)=>v+o.total-(o.refund||0)-(o.fee??s.breaks[o.b].fee),0))
  function bars(){all('.chart-bar-wrapper').forEach((x,i)=>{
  const bar=x.querySelector('.chart-bar');bar.style.height=100*sales[i]/Math.max(...sales,1)+'%';bar.classList.toggle('active',i===6);bar.title=cash(sales[i])
  set(x.querySelector('.chart-label'),days[i].slice(5));x.querySelector('.tooltip')?.remove()})}
@@ -1278,9 +1342,9 @@ function run(){
   if(sessionStorage[k]&&!s.staff.some(r=>r.code===sessionStorage[k]&&r.role===role&&!r.disabled&&!r.invitationPending))sessionStorage.removeItem(k)
  }
  handle($('#nextday'),()=>mutate({type:'nextDay'}));if(s.time!=='07:30'||s.offset)$('#simclock').parentElement.open=true
- const t=['09:00','09:45','11:30','12:15'].find(x=>x>s.time)
+ const t=s.breaks.flatMap(b=>[b.cut,b.service]).sort().find(x=>x>s.time)
  txt('#simclock',s.day+' · '+s.time);txt('#simadvance',t?'Advance to '+t:'Day complete')
- handle($('#simadvance'),advance);handle($('#simreset'),()=>{if(confirm('Restore fictional orders and balances?')){localStorage.removeItem("tdc:support:1");localStorage.removeItem(key);Object.keys(sessionStorage).filter(k=>k.startsWith("ops6:")||/^(workday|workbreak|seenT[0-9]+)$/.test(k)).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('tdc:break:2027-01-11');location.reload()}})
+ handle($('#simadvance'),advance);handle($('#simreset'),()=>{if(confirm('Restore fictional orders and balances?')){localStorage.removeItem("tdc:support:1");Object.keys(localStorage).filter(k=>k.startsWith("tdc:account:1:")||k.startsWith("tdc.print.")).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(key);Object.keys(sessionStorage).filter(k=>k.startsWith("ops6:")||/^(workday|workbreak|seenT[0-9]+)$/.test(k)).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('tdc:break:2027-01-11');location.reload()}})
  }
  if($('.menu-card')&& (manager||$('.orderButton')))menu()
  if(page===prefix+'cart')cart()
@@ -1295,7 +1359,7 @@ function run(){
  if(manager)all('.confirm-order').forEach(x=>x.remove())
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-window.addEventListener('storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return location.reload();const fresh=read();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else notice635('The selected child or saved orders changed in another tab. Reload before continuing.')})
+window.addEventListener('storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return location.reload();const fresh=read();if(page.startsWith("parent")&&JSON.stringify(familyIds(fresh))!==JSON.stringify(familyIds()))return location.reload();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else notice635('The selected child or saved orders changed in another tab. Reload before continuing.')})
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';')
 const btn=(text,cmd)=>'<button type="button" class="tdbtn" data-op="'+esc(cmd)+'">'+esc(text)+'</button>'
 const box=html=>'<div class="tdrow">'+html+'</div>'
@@ -1303,7 +1367,7 @@ const opt=(v,t,sel)=>'<option value="'+esc(v)+'" '+(v===sel?'selected':'')+'>'+e
 const dayName=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
 const picker=(id,items)=>'<select class="tdpick" id="'+id+'">'+items+'</select>'
 const studentPick=(id='tdchild')=>student?esc(child().name):
- '<select class="tdpick" id="'+id+'" aria-label="Choose child">'+s.students.map((x,i)=>x.parent===0?opt(i,x.name,s.active):'').join('')+'</select>'
+ '<select class="tdpick" id="'+id+'" aria-label="Choose child">'+s.students.map((x,i)=>familyIds().includes(i)?opt(i,x.name,s.active):'').join('')+'</select>'
 const scheduled=student?'studentpre-order.html':'parentpre-order.html'
 const inactive=role=>!s.staff.some(x=>x.role===role&&!x.disabled)
 const css=document.createElement('style')
@@ -1359,7 +1423,14 @@ function plan(weekly,quick=false){
  const id=()=>s.active+'-'+w,linesFor=()=>structuredClone(s.plans[id()]||[]).map(x=>({q:1,...x}))
  const url=(d='',b=0,edit='')=>menuPage+'?week='+w+'&day='+d+'&break='+b+'&edit='+edit
  const back=d=>scheduled+'?week='+w+'&day='+d+(weekly?'':view)
- const fee=a=>[...new Map(a.map(l=>[l.d+l.b,s.breaks[l.b].fee])).values()].reduce((n,v)=>n+v,0)
+ function fee(entries){
+  const subtotals=new Map()
+  for(const {d,b,i,q=1} of entries){
+   const group=d+'-'+b
+   subtotals.set(group,(subtotals.get(group)||0)+q*s.menu[i].price)
+  }
+  return [...subtotals.values()].reduce((total,subtotal)=>total+TDC.serviceFee(subtotal),0)
+ }
  const dates=days(w),focus=dates.includes(params.get('day'))?params.get('day'):dates.find(d=>d>=s.day)||dates[0]
  const labels=['Break 1 - Morning','Break 2 - Afternoon']
  const pics=['🌯','🌯','🍔','🧃','🍕','🍊','🥐','🌯','🍎','🥛','🥪','🍛','🍝','🌯','🥛','🍌','🥣','🍕','🥗','🍔','🌽','🍇','🥭','🥞','🥪']
@@ -1377,7 +1448,7 @@ function plan(weekly,quick=false){
  }
  css.textContent+='.tdmodal{margin:auto;width:min(540px,94vw);max-height:86vh;overflow:auto;color:#292929;border:0;border-radius:18px;padding:26px;background:white;line-height:1.6;box-shadow:0 14px 60px #0002}.tdmodal::backdrop{background:#17171770}.tdmodal h2{font-size:23px;font-weight:700}.tdmodal section{padding:12px 0;border-bottom:1px solid #eee}.tdmodal label{display:block;padding:5px 0}.tdmodal button,summary{cursor:pointer}.tdmodal input{accent-color:#b58b23}.tdmodal select{padding:9px;border:1px solid #ddd;border-radius:8px}.tdmodal .tdbtn{margin:12px 6px 0 0}.tdmodal button:disabled{opacity:.45}.tdmodal small{display:block;color:#745c23}.tdmodal .tdissue{font-size:14px}.tdmodal footer{position:static!important}.card-header-actions{flex-wrap:wrap}#orderItems summary{padding:9px 0;font-weight:600;font-size:14px}'
  const cost=a=>sum(a)+fee(a)
- const problems=l=>Ops.blocked(s,s.active,l.i)?'Blocked by parent':!Ops.open(s,l.d,l.b)?'Closed':Ops.left(s,l.d,l.b,l.i)<l.q?'Insufficient stock':''
+ const problems=l=>Ops.blocked(s,s.active,l.i)?'Restricted for this student':!Ops.open(s,l.d,l.b)?'Closed':Ops.left(s,l.d,l.b,l.i)<l.q?'Insufficient stock':''
  const byDate=a=>[...new Set(a.map(l=>l.d))].sort()
  const detail=a=>a.map(l=>'<div>'+s.breaks[l.b].name+' · '+l.q+' × '+esc(s.menu[l.i].name)+' <span class="tdissue">'+problems(l)+'</span></div>').join('')
  function checkout(a,finish,method,note=''){
@@ -1692,7 +1763,7 @@ function plan(weekly,quick=false){
  for(const l of rows){
  const item=row.cloneNode(true),q=sel=>item.querySelector(sel),o=l.o
  picture(q('img'),l.i)
- const warning=Ops.blocked(s,s.active,l.i)?'Blocked by parent':o?'':problems(l)
+ const warning=Ops.blocked(s,s.active,l.i)?'Restricted for this student':o?'':problems(l)
  q('.meal-type').innerHTML=labels[l.b]+' '+badge(warning?'Action Required · '+warning:o?state(o):'Saved for Later')
  set(q('.meal-name'),(l.q>1?l.q+' × ':'')+s.menu[l.i].name)
  const actions=q('.meal-actions')
@@ -1963,7 +2034,7 @@ function familyHistory(activeTab){
   const goods=o.lines.map(l=>[l.q+' × '+(l.name||s.menu[l.i].name),l.q*(l.price??s.menu[l.i].price)])
   const subtotal=goods.reduce((a,l)=>a+l[1],0)
   const fee=o.total-subtotal
-  const priced=fee>=0&&(fee===s.breaks[o.b].fee||o.lines.every(l=>l.price!=null))
+  const priced=fee>=0&&(fee===(o.fee??s.breaks[o.b].fee)||o.lines.every(l=>l.price!=null))
   const help=Ops.paid(o)&&!o.issue?btn('Need help with this order?  ›','issue:'+o.id):''
   const receipt=Ops.paid(o)||o.refund||o.status==='Refunded'?'<button class="hsPrint">Print demo receipt</button>':''
   const cancel=canCancel637(o)?'<button class="hsCancel">Cancel Order</button>':''
@@ -2140,16 +2211,16 @@ function reports(){
  const c=s.students[o.child]
  return (!$('#tdDay').value||o.day===$('#tdDay').value)&&(!$('#tdRoom').value||c.room===$('#tdRoom').value)&&(!$('#cases')?.checked||o.issue)&&[o.id,c.code,c.name,describe(o)].join(' ').toLowerCase().includes(q)
  })
- const paid=rows.filter(Ops.paid),sales=paid.reduce((t,o)=>t+o.total-(o.refund||0)-s.breaks[o.b].fee,0),fees=paid.reduce((v,o)=>v+s.breaks[o.b].fee,0)
+ const paid=rows.filter(Ops.paid),sales=paid.reduce((t,o)=>t+o.total-(o.refund||0)-(o.fee??s.breaks[o.b].fee),0),fees=paid.reduce((v,o)=>v+(o.fee??s.breaks[o.b].fee),0)
  const items=s.menu.map((m,i)=>({name:m.name,n:paid.reduce((n,o)=>n+o.lines.reduce((a,l,j)=>a+(l.i===i&&j!==o.refundLine?l.q:0),0),0),price:m.price,value:paid.reduce((v,o)=>v+o.lines.reduce((u,l,j)=>u+(l.i===i&&j!==o.refundLine?l.q*(l.price??m.price):0),0),0)})).filter(m=>m.n).sort((a,b)=>b.n-a.n)
  txt('#tdTotals',paid.length+' paid orders · Food sales '+cash(sales)+' · Refunds '+cash(rows.reduce((v,o)=>v+(o.refund||0),0))+(admin?' · Net TDC fees '+cash(fees):''))
- data=historyPage?rows.map(o=>[o.id+' · '+o.day,s.students[o.child].name,s.students[o.child].room,describe(o),cash(o.total),o.status,[o.issue,o.caseStatus,...(o.notes||[]),o.verdict,o.refund?cash(o.refund):''].filter(Boolean).join(' · ')]):admin?items.map(m=>[m.name,m.n,cash(m.value)]):paid.map(o=>[o.id,o.day,s.students[o.child].name,describe(o),s.students[o.child].room,cash(o.total-(o.refund||0)-s.breaks[o.b].fee)])
+ data=historyPage?rows.map(o=>[o.id+' · '+o.day,s.students[o.child].name,s.students[o.child].room,describe(o),cash(o.total),o.status,[o.issue,o.caseStatus,...(o.notes||[]),o.verdict,o.refund?cash(o.refund):''].filter(Boolean).join(' · ')]):admin?items.map(m=>[m.name,m.n,cash(m.value)]):paid.map(o=>[o.id,o.day,s.students[o.child].name,describe(o),s.students[o.child].room,cash(o.total-(o.refund||0)-(o.fee??s.breaks[o.b].fee))])
  body.innerHTML=data.map((row,i)=>'<tr>'+row.map((v,j)=>'<td>'+esc(v)+(historyPage&&j===6?actions(rows[i]):'')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="7">No matching records</td></tr>'
  if(!historyPage&&admin){
  all('.kpi-value').forEach((x,i)=>{x.removeAttribute('data-count');set(x,[items.reduce((n,m)=>n+m.n,0),cash(sales),cash(fees)][i])});set(all('.kpi-label')[2],'Net service fees')
  }else if(!historyPage){
  const cards=all('.chart-card')
- if(cards[0])cards[0].innerHTML='<h3>Food sales by day</h3>'+[...new Set(paid.map(o=>o.day))].map(d=>box(dayName(d)+' · '+cash(paid.filter(o=>o.day===d).reduce((n,o)=>n+o.total-(o.refund||0)-s.breaks[o.b].fee,0)))).join('')
+ if(cards[0])cards[0].innerHTML='<h3>Food sales by day</h3>'+[...new Set(paid.map(o=>o.day))].map(d=>box(dayName(d)+' · '+cash(paid.filter(o=>o.day===d).reduce((n,o)=>n+o.total-(o.refund||0)-(o.fee??s.breaks[o.b].fee),0)))).join('')
  if(cards[1])cards[1].innerHTML='<h3>Most ordered</h3>'+items.slice(0,5).map(m=>box(m.name+' · '+m.n+' units')).join('')
  }
  }
@@ -2241,7 +2312,8 @@ function initCart(){
  window.refreshBadge=refresh
  const sync=()=>{refresh();if(page.endsWith('dashboard'))window.dispatchEvent(new Event('balancechange'))}
  function paint(method){
- const {items,b,d,key}=familySlot(s),amount=sum(items)+(items.length?s.breaks[b].fee:0)
+ const {items,b,d,key}=familySlot(s),subtotal=sum(items)
+ const fee=items.length?TDC.serviceFee(subtotal):0,amount=subtotal+fee
  const heading=esc(child().name)+(d?' · '+dayName(d)+' · Break '+(b+1):' · Closed')
  drawer.innerHTML='<button class="exit" aria-label="Close cart">×</button><h2>Quick order cart</h2><p>'+heading+'</p>'
  drawer.firstChild.onclick=()=>drawer.close()
@@ -2260,7 +2332,7 @@ function initCart(){
  })
  drawer.append(el)
  }
- drawer.insertAdjacentHTML('beforeend','<p>Service fee · '+cash(s.breaks[b].fee)+'</p><h3>Total · '+cash(amount)+'</h3><p>Wallet available · '+cash(TDC.available(s,s.active))+'</p>')
+ drawer.insertAdjacentHTML('beforeend','<p>Service fee · '+cash(fee)+'</p><h3>Total · '+cash(amount)+'</h3><p>Wallet available · '+cash(TDC.available(s,s.active))+'</p>')
  function action(text,fn){
  const button=document.createElement('button');button.className='cartAction';button.textContent=text;button.onclick=fn;drawer.append(button)
  }
@@ -2466,24 +2538,25 @@ function integrations(){
  <div class="prefContact" id="contact"><label>Mobile number<input type="tel" required minlength="7" maxlength="24" value="${esc(prefs.phone||'+971 (55) 012-3456')}"></label><span>Verified</span></div>
  ${alerts.map((label,i)=>'<label class="prefLine">'+label+'<input type="checkbox" role="switch" '+((prefs.flags?.[i]??i!==2)?'checked':'')+'></label>').join('')}
  <p>Demo only. No messages are sent.</p></section>
- ${student?'':'<section id="limits"><h2>Daily spending limits</h2><p>Set a daily limit per child. Enter 0 for no limit.</p>'+s.students.slice(0,2).map(c=>'<label class="prefLimit">'+esc(c.name)+' · '+esc(c.room)+'<span>AED<input required type="number" min="0" step="0.01" value="'+((c.cap||0)/100).toFixed(2)+'"></span></label>').join('')+'</section>'}</div>
+ ${student?'':'<section id="limits"><h2>Daily spending limits</h2><p>Set a daily limit per child. Enter 0 for no limit.</p>'+familyIds().map(i=>s.students[i]).map(c=>'<label class="prefLimit">'+esc(c.name)+' · '+esc(c.room)+'<span>AED<input required type="number" min="0" step="0.01" value="'+((c.cap||0)/100).toFixed(2)+'"></span></label>').join('')+'</section>'}</div>
  <div class="prefSave"><output role="status"></output><button>Save settings</button></div></form>`
  if(!student){
- const children=s.students.slice(0,2)
- let managed=location.hash==='#food-1'&&children.length>1?1:0,only=false,showAll=false
+ const children=familyIds().map(i=>s.students[i])
+ let managed=familyIds().find(i=>location.hash==='#food-'+i)??familyIds()[0],only=false,showAll=false
  panel.insertAdjacentHTML('beforeend','<section class="foodRules"><h2>Food blacklist</h2><p>Changes save automatically and apply to new orders only.</p><div class="ruleChildren">'+
- children.map((c,i)=>'<button id="food-'+i+'" type="button">'+esc(c.name)+'<span></span></button>').join('')+
+ children.map((c,i)=>'<button id="food-'+familyIds()[i]+'" type="button">'+esc(c.name)+'<span></span></button>').join('')+
  '</div><div class="ruleTools"><input type="search" aria-label="Search menu items" placeholder="Search menu items"><div><button type="button">All items</button><button type="button">Blocked items</button></div></div><p role="status"></p><div class="ruleRows"></div><button class="ruleMore" type="button">View all</button></section>')
  const rules=panel.querySelector('.foodRules'),list=rules.querySelector('.ruleRows'),search=rules.querySelector('input'),more=rules.querySelector('.ruleMore')
  function refreshRules(){
   rules.querySelectorAll('.ruleChildren button').forEach((el,i)=>{
-   el.setAttribute('aria-pressed',i===managed)
-   el.querySelector('span').textContent=s.menu.filter((_,j)=>Ops.blocked(s,i,j)).length+' blocked'
+   el.setAttribute('aria-pressed',familyIds()[i]===managed)
+   el.querySelector('span').textContent=s.menu.filter((_,j)=>Ops.blocked(s,familyIds()[i],j)).length+' blocked'
   })
   rules.querySelectorAll('.ruleTools button').forEach((el,i)=>el.setAttribute('aria-pressed',!!i===only))
   const matches=s.menu.map((m,i)=>({m,i})).filter(({m,i})=>(!only||Ops.blocked(s,managed,i))&&m.name.toLowerCase().includes(search.value.toLowerCase().trim()))
   list.innerHTML=matches.slice(0,showAll?matches.length:8).map(({m,i})=>{
    const blocked=Ops.blocked(s,managed,i)
+   if(s.students[managed].medicalItems?.includes(i))return '<button type="button" disabled><span>'+esc(m.name)+'<small>Medical restriction · Contact the school</small></span></button>'
    return '<button type="button" role="switch" aria-label="Block '+esc(m.name)+'" aria-checked="'+blocked+'" data-meal="'+i+'"><span>'+esc(m.name)+'<small>'+(blocked?'Blocked':'Allowed')+'</small></span><i aria-hidden="true"></i></button>'
   }).join('')||'<p>'+(search.value?'No matching meals.':'No blocked meals.')+'</p>'
   more.hidden=showAll||matches.length<=8
@@ -2491,7 +2564,7 @@ function integrations(){
   const conflicts=s.orders.filter(o=>o.child===managed&&o.day>=s.day&&!Ops.historyGroup(o)&&o.lines.some(l=>Ops.blocked(s,managed,l.i)))
   rules.querySelector('p[role=status]').textContent=conflicts.length?'Existing orders with blocked items remain unchanged. '+conflicts.map(o=>'#'+o.id).join(', '):''
  }
- rules.querySelectorAll('.ruleChildren button').forEach((el,i)=>el.onclick=()=>{managed=i;showAll=false;refreshRules()})
+ rules.querySelectorAll('.ruleChildren button').forEach((el,i)=>el.onclick=()=>{managed=familyIds()[i];showAll=false;refreshRules()})
  rules.querySelectorAll('.ruleTools button').forEach((el,i)=>el.onclick=()=>{only=!!i;showAll=false;refreshRules()})
  search.oninput=()=>{showAll=false;refreshRules()}
  more.onclick=()=>{showAll=true;refreshRules();list.querySelectorAll('button')[8]?.focus()}
@@ -2505,7 +2578,7 @@ function integrations(){
   catch(error){rules.querySelector('p[role=status]').textContent=error.message}
  }
  refreshRules()
- if(/^#food-[01]$/.test(location.hash))rules.scrollIntoView({block:'center'})
+ if(/^#food-[0-9]+$/.test(location.hash))rules.scrollIntoView({block:'center'})
  }
  const phone=panel.querySelector('input[type=tel]')
  const verify=()=>{const ok=phone.value==='+971 (55) 012-3456';const badge=panel.querySelector('.prefContact span');badge.textContent=ok?'✓ Verified':'Unverified';badge.classList.toggle('pending',!ok)}
@@ -2530,7 +2603,7 @@ function integrations(){
  if(!/^[+0-9 ()-]{7,24}$/.test(phone.value)){set(panel.querySelector('output'),'Enter a valid phone number');return}
  next.alertPrefs??={}
  next.alertPrefs[id]={phone:phone.value,flags:all('#preferences .prefLine input[type=checkbox]').map(el=>el.checked)}
- if(!student)all('.prefLimit input').forEach((el,i)=>next.students[i].cap=Math.round(+el.value*100))
+ if(!student)all('.prefLimit input').forEach((el,i)=>next.students[familyIds()[i]].cap=Math.round(+el.value*100))
  try{write(next,false);savedFields=readFields();updateSave()}catch(error){notice635(error.message)}
  }
  }
@@ -2590,7 +2663,7 @@ function integrations(){
  if(cmd==='ledger')walletActivity635()
  if(cmd==='cancel')confirm637([s.orders.find(x=>x.id===id)],()=>mutate({type:'cancel',id}))
  if(cmd==='edit'){
- const n=prompt('Choose a meal number\n'+s.menu.map((x,j)=>(j+1)+' · '+x.name+' · '+cash(x.price+s.breaks[o.b].fee)).join('\n'))
+ const n=prompt('Choose a meal number\n'+s.menu.map((x,j)=>(j+1)+' · '+x.name+' · '+cash(x.price+TDC.serviceFee(x.price))).join('\n'))
  if(n&&s.menu[+n-1])mutate({type:'edit',id,i:+n-1})
  }
  if(cmd==='issue'){

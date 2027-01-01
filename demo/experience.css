@@ -1,0 +1,42 @@
+/* Keep shared chrome stationary on legacy, same-origin document transitions. */
+@keyframes tdcEnter {from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes tdcModal {from{opacity:.2;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+@media screen and (prefers-reduced-motion:no-preference) {
+ body:not(.smShell)>main:only-of-type{animation:tdcEnter .2s ease-out}
+ dialog[open]{animation:tdcModal .2s ease-out}
+ button:not(:disabled):active{scale:.98;transition:scale .1s}
+ .smShell .smRail nav a{transition:color .15s,background-color .15s}
+ .smPanel,.smPage main article,.smPage main .smList,.smPage main .smDetail{animation:tdcEnter .15s ease-out}
+}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
+@media print{.smShell :is(.smRail,.smMobile,.smBar){display:none!important}}
+body.smPage main> #tdc-set{max-width:1260px;margin:auto}
+body.smPage #tdc-set .accountPanel{min-width:0}
+body.smPage #tdc-set h1{font-size:28px}
+body.smPage #tdc-set .toggle{min-height:26px;padding:3px}
+body.smPage #tdc-set .row{margin:0}
+body.smPage #tdc-set .bar{padding:0}
+body.smPage #tdc-set .access article .bar{padding-bottom:12px}
+body.smPage #tdc-set nav{position:static}
+body.smPage #tdc-set nav button{box-shadow:none}
+body.smPage #tdc-set .grid{margin-inline:0}
+body.smPage #tdc-set .control{padding:0}
+body.smPage #tdc-set button:not([disabled]){cursor:pointer}
+body.smPage #tdc-set .week span{font-weight:500}
+body.smPage #tdc-set summary{cursor:pointer}
+body.smPage #tdc-set dialog .row{padding:12px 0}
+body.smPage #tdc-set .wrap{width:auto}
+body.smPage #tdc-set .idcard{max-width:360px}
+body.smPage #tdc-set .idcard+button{margin-top:10px}
+body :is(dialog.d642,.st-dialog .st-body) input[type=checkbox],body.smShell :is(.smPage,main) input[type=checkbox],body main :is(.selection642,.bulk637,.kReady,.sent627,.choosing642) input[type=checkbox]{
+ appearance:none;width:19px;height:19px;flex:none;border:1.5px solid #a5a298;background:white;border-radius:6px;vertical-align:middle;cursor:pointer
+}
+body :is(dialog.d642,.st-dialog .st-body) input[type=checkbox]:checked,body.smShell main input[type=checkbox]:checked,body main :is(.selection642,.bulk637,.kReady,.sent627,.choosing642) input[type=checkbox]:checked{
+ background:#937223 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10l4 4 8-9' stroke='white' stroke-width='2.4' fill='none'/%3E%3C/svg%3E") center/17px no-repeat;border-color:#937223
+}
+body main :is(.selection642,.bulk637) button.select642[aria-pressed]{border:1px solid #cab578;background:#fff;color:#725719;font-size:14px;border-radius:10px;gap:7px}
+body main :is(.selection642,.bulk637) button.select642[aria-pressed]:before{content:'✓';display:inline-grid;place-items:center;width:15px;height:15px;border:1.5px solid;border-radius:5px;font-size:12px}
+body main :is(.selection642,.bulk637) button.select642[aria-pressed=true]{border-color:#bcb9ae;background:#f9f9f7;color:#494841}
+body main :is(.selection642,.bulk637) button.select642[aria-pressed=true]:before{content:'×';font-size:20px;border:0;line-height:15px}
+body main :is(.selection642,.bulk637) button.select642[aria-pressed]:hover{background:#fcf5df}
+@media(forced-colors:active){input[type=checkbox]{appearance:auto!important}}

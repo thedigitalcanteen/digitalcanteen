@@ -49,7 +49,7 @@
  function draw(){
   const s=JSON.parse(localStorage.getItem(TDC.key))||TDC.seed()
   if(!container.isConnected)return
-  container.innerHTML=here==='parentschildren.html'?'<h1>Children</h1><p>'+safe(s.school)+' · Week of '+date(Ops.schoolDays[Math.floor(Ops.schoolDays.indexOf(s.day)/5)*5]||s.day)+'</p><div class="profiles">'+s.students.slice(0,2).map((c,i)=>card(s,c,i)).join('')+'</div>':account(s)
+  container.innerHTML=here==='parentschildren.html'?'<h1>Children</h1><p>'+safe(s.school)+' · Week of '+date(Ops.schoolDays[Math.floor(Ops.schoolDays.indexOf(s.day)/5)*5]||s.day)+'</p><div class="profiles">'+s.students.map((c,i)=>c.parent===(s.account??0)&&!c.disabled&&Rules641.inScope(s,c)?card(s,c,i):'').join('')+'</div>':account(s)
  }
  container.onclick=e=>{
   const a=e.target.closest('[data-child]')

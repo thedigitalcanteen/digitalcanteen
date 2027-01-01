@@ -48,6 +48,10 @@ function familyMenu(host,source){
     label.className='mealSwitch'
     label.innerHTML='<input type="checkbox"><span></span>Blacklisted'
     const toggle=label.firstChild
+    if(s.students[s.active]?.medicalItems?.includes(i)){
+     label.textContent='Medical restriction'
+     row.append(label);rows.append(row);continue
+    }
     toggle.checked=blocked;toggle.dataset.restrict=i
     toggle.setAttribute('aria-label','Blacklisted · '+m.name)
     toggle.onchange=()=>{toggle.checked=blocked;restrict(i,blocked,toggle)}

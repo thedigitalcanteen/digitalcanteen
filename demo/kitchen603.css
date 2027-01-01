@@ -633,3 +633,20 @@ body dialog.op624.flow71 .rows637 summary:before{content:'▸'}
 body dialog.op624.flow71 .rows637 details[open] summary:before{content:'▾'}
 body .mode624 button.addOrder641{background:#fff;color:#514116;border:1px solid #c1a24e}
 @media(max-width:660px){body main .mode624{flex-wrap:wrap}body main .mode624>div{flex:1 1 100%}body main .mode624>button{flex:1;min-height:40px}}
+
+/* Deliberate stage selection. Reserve space for the check without showing it. */
+body main .selection642{display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:100%}
+body main :is(.selection642,.bulk637) .select642{appearance:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border:1px solid #dbc379;color:#755611;background:#fff8de;min-height:42px;border-radius:9px;padding:8px 12px;font:600 14px/1.3 Inter,sans-serif;transition:background .3s,border-color .3s}
+body main .selection642 .select642[hidden],body main :is(.kReady,.sent627):not(.choosing642) .bulk637>:not(:first-child){display:none!important}
+body main :is(.selection642,.bulk637) .select642:is(:hover,[aria-pressed=true]){background:#ffefbc;border-color:#c5a249}
+body main :is(.selection642,.bulk637) .select642:disabled{opacity:.55;cursor:default}
+body main .bulk637 .clear642,body main .selection642 .clearPrep637{color:#66562f;background:white;border-color:#e2dccb}
+body main .selectable642{cursor:pointer}
+body main :is(.stage630,.sent627):not(.choosing642) :is(.pickPrep637,.classPick637,.sent626) input[type=checkbox],body main :is(.pickPrep637,.classPick637,.sent626) input[type=checkbox]:disabled{visibility:hidden}
+body main .sent627 .sent626:has(input:checked){background:#fffae6;border-color:#c7a446}
+body main .count642{font-weight:600;color:#78591a}
+body main .bulk637{justify-content:flex-start;gap:8px}
+body main .bulk637>button:last-child{margin-left:auto}
+body main .bulk637>button:first-child:disabled{display:none}
+body main .selection642 .action-link{max-width:100%;white-space:normal;text-align:center;box-sizing:border-box}
+@media(max-width:560px){body main .selection642 .select642,body main .selection642 .action-link{font-size:13px!important;padding:7px 8px!important}}

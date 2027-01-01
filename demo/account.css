@@ -1,0 +1,86 @@
+/* UI-ACCOUNT-001. Public header affordance, compact on smaller shells. */
+body button.tdcAccountShortcut{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:9px;
+ margin:0;padding:0!important;flex:0 0 auto;border:1px solid #d6bd7a!important;
+ background:#fbf5e6!important;color:#553f13!important;border-radius:28px!important;
+ width:42px!important;height:42px!important;min-height:0!important;min-width:0!important;
+ font:600 13px/1.2 Arial,sans-serif;cursor:pointer;
+}
+body button.tdcAccountShortcut :is(.tdcAccountInitials,.tdcAccountText){margin:0;color:inherit;line-height:1.2;font-size:13px}
+body button.tdcAccountShortcut .tdcAccountInitials{
+ display:grid;place-items:center;border-radius:50%;overflow:hidden;
+ background:#f8efd2;color:#705414;width:34px;height:34px;font-weight:bold
+}
+body button.tdcAccountShortcut img{height:100%;width:100%;object-fit:cover}
+body button.tdcAccountShortcut .tdcAccountText{display:none}
+body .smBar button.tdcAccountShortcut{background:#423e34!important;color:white!important;border-color:#877a56!important}
+body button.tdcAccountShortcut:hover{border-color:#b18a33!important;box-shadow:0 0 0 3px #b18a3325}
+@media(min-width:761px){
+ body .smBar button.tdcAccountShortcut,body.manager630 header button.tdcAccountShortcut{
+  width:auto!important;height:46px!important;padding:5px 13px 5px 6px!important
+ }
+ body .smBar button.tdcAccountShortcut .tdcAccountText,body.manager630 header button.tdcAccountShortcut .tdcAccountText{display:inline}
+}
+@media(max-width:420px){
+ body .familyBrand button.tdcAccountShortcut,body header button.tdcAccountShortcut{width:38px!important;height:38px!important}
+}
+@media(max-width:1024px){
+ body.tdAdmin main:has(>.tdTop) :is(header,.header-row,.header-section) button.tdcAccountShortcut{display:none!important}
+}
+@media(min-width:1025px){
+ body.tdAdmin main>.header-section:has(.tdcAccountShortcut){position:relative;padding-right:56px}
+ body.tdAdmin main>.header-section>.tdcAccountShortcut{position:absolute;top:0;right:0}
+}
+@media print{body button.tdcAccountShortcut,tdc-account{display:none!important}}
+
+/* Shared scoped surface for the popup and the inline My Account panel. */
+:host{color-scheme:light;color:#302f2b;font:14px/1.42 Arial,sans-serif}
+:host *{box-sizing:border-box}
+:host dialog,:host .panel{
+ background:white;color:#302f29;border:1px solid #e5e2da;border-radius:20px;padding:0;
+ width:min(445px,94vw);margin:auto;max-height:94vh;max-height:94dvh;box-shadow:0 24px 75px #17140c33;
+}
+:host dialog::backdrop{background:#18171166;backdrop-filter:blur(2px)}
+:host .panel{width:100%;max-height:none;box-shadow:none;overflow-wrap:anywhere}
+:host form{display:flex;flex-direction:column;max-height:93vh;max-height:93dvh}
+:host h2,:host h3{font-weight:650;letter-spacing:-.025em;margin:0}
+:host h2{font-size:21px}
+:host h3{font-size:16px}
+:host p{margin:0}
+:host small{display:block;color:#696860;font-size:12.5px;margin-top:3px}
+:host .title,:host .person,:host .actions{display:flex;align-items:center;gap:12px;justify-content:space-between}
+:host .title,:host .actions{flex:none;padding:15px 22px;border-bottom:1px solid #ebe9e2}
+:host .body{padding:18px 22px;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
+:host .avatar{display:grid;place-items:center;border-radius:50%;width:58px;height:58px;background:#f0de9f;color:#705414;font-weight:bold;font-size:19px;flex:none;overflow:hidden}
+:host .avatar img{width:100%;height:100%;object-fit:cover}
+:host .person{justify-content:start;padding:14px;background:#fcf7e7;border-radius:14px;overflow-wrap:anywhere}
+:host .person div,:host .entry div{min-width:0}
+:host .entry{padding:14px 0;border-bottom:1px solid #edeae2;display:flex;align-items:center;gap:13px}
+:host .entry:last-child{border:0;padding-bottom:0}
+:host svg{stroke:#977526;fill:none;stroke-width:1.7;stroke-linejoin:round;width:18px;height:18px;flex:none}
+:host button,:host input,:host select{font:600 13px Arial;color:inherit;background:white;border:1px solid #dedbd1;border-radius:10px;padding:10px 14px;min-height:41px}
+:host button{cursor:pointer;transition:background .15s,transform .15s}
+:host button:hover{background:#fcf6e2;border-color:#c7a74d}
+:host button:active{transform:scale(.98)}
+:host .x{padding:0;min-width:40px;min-height:40px;font:23px Arial;border:0;background:#f6f6f3}
+:host .link{padding:0;border:0;background:transparent;color:#775710}
+:host .body .link{margin-left:auto;flex:none}
+:host .actions{border-top:1px solid #ebe9e2;border-bottom:0;justify-content:end;flex-wrap:wrap;gap:8px}
+:host .gold{background:linear-gradient(110deg,#d8b761,#f0dfa5);border-color:#cdaa4f;color:#33280e}
+:host .sign{color:#9b3927;margin-right:auto}
+:host label{display:block;margin-bottom:12px;font-weight:600}
+:host input,:host select{display:block;width:100%;margin-top:5px;font:16px Arial;min-height:44px}
+:host select{appearance:none;padding-right:34px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='9'%3E%3Cpath d='m2 2 5.5 5L13 2' fill='none' stroke='%2379653d' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center}
+:host .editgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+:host .editgrid>*{min-width:0}
+:host .error{color:#a03e22}
+:host .message{color:#705414}
+:host .error:not(:empty),:host .message:not(:empty){padding:0 22px 12px}
+@media(max-width:690px){
+ :host .body,:host .actions,:host .title{padding:12px 15px}
+ :host .editgrid{display:block}
+ :host button{min-height:44px}
+ :host .person{padding:10px}
+ :host .avatar{width:44px;height:44px;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){:host button{transition:none}}

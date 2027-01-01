@@ -1,3 +1,4 @@
+@import url("controls633.css?v=643");
 :host{font:15px/1.45 Inter,Arial,sans-serif;color:#292923}*{box-sizing:border-box}
 dialog{width:min(540px,94vw);max-height:92dvh;margin:auto;border:0;border-radius:20px;padding:0;color:inherit;box-shadow:0 24px 70px #14130836}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#16181170}
@@ -15,3 +16,27 @@ input,textarea{width:100%}.search{position:relative}.search svg{position:absolut
 .gold{background:linear-gradient(115deg,#dbb953,#f1dc92);border-color:#d2b151}.danger{background:#aa382e;color:white;border-color:#aa382e}.danger:hover:not(:disabled){background:#852820}
 [role=alert]{padding:10px 22px;background:#fff1eb;color:#983428}.toast{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);z-index:99999;padding:14px 20px;background:#262621;color:#fff;border-radius:12px;width:max-content;max-width:90vw}
 @media(max-width:540px){header,section,footer{padding:14px}button{padding:10px;font-size:14px}h2{font-size:19px}.badge{padding:9px}.summary{flex-wrap:wrap}.list{max-height:34dvh}input,textarea{font-size:16px}}
+dialog :is(select,textarea){display:block;width:100%;min-width:0;max-width:100%;font:inherit;box-sizing:border-box;resize:vertical;padding:10px 12px;border-radius:10px;transition:border-color .24s,box-shadow .24s}
+dialog select{min-height:44px}dialog label[for=reason]{margin-top:12px}dialog section{min-width:0;overflow-wrap:anywhere}
+.review{width:min(590px,95vw);max-height:95dvh}
+.review .badge{display:none}
+.review header,.review footer{padding-block:13px}
+.review .close{color:#896823}
+.review .summary{background:linear-gradient(105deg,#fcf7e4,#f8f5e9)}
+.review .summary>strong,.orderTotal b{font-size:18px}
+.breakSummary{margin:14px 0}
+.breakSummary .line{border:none;padding:5px 0}
+.breakSummary .line.breakTitle{background:#f5f5f4;padding:7px 10px;border-radius:8px;margin-bottom:3px}
+.breakSummary .line>:last-child,.orderTotal b{white-space:nowrap}
+.breakSummary .fee{color:#65655e;font-size:14px}
+.orderTotal{border-top:1px solid #eaeae4;border-bottom:0;padding:12px 0 0}
+.review .confirm{font-weight:400;margin:12px 0}
+.review .confirm input{margin:0;align-self:flex-start}
+.review .choices button[aria-pressed=true]{color:#815f19;background:#fcf6e2}
+.review p{margin:8px 0}
+@media(max-width:420px){
+ .review header,.review footer,.review section{padding:11px 13px}
+ .review .summary{padding:11px}
+ .breakSummary .line{font-size:13px}
+ .review footer button{padding-inline:10px}
+}

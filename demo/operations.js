@@ -3,7 +3,7 @@
 const demand=(ok,message)=>{if(!ok)throw Error(message)}
 const day=n=>new Date(Date.UTC(2027,0,11+n)).toISOString().slice(0,10)
 const schoolDays=Array.from({length:19},(_,i)=>day(i)).filter((_,i)=>i%7<5)
-const blocked=(s,c,i)=>!!s.students[c]?.blockedItems?.includes(i)
+const blocked=(s,c,i)=>!!s.students[c]?.blockedItems?.includes(i)||!!s.students[c]?.medicalItems?.includes(i)
 function checkItem(s,c,i){
  demand(s.menu[i]&&(!root.Rules641||root.Rules641.inScope(s,s.menu[i])),'Meal unavailable.')
  demand(!blocked(s,c,i),s.menu[i].name+' is blocked for '+s.students[c].name+'. Remove it to continue.')
@@ -15,7 +15,8 @@ const left=(s,d,b,i)=>TDC.offered(s,d,b,i)?stock(s,d,b,i)-committed(s,d,b,i):0
 function checkStudent(s,c,student){const x=s.students[c];demand(x&&!x.disabled,'Student inactive. Contact the School Manager.')}
 function limit(s,c,d,v){const cap=s.students[c].cap;demand(!cap||v+s.orders.filter(o=>o.day===d&&o.child===c&&(!root.Rules641||root.Rules641.inScope(s,o))&&(!['Refunded','Cancelled'].includes(o.status)||['Refund Pending','Cash review'].includes(o.financialStatus))).reduce((n,o)=>n+o.total-(o.refund||0),0)<=cap,'Daily limit exceeded for '+d)}
 function event(s,o,kind,amount=0){s.log.push({id:o.id,child:o.child,at:s.day+' '+s.time,kind,amount})}
-function open(s,d,b){return schoolDays.includes(d)&&(d>s.day||d===s.day&&s.time<s.breaks[b].cut)}
+function open(s,d,b){return !TDC.paused(s)&&!TDC.serviceClosed(s,d)&&beforeCutoff(s,d,b)}
+function beforeCutoff(s,d,b){return schoolDays.includes(d)&&(d>s.day||d===s.day&&s.time<s.breaks[b].cut)}
 function stage(s,o){
  if(o.status==='Reserved')return o.day>s.day?'Scheduled':o.prep||'In Queue'
  return ({Queued:'In Queue',Paid:'In Queue'})[o.status]||o.status
@@ -35,13 +36,18 @@ function releasePrep(s,o){
 const reasons=Object.freeze(['Remaining meals delayed','Break time approaching','Staggered classroom delivery','Requested by school staff','Meal availability issue','Other operational reason'])
 function dispatchable(s,o){
  const lines=o.lines.filter((l,i)=>i!==o.refundLine)
- return stage(s,o)==='Ready'&&!o.dispatchedAt&&!o.dispatchBatch&&!o.blocked&&!s.students[o.child]?.disabled&&
+ return !o.dietaryReview&&(!root.Rules641||root.Rules641.inScope(s,o))&&stage(s,o)==='Ready'&&!o.dispatchedAt&&!o.dispatchBatch&&!o.blocked&&!s.students[o.child]?.disabled&&
   lines.length>0&&!lines.some(l=>blocked(s,o.child,l.i))
 }
 function nextBatch(s,o){
  const room=o.room||s.students[o.child].room
- return 1+s.orders.reduce((n,r)=>r.day===o.day&&r.b===o.b&&(r.room||s.students[r.child].room)===room?
+ return 1+s.orders.reduce((n,r)=>(!root.Rules641||root.Rules641.inScope(s,r))&&r.day===o.day&&r.b===o.b&&(r.room||s.students[r.child].room)===room?
   Math.max(n,r.dispatchBatch||(r.dispatchedAt||r.status==='Dispatched'?1:0)):n,0)
+}
+const outcomes={Returned:'Meal returned',Absent:'Student absent',Missing:'Missing meal',Incorrect:'Incorrect meal',Damaged:'Damaged meal',Other:'Other'}
+function handoverStarted(s,d,b){
+ return s.orders.some(r=>r.day===d&&r.b===b&&(!root.Rules641||root.Rules641.inScope(s,r))&&
+  (r.dispatchedAt||r.dispatchBatch||r.collected||r.fulfilment||['Dispatched','Collected','Delivered','Missing','Absent','Incorrect','Damaged'].includes(r.status)))
 }
 function change(s,a){
  const o=s.orders.find(x=>x.id===a.id),c=s.active,x=s.students[c]
@@ -56,6 +62,7 @@ function change(s,a){
  case 'nextDay':{
  const d=schoolDays.find(k=>k>s.day);demand(d,'End of the three demo weeks. Reset to replay.')
  TDC.act(s,{type:'advance',time:'18:00'})
+ demand(!s.orders.some(r=>r.day===s.day&&r.status==='Reserved'&&(!rules||rules.inScope(s,r))),'Review outstanding reservations before continuing to the next day.')
  s.orders.filter(r=>r.day===s.day&&['Paid','Queued','Ready','Preparing','Dispatched'].includes(r.status)).forEach(r=>{r.status='Review';event(s,r,'Review')})
  s.stock=s.stock.map((row,b)=>row.map((_,i)=>stock(s,d,b,i)));s.day=d;s.offset=schoolDays.indexOf(d);s.period=0;s.time='07:30';s.baskets={};break}
  case 'draft':s.plans[id]=a.entries;break
@@ -84,16 +91,19 @@ function change(s,a){
  if(old)old.q+=q;else lines.push({i,q})
  }
  for(const {d,b,lines} of groups.values()){
- let total=s.breaks[b].fee
+ let subtotal=0
  for(const {i,q} of lines){
  demand(left(s,d,b,i)>=q,d+' · '+s.menu[i].name+' has insufficient stock.')
- total+=s.menu[i].price*q
+ subtotal+=s.menu[i].price*q
  }
+ const fee=TDC.serviceFee(subtotal)
+ const total=subtotal+fee
+ demand(Number.isSafeInteger(total),'Check the order amount.')
  demand(method==='card'||TDC.available(s,c)>=total,'Insufficient available balance. Top up or remove a meal.')
  limit(s,c,d,total)
  const r=replacing?o:{id:'T'+(++s.serial),day:d,child:c,b,scheduled:true,newOrder:true}
  lines.forEach(l=>Object.assign(l,{price:s.menu[l.i].price,name:s.menu[l.i].name}))
- Object.assign(r,{method,lines,item:lines[0].i,total,status:'Reserved'})
+ Object.assign(r,{method,lines,item:lines[0].i,total,fee,status:'Reserved'})
  if(!replacing&&method==='card')r.card=a.card||'demo-once'
  if(!replacing)s.orders.push(r)
  event(s,r,'Reserved',total)
@@ -106,12 +116,13 @@ function change(s,a){
  checkItem(s,c,a.i)
  releasePrep(s,o);o.status='Cancelled'
  demand(left(s,o.day,o.b,a.i)>0,'Replacement sold out. Original kept.')
- const total=s.menu[a.i].price+s.breaks[o.b].fee
+ const fee=TDC.serviceFee(s.menu[a.i].price)
+ const total=s.menu[a.i].price+fee
  demand(o.method==='card'||TDC.available(s,c)>=total,'Insufficient funds. Original kept.')
  limit(s,c,o.day,total);event(s,o,'Released',o.total)
- Object.assign(o,{item:a.i,lines:[{i:a.i,q:1,price:s.menu[a.i].price,name:s.menu[a.i].name}],total,status:'Reserved'});event(s,o,'Reserved',total);if(rules)rules.familyEvent(s,o,{...a,type:'replace',before});break}
+ Object.assign(o,{item:a.i,lines:[{i:a.i,q:1,price:s.menu[a.i].price,name:s.menu[a.i].name}],total,fee,status:'Reserved'});event(s,o,'Reserved',total);if(rules)rules.familyEvent(s,o,{...a,type:'replace',before});break}
  case 'cancel':
- demand(o&&o.child===c&&o.status==='Reserved'&&open(s,o.day,o.b),'The cancellation deadline has passed.')
+ demand(o&&o.child===c&&o.status==='Reserved'&&beforeCutoff(s,o.day,o.b),'The cancellation deadline has passed.')
  releasePrep(s,o);o.status='Cancelled';event(s,o,'Released',o.total);if(rules&&!a.replacing)rules.familyEvent(s,o,{...a,before});break
  case 'fund':
  demand(!x.disabled,'Student inactive.')
@@ -121,7 +132,7 @@ function change(s,a){
  demand(typeof a.on==='boolean','Choose a distribution method.')
  for(const d of schoolDays.filter(d=>d>=s.day)){
  s.breaks.forEach((br,b)=>{
- if(s.orders.some(r=>r.day===d&&r.b===b&&['Dispatched','Collected','Delivered','Missing','Absent','Incorrect','Damaged'].includes(r.status)))return
+ if(handoverStarted(s,d,b))return
  s.delivery[d+'-'+b]=a.on
  })
  }
@@ -131,15 +142,42 @@ function change(s,a){
  s.delivery[s.day+'-'+a.b]=a.on;break
  case 'confirmBags':{
  demand(a.day===s.day&&a.groups?.length,'Review the selected bags.')
- const actor=s.staff.find(x=>x.code===a.employee&&!x.disabled&&!x.invitationPending&&['Kitchen Staff','Canteen Manager'].includes(x.role))
- demand(actor,'Choose an active staff account.')
+ const employee=s.staff.find(x=>x.code===a.employee&&!x.disabled&&!x.invitationPending&&['Kitchen Staff','Canteen Manager'].includes(x.role)&&(!rules||rules.inScope(s,x)))
+ demand(employee,'Choose an active staff account.')
  for(const g of a.groups){
   demand(g.ids?.length,'No packages selected.')
-  const rows=s.orders.filter(o=>g.ids.includes(o.id))
-  demand(rows.every(o=>!o.exception||o.exception==='Delivered'),'Review flagged bags individually.')
-  change(s,{type:'deliver',room:g.room,b:g.b,batch:g.batch,ids:g.ids})
-  rows.forEach(o=>{o.fulfilment=o.status;o.confirmedBy=actor.code;delete o.exception;event(s,o,'Distribution confirmed · '+actor.code)})
-  s.audit.push(s.day+' '+s.time+' · '+actor.code+' · Distribution confirmed · '+g.room+' · Batch '+g.batch+' · '+g.ids.join(', '))
+  const rows=s.orders.filter(o=>(!rules||rules.inScope(s,o))&&g.ids.includes(o.id))
+  demand(rows.length===g.ids.length,'The bag contents have changed.')
+  const exceptions=Object.create(null)
+  for(const o of rows){
+   const flagged=o.exception&&o.exception!=='Delivered'
+   demand(!flagged||(g.reviewed&&Object.hasOwn(g.records||{},o.id)),'Review flagged bags individually.')
+   const v=g.records?.[o.id]
+   if(!v)continue
+   demand(g.reviewed&&Object.hasOwn(outcomes,v.reason),'Review the reason for this exception.')
+   const note=String(v.note||'').trim()
+   demand(note.length<=360&&(v.reason!=='Other'||note),'Enter a reason for Other.')
+   const items=o.lines.filter((l,j)=>j!==o.refundLine)
+   demand(Array.isArray(v.quantities)&&v.quantities.length===items.length&&v.quantities.some(q=>q>0),'Select the affected meals.')
+   const quantities=items.map((l,j)=>{
+    const q=v.quantities[j]
+    demand(Number.isInteger(q)&&q>=0&&q<=l.q,'Check the affected quantities.')
+    return {item:l.i,name:l.name||s.menu[l.i]?.name||'Meal',affected:q,delivered:l.q-q}
+   })
+   const summary=outcomes[v.reason]+' · '+quantities.filter(l=>l.affected).map(l=>l.affected+' × '+l.name).join(', ')
+   const partial=quantities.some(l=>l.delivered>0)
+   exceptions[o.id]=partial||v.reason==='Other'?'Returned':v.reason
+   o.distributionReview={reason:v.reason,note,quantities,summary,partial,employee:employee.code,at:s.day+' '+s.time}
+   o.issue=o.issue||summary
+  }
+  change(s,{type:'deliver',room:g.room,b:g.b,batch:g.batch,ids:g.ids,exceptions})
+  rows.forEach(o=>{
+   o.fulfilment=o.distributionReview?.partial?'Partially delivered':o.status
+   o.confirmedBy=employee.code
+   delete o.exception;delete o.pendingReturn
+   event(s,o,'Distribution confirmed · '+employee.code+(o.distributionReview?' · '+o.distributionReview.summary:''))
+  })
+  s.audit.push(s.day+' '+s.time+' · '+employee.code+' · Distribution confirmed · '+g.room+' · Batch '+g.batch+' · '+g.ids.join(', '))
  }
  break}
  case 'dispatchBulk':{
@@ -156,7 +194,7 @@ function change(s,a){
  case 'dispatch':case 'deliver':{
  const sending=a.type==='dispatch'
  demand(s.permissions.collect&&(!sending||s.delivery[s.day+'-'+a.b]),'Check distribution settings.')
- const roomOrders=dayOrders.filter(r=>(r.room||s.students[r.child].room)===a.room)
+ const roomOrders=dayOrders.filter(r=>(!rules||rules.inScope(s,r))&&(r.room||s.students[r.child].room)===a.room)
  let batch=roomOrders.filter(r=>sending?dispatchable(s,r):r.status==='Dispatched'&&(r.dispatchBatch||1)===(a.batch||1))
  demand(batch.length,'No eligible orders.')
  if(a.ids){
@@ -199,7 +237,7 @@ function change(s,a){
  demand(s.permissions.prepare&&a.ids.length,'No eligible orders or permission disabled.')
  for(const id of a.ids){
  const r=s.orders.find(x=>x.id===id)
- demand(r&&r.day===s.day&&stage(s,r)==='Preparing','Review the selected batch.')
+ demand(r&&(!rules||rules.inScope(s,r))&&r.day===s.day&&stage(s,r)==='Preparing','Review the selected batch.')
  TDC.act(s,{type:'ready',id})
  }break}
  case 'kitchenCancel':case 'requestCancel':{
@@ -234,5 +272,5 @@ function change(s,a){
  }
 }
 function apply(s,a){const copy=structuredClone(s);change(copy,a);return copy}
-root.Ops={reasons,dispatchable,nextBatch,blocked,committed,stage,historyGroup,apply,day,schoolDays,open,left,stock,checkItem,checkStudent,limit,paid}
+root.Ops={handoverStarted,outcomes,reasons,dispatchable,nextBatch,blocked,committed,stage,historyGroup,apply,day,schoolDays,open,beforeCutoff,left,stock,checkItem,checkStudent,limit,paid}
 })(globalThis)

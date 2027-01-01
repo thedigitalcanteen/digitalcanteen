@@ -1,0 +1,92 @@
+/* Family account dialogs share a stationary tab strip and action bar. */
+dialog.d642.dFamily {
+  width: min(720px, 95vw);
+  height: min(690px, 92dvh);
+  max-height: 92dvh;
+  overflow: hidden;
+}
+.dFamily .smBody { flex: 1; min-height: 0; padding: 10px 24px 18px; }
+.dFamily .smTitle { border-bottom: 0; padding-bottom: 5px; }
+.dFamily .dSwitch { flex: none; gap: 20px; padding: 0 24px; }
+.dFamily .dSwitch button { flex: none; padding: 9px 3px; }
+.dFamily .dSection { gap: 18px; }
+.dFamily .dGrid { gap: 16px; }
+.dFamily .dGrid label { align-content: start; }
+.dFamily .dGrid label:has([name="Please specify"]) { grid-column: 1 / -1; }
+.dFamily input[readonly], .dFamily select:disabled { color: #625e50; background: #f7f7f4; }
+.dFamily .dBand {
+  background: #fcf8e9;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 0;
+}
+.dFamily .dBand .dBadge, .dFamily .dBand .dPhoto {
+  width: 78px !important;
+  height: 78px !important;
+  margin: 0;
+  border: 1px solid #ebdbab;
+}
+.dFamily .dBadge svg { width: 30px; height: 30px; }
+.dFamily .dBand .dFlex { margin-top: 7px; }
+.dFamily .dSchool { margin-left: auto; text-align: right; font-size: 14px; }
+.dFamily #remove { border: 0; background: transparent; color: #953623; }
+.dFamily .dChoose { border-top: 1px solid #e9e6dc; padding-top: 14px; }
+.dFamily .smFoot { padding: 16px 24px; }
+.dFamily .dPickList label:last-of-type { border-bottom: 0; }
+.dFamily .dPickList label:has(:checked) { box-shadow: inset 3px 0 #c59835; }
+.dFamily .dPicker .dPickList small { margin-left: auto; }
+.dFamily .dPicker .dPickList input { margin: 0; }
+.dFamily [data-count] { color: #6c5216; }
+.dFamily [role=alert]:not(:empty) { padding: 10px 0; }
+.dFamily #dietDetails { display:grid; gap:12px }
+.dFamily #dietDetails textarea { margin:0; min-height:64px; font-weight:400 }
+.smShell dialog.dReview {width:min(650px,95vw)}
+.dReview .dReviewRow {display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eae8e1}
+.dReview .dReviewRow div {flex:1;min-width:0}
+.dReview .dReviewRow button {flex:none}
+.dReview h3 {font-size:16px;margin:20px 0 8px}
+.dReview label:has(select),.dReview label:has(input[name=detail]) {margin-top:14px}
+.dReview .dSuccess {padding:11px 15px;background:#e8f6ee;color:#22664c;border-radius:11px}
+.smShell .dReview .dPickList {max-height:222px}
+@media (max-height: 760px) { .smShell .dReview .dPickList {max-height:178px} }
+@media (max-height: 620px) { .smShell .dReview .dPickList {max-height:134px} }
+.dReview .dPickList label {min-height:44px}
+.dReview [data-impact] {color:#745819}
+.smShell .d642 .dPickList input[type=checkbox],.smShell .d642 input[type=checkbox]{min-height:18px;min-width:18px;padding:0;margin:0}
+.d642 .dPickList label[hidden] {display:none!important}
+.smShell .dCards .dId .dTools,.smShell .dCards .dId .dRow {margin:0}
+.smShell .dCards .dPrintNote {margin:0 auto 14px;max-width:380px}
+.smShell .dCards .dId {gap:6px;line-height:1.22;overflow-wrap:anywhere}
+@media print {
+  body.smShell:has(dialog.dCards[open]) > :not(dialog.dCards) {display:none!important}
+  body.smShell:has(dialog.dCards[open]),body.smShell dialog.dCards[open],body.smShell .dCards .smBody {
+    display:block!important; overflow:visible!important; position:static!important;
+    height:auto!important; max-height:none!important; max-width:none!important;
+    margin:0!important; padding:0!important; border-radius:0!important;
+  }
+  .dCards :is(.dPrintNote,.smTitle,.smFoot),dialog.dCards::backdrop {display:none!important}
+  .dCards .dSheet {display:grid; grid-template-columns:repeat(2,85.6mm); gap:5mm; justify-content:center}
+  .smShell .dCards .dId {
+    width:85.6mm; height:54mm; padding:4mm; margin:0; gap:1mm;
+    break-inside:avoid; font-size:10pt; print-color-adjust:exact;
+  }
+  .smShell .dCards .dId h3 {font-size:12pt; margin:0}
+  .smShell .dCards .dId h3.dLong {font-size:9pt}
+  .smShell .dCards .dId .dRow {font-size:10pt; padding:0}
+  .smShell .dCards .dId .dRow strong {font-size:9pt;flex-shrink:1;min-width:0}
+  .smShell .dCards .dCardFeed .dId:not(:last-child) {break-after:page}
+}
+@media (max-width: 700px) {
+  .dFamily .dBand { padding: 12px; flex-wrap: wrap; }
+  .dFamily .dBand > div:first-of-type { flex: 1 1 130px; }
+  .dFamily .dBand .dBadge, .dFamily .dBand .dPhoto {
+    width: 64px !important;
+    height: 64px !important;
+  }
+  .dFamily .dSchool { display: flex; flex-wrap: wrap; width: 100%; align-items: baseline; gap: 8px; }
+  .dFamily .dSwitch { padding: 0 8px; gap: 3px; }
+  .dFamily .dSwitch button { flex: 1; font-size: 13px; padding: 8px 1px; }
+  .dFamily .smBody, .dFamily .smFoot { padding-inline: 14px; }
+  .dFamily .dSection, .dFamily .dGrid { gap: 12px; }
+  .dFamily .dSection select { min-width: 0; width: 100%; }
+}

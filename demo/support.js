@@ -2,7 +2,7 @@
 'use strict'
 const file=location.pathname.split('/').pop(),K='tdc:support:1',read=()=>JSON.parse(localStorage.getItem(TDC.key)||'null')
 if(file==='demo.html')return
-const params=new URLSearchParams(location.search),dedicated=params.get('help')==='1'
+const params=new URLSearchParams(location.search);let dedicated=params.get('help')==='1'
 const homes={Parent:'parentsdashboard',Student:'studentdashboard',Kitchen:'kitchendashboard',Canteen:'canteenmanagerdashboard',School:'schoolmanagerdashboard',TDC:'adminpaneldashboard'}
 const role=file.startsWith('student')?'Student':file.startsWith('parent')?'Parent':file.startsWith('adminpanel')?'TDC':file.startsWith('school')?'School':file.startsWith('kitchen')&&params.get('manager')!=='1'?'Kitchen':'Canteen'
 const family=['Parent','Student'].includes(role),admin=['TDC','School'].includes(role),kitchen=file.startsWith('kitchen'),managerKitchen=kitchen&&role==='Canteen'
@@ -19,7 +19,7 @@ let childFilter=role==='Parent'&&params.has('child')?params.get('child'):''
 const order=t=>s.orders.find(o=>o.id===t.order)
 const owns=i=>role==='Student'?i===identity:s.students[i]?.parent===0
 const allowed=()=>role!=='Student'||db.policy.students&&!s.students[identity].disabled
-const visible=t=>(!window.Rules641||Rules641.inScope(s,t)&&(!t.order||Rules641.inScope(s,order(t))))&&(family?owns(t.child):kitchen?window.tdcKitchenVisible636(t):role==='Canteen'?window.tdcCanteenVisible636(t):true)
+const visible=t=>(!t.schoolRequest||(['School','TDC'].includes(role)&&t.school===s.school))&&(!t.child&&t.child!==0||!s.students[t.child]?.school||s.students[t.child].school===s.school)&&(!window.Rules641||Rules641.inScope(s,t)&&(!t.order||Rules641.inScope(s,order(t))))&&(family?owns(t.child):kitchen?window.tdcKitchenVisible636(t):role==='Canteen'?window.tdcCanteenVisible636(t):true)
 const isDelivery=o=>!!(o.dispatchedAt||o.status==='Delivered'||o.status!=='Collected'&&(s.delivery[o.day+'-'+o.b]||/classroom/i.test(o.issue)||o.demoExample&&o.fulfilment==='Missing'))
 const syncKey=o=>JSON.stringify([o.verdict,o.caseStatus,o.refund,o.notes?.length])
 const open=t=>!['Resolved','Closed'].includes(t.status)
@@ -28,7 +28,7 @@ const route=c=>window.tdcRoute636(c,db.policy.mode)
 function staffCode(by){
  if(!['Kitchen','Canteen','School'].includes(by)||by!==role)return
  const name=by==='Kitchen'?'Kitchen Staff':by==='School'?'School Manager':'Canteen Manager'
- const people=s.staff.filter(x=>x.role===name&&!x.disabled&&!x.invitationPending)
+ const people=s.staff.filter(x=>x.role===name&&!x.disabled&&!x.invitationPending&&!x.archived&&(!window.Rules641||Rules641.inScope(s,x)))
  const code=sessionStorage['ops6:'+name]
  return (code?people.find(x=>x.code===code):people[0])?.code
 }
@@ -71,6 +71,11 @@ function refresh(){
    if(o.status==='Refund review')t.owner='School'
    log(t,'Order issue recorded.',false,'Operations');changed=true
   }
+  if(o.distributionReview&&!t.bagReview643){
+   const r=o.distributionReview
+   log(t,r.employee+' · '+r.summary+(r.note?' · '+r.note:''),true,'Operations')
+   t.bagReview643=true;changed=true
+  }
   if(t.sync!==JSON.stringify([o.verdict,o.caseStatus,o.refund,o.notes?.length])){
    if(o.caseStatus&&t.lastCase!==o.caseStatus){
     t.lastCase=o.caseStatus
@@ -102,6 +107,61 @@ function show(html){
  panel.focus({preventScroll:true})
  scrollTo(0,0)
 }
+let schoolTab='All Issues',requestPage=0
+const requestCategories=['Technical Support','Account & Access','Payment & Settlement','School Configuration','Other']
+const supportView=()=>role==='School'&&schoolTab==='TDC Support'
+const requestStatus=t=>state(t)==='Resolved'?'Resolved':state(t)==='Needs Review'?'Submitted':'In Progress'
+const requestSubject=t=>t.subject||t.category+(t.order?' · #'+t.order:'')
+function requestList(){
+ const items=db.list.filter(t=>visible(t)&&(t.schoolRequest||t.owner==='TDC'))
+ const categories=[...new Set([...requestCategories,...items.map(t=>t.category)])]
+ show(schoolTabs()+'<h2>Support Requests</h2><div class="grid">'+field('Search','<input type="search" id="search" placeholder="Subject or reference" value="'+esc(keyword)+'">')+sel('Status','filter',[['All','All statuses'],'Submitted','In Progress','Resolved'],filter)+sel('Category','types',[['','All categories'],...categories],issueType)+'</div><div id="results" aria-live="polite"></div>')
+ results()
+}
+function assistance(){
+ const area=root.querySelector('main.wide')
+ if(!area||area.querySelector('.help643'))return
+ area.classList.add('school643')
+ const layout=root.getElementById('layout')
+ const workspace=document.createElement('div')
+ workspace.className='schoolSupport'
+ layout.before(workspace)
+ workspace.append(layout)
+ workspace.insertAdjacentHTML('beforeend',`
+  <section class="help643">
+   ${symbol}
+   <div><strong>Need assistance?</strong><small>Contact our support team for help.</small></div>
+   ${btn('Contact TDC','schoolnew',true)}
+  </section>`)
+}
+const schoolTabs=()=>'<div class="s642tabs">'+['All Issues','Requires Attention','TDC Support'].map(x=>btn(x,'schooltab:'+x,x===schoolTab)).join('')+'</div>'
+function schoolNew(){
+ const d=root.getElementById('caseDialog')
+ d.innerHTML='<div class="cap"><h2 id="caseTitle">Contact TDC</h2>'+btn('×','close')+'</div><div class="inside"><p>'+esc(s.school)+' · Visible to authorised school managers and TDC</p>'+sel('Category','reqType',requestCategories,requestCategories[0])+field('Subject','<input id="reqSubject" maxlength="100" placeholder="Brief summary of your request">')+field('Description','<textarea id="reqText" maxlength="1200" rows="5" placeholder="Describe what happened"></textarea>')+'<label class="file642">＋ Attach image (optional)<input id="reqImage" type="file" accept="image/png,image/jpeg"></label></div>'+issueBar(btn('Cancel','close')+btn('Submit request','schoolsubmit',true))
+ d.showModal()
+}
+async function schoolSubmit(){
+ const d=root.getElementById('caseDialog'),button=d.querySelector('[data-do=schoolsubmit]')
+ if(!button||button.disabled)return
+ button.disabled=true
+ try{
+  const msg=val('reqText'),category=val('reqType'),file=root.getElementById('reqImage').files[0]
+  const subject=val('reqSubject').trim()
+  requireOk(subject,'Enter a subject.')
+  requireOk(msg.trim(),'Enter a description.')
+  let photo=''
+  if(file){
+   requireOk(file.size<=1048576&&['image/png','image/jpeg'].includes(file.type),'Choose JPEG or PNG up to 1 MB.')
+   const pic=await createImageBitmap(file),canvas=document.createElement('canvas'),scale=Math.min(1,800/Math.max(pic.width,pic.height))
+   canvas.width=pic.width*scale;canvas.height=pic.height*scale;canvas.getContext('2d').drawImage(pic,0,0,canvas.width,canvas.height);pic.close();photo=canvas.toDataURL('image/jpeg',.7)
+  }
+  if(!d.open||!button.isConnected)return
+  check();requireOk(role==='School'&&staffCode(role))
+  const t=ticket(null,'',category,role)
+  Object.assign(t,{schoolRequest:true,subject,school:s.school,owner:'TDC',description:msg,photo})
+  log(t,msg);commit(s);d.close();schoolTab='TDC Support';requestPage=0;issueType=keyword=room='';filter='All';list();detail(t)
+ }catch(e){error(e)}finally{button.disabled=false}
+}
 let activity=false,room='',issueType='',activeSlot=-1,onlyToday=false,inline=false
 const roomName=o=>o?.room||s.students[o?.child]?.room
 const foods=o=>o?.lines.map(l=>l.q+' × '+(l.name||s.menu[l.i]?.name)).join(', ')||''
@@ -118,8 +178,9 @@ const when=o=>o?new Date(o.day+'T12:00:00Z').toLocaleDateString('en-GB',{day:'nu
 const matches=(...parts)=>parts.join(' ').toLowerCase().includes(keyword.toLowerCase().trim().replace(/^#/,''))
 function list(){
  view='list';selected=''
+ if(role==='School'){assistance();if(supportView())return requestList()}
  const children=role==='Parent'?sel('Student','children',[['','All children'],...s.students.flatMap((x,j)=>owns(j)?[[j,x.name]]:[])],childFilter):''
- const tabs=inline?'<div class="switch">'+btn('Issues','issues',!activity)+btn('Operational Activity','events',activity)+'</div>':''
+ const tabs=role==='School'?schoolTabs():inline?'<div class="switch">'+btn('Issues','issues',!activity)+btn('Operational Activity','events',activity)+'</div>':''
  const filters=activity?'':sel('Status','filter',[['Open','All open'],'Needs Review','Under Review','Escalated','Resolved','All'],filter)
  const extra=family?'':sel('Class','rooms',[['','All classes'],...s.classes],room)+(activity?'':sel('Issue type','types',[['','All types'],...cats.filter(c=>family||admin||meal(c)||(!kitchen&&c==='Refund request')||db.list.some(t=>visible(t)&&t.category===c))],issueType))
  show((family?'<h2>My requests</h2>':'')+tabs+(onlyToday?btn('Today only ×','dates'):'')+'<div class="grid">'+field('Search','<input id="search" type="search" placeholder="'+(family?'Reference or order':'Order, name, meal or ref')+'" value="'+esc(keyword)+'">')+children+filters+extra+'</div><div id="results" aria-live="polite" aria-label="Requests"></div>'+(family?'<div class="newRequest">'+btn('+  Make New Request','new',true)+'</div>':''))
@@ -128,17 +189,26 @@ function list(){
 function results(){
  const fits=o=>(activeSlot<0||o?.b===activeSlot)&&(!onlyToday||o?.day===s.day)
  const target=root.getElementById('results')
+ if(supportView()){
+  const items=db.list.filter(t=>visible(t)&&(t.schoolRequest||t.owner==='TDC'))
+  const rows=items.filter(t=>(!issueType||issueType===t.category)&&(filter==='All'||requestStatus(t)===filter)&&matches(t.ref,requestSubject(t),t.category))
+  const pages=Math.ceil(rows.length/6)
+  requestPage=Math.max(0,Math.min(requestPage,pages-1))
+  target.innerHTML=rows.slice(requestPage*6,requestPage*6+6).map(t=>'<button class="caseCard" data-do="case:'+esc(t.ref)+'"><span><small>'+esc(t.ref)+' · '+time(t.updated)+'</small><strong>'+esc(requestSubject(t))+'</strong><small>'+esc(t.category)+'</small></span><span class="end"><span class="tag '+state(t).split(' ')[0]+'">'+requestStatus(t)+'</span><span class="go">View request ›</span></span></button>').join('')||'<div class="blank"><strong>'+(items.length?'No matching requests':'No support requests yet')+'</strong><p>'+(items.length?'Change your search or filters.':'Use Contact TDC below to submit your first request.')+'</p></div>'
+  if(pages>1)target.insertAdjacentHTML('beforeend','<div class="pager643">'+(requestPage?btn('Previous','reqprev'):'')+'<span>Page '+(requestPage+1)+' of '+pages+'</span>'+(requestPage<pages-1?btn('Next','reqnext'):'')+'</div>')
+  return
+ }
  if(activity){
   const rows=s.orders.filter(o=>fits(o)&&(!room||roomName(o)===room)&&(o.newOrder||o.kitchenChange||o.cancelReason||o.status==='Cancelled'||o.acknowledged)&&matches(o.id,s.students[o.child].name,foods(o),o.kitchenChange)).reverse()
   target.innerHTML=rows.map(o=>'<article class="event"><strong>'+esc(s.students[o.child].name)+' · #'+esc(o.id)+'</strong><small>'+when(o)+' · '+esc(roomName(o))+'</small><p>'+esc(o.cancelReason||o.kitchenChange||(o.status==='Cancelled'?'Order cancelled':'New order'))+' · '+esc(foods(o))+'</p><small>'+(o.acknowledged||o.cancelSeen?'Acknowledged by kitchen':o.seen?'Seen':'Sent to kitchen')+'</small></article>').join('')||'<p>No matching activity.</p>'
   return
  }
  const rows=db.list.filter(t=>{
-  const c=s.students[t.child],o=order(t)
-  return visible(t)&&fits(o)&&(!issueType||t.category===issueType)&&(!room||room===(o?.room||c?.room))&&(!childFilter||String(t.child)===childFilter)&&matches(t.ref,t.order,t.category,c?.name,c?.code,foods(o))&&(filter==='All'||(filter==='Open'?open(t):filter===state(t)))
+  const c=s.students[t.child]||(t.schoolRequest?{name:t.school,room:"School request",code:t.ref}:{}),o=order(t)
+  return (role!=='School'||(schoolTab==='TDC Support'?t.owner==='TDC'||t.schoolRequest:schoolTab==='Requires Attention'?canWork(t):!t.schoolRequest))&&visible(t)&&fits(o)&&(!issueType||t.category===issueType)&&(!room||room===(o?.room||c?.room))&&(!childFilter||String(t.child)===childFilter)&&matches(t.ref,t.order,t.category,c?.name,c?.code,foods(o))&&(filter==='All'||(filter==='Open'?open(t):filter===state(t)))
  }).sort((a,b)=>Number(open(b))-Number(open(a))||b.updated-a.updated)
  target.innerHTML=rows.map(t=>{
-  const c=s.students[t.child],o=order(t)
+  const c=s.students[t.child]||(t.schoolRequest?{name:t.school,room:"School request",code:t.ref}:{}),o=order(t)
   const action=family?'View request':canWork(t)?state(t)==='Needs Review'?'Review issue':'Continue review':'View details'
   return '<button class="caseCard" data-do="case:'+esc(t.ref)+'"><span><small>'+esc(t.ref)+(o?' · #'+esc(o.id)+' · '+when(o):'')+'</small><strong>'+esc(t.category)+' · '+esc(c?.name)+'</strong><span class="muted">'+esc(o?.room||c?.room)+' · '+esc(foods(o)||s.school)+'</span><small>'+esc(src(t))+' · '+(family?'':esc(labelOwner(t))+' · ')+time(t.updated)+(family&&unread(t)?' · New update':'')+'</small></span><span class="end">'+badge(t)+'<span class="go">'+action+'  ›</span></span></button>'
  }).join('')||'<div class="blank"><strong>'+(keyword||issueType||room||filter!=='Open'?'No matching records':family?'No open requests':'No open issues')+'</strong><p>'+(family?'You can submit a request below.':'Change the filters to see other records.')+'</p></div>'
@@ -257,17 +327,23 @@ function detail(t){
  if(family&&unread(t)){t.unreadFor=(t.unreadFor||['Parent','Student']).filter(r=>r!==role);t.unread=!!t.unreadFor.length;save();window.dispatchEvent(new Event('issueSaved635'))}
  if(view!=='list')list()
  selected=t.ref
- const c=s.students[t.child],o=order(t),can=canWork(t)
+ const c=s.students[t.child]||(t.schoolRequest?{name:t.school,room:"School request",code:t.ref}:{}),o=order(t),can=canWork(t)
  const delivery=o&&isDelivery(o)
  const facts=[c.name+' · '+(o?.room||c.room),c.code,o?'#'+o.id:'',when(o),foods(o),o?(delivery?'Classroom delivery':'Canteen pickup'):''].filter(Boolean)
- const limited=!family&&!admin&&!meal(t.category)&&t.owner!==role&&!(role==='Canteen'&&t.category==='Refund request')
+ const limited=!t.schoolRequest&&!family&&!admin&&!meal(t.category)&&t.owner!==role&&!(role==='Canteen'&&t.category==='Refund request')
  const events=limited?[]:t.history.filter(h=>!h.internal&&h.by!=='Parent'&&h.by!=='Student')
  const parent=s.parents[c.parent],phone=s.alertPrefs?.['student'+t.child]?.phone||c.phone
- const contact=!family&&!kitchen&&(role===t.owner||role==='TDC')?'<details><summary>Contact details</summary><p>Student · '+esc(c.email||c.code+'@student.example.invalid (sample)')+'<br>'+esc(phone||'No phone provided')+'</p>'+(parent?'<p>Guardian · '+esc(parent.name)+'<br>'+esc(parent.email||parent.code+'@guardian.example.invalid (sample)')+'<br>'+esc((c.parent===0&&s.alertPrefs?.parent?.phone)||parent.phone||'No phone provided')+'</p>':'')+'</details>':''
+ const contact=!t.schoolRequest&&!family&&!kitchen&&(role===t.owner||role==='TDC')?'<details><summary>Contact details</summary><p>Student · '+esc(c.email||c.code+'@student.example.invalid (sample)')+'<br>'+esc(phone||'No phone provided')+'</p>'+(parent?'<p>Guardian · '+esc(parent.name)+'<br>'+esc(parent.email||parent.code+'@guardian.example.invalid (sample)')+'<br>'+esc((c.parent===0&&s.alertPrefs?.parent?.phone)||parent.phone||'No phone provided')+'</p>':'')+'</details>':''
  const notes=t.history.filter(h=>h.internal&&((!kitchen||managerKitchen)&&!limited||['Kitchen','Operations'].includes(h.by)||h.workspace==='Kitchen'||h.assistance))
  if(!family&&!kitchen&&!limited)for(const n of o?.notes||[])if(!notes.some(h=>n.includes(h.text)))notes.push({text:n,by:'Operations',at:null})
  const trail=arr=>arr.slice().reverse().map(h=>'<div class="step"><small>'+esc(!family&&h.actorCode?h.employee?[h.employee.name,h.employee.role,h.employee.code].join(' · '):s.staff.find(x=>x.code===h.actorCode)?.name||h.actorCode:h.by)+(h.at?' · '+time(h.at):'')+'</small><div class="exact">'+esc(h.text)+'</div></div>').join('')
  const photo=!limited&&t.photo&&/^data:image\/(jpeg|png);base64,/.test(t.photo)?'<a href="'+esc(t.photo)+'" download="issue-photo.jpg"><img alt="Submitted photo" src="'+esc(t.photo)+'"></a>':''
+ if(role==='School'&&t.schoolRequest){
+  const d=root.getElementById('caseDialog')
+  d.innerHTML='<div class="cap"><div><small>'+esc(t.ref)+' · '+esc(t.category)+'</small><h2 id="caseTitle">'+esc(requestSubject(t))+'</h2></div>'+btn('×','close')+'</div><div class="inside"><b>'+requestStatus(t)+'</b><p class="exact">'+esc(original(t))+'</p>'+photo+'<h3>Activity</h3>'+trail(events.map((h,i)=>i===0?{...h,text:'Request submitted'}:h))+'</div>'+issueBar(btn('Close','close'))
+  if(!d.open)d.showModal()
+  return
+ }
  if(localTeam)return staffDetail(t,o,{contact,limited,events,notes,trail,photo})
  let actions=''
  if(can){
@@ -285,7 +361,7 @@ function detail(t){
    if(role==='TDC'&&t.linked&&o?.verdict==='Declined')outcomes.push(['confirmDecline','Confirm declined claim'])
    if(role==='TDC'&&t.linked&&o?.verdict==='Verified'&&!o.refund)outcomes.push(['refund','Record demo refund'])
    if(role==='TDC'&&financial&&t.linked&&!o?.verdict)outcomes.push(['school','Send to school for verification'])
-   actions=field('Internal note · staff only','<textarea id="note" placeholder="Record what you checked or did." maxlength="1200"></textarea>')+sel('Next action','outcome',outcomes,'note')+'<div id="extra"></div><div class="row send">'+btn('Save internal note','apply',true)+'</div>'
+   actions=(role==='School'?'<div class="s642tabs">'+outcomes.filter(x=>['resolve','escalate','verify'].includes(x[0])).map(x=>btn(x[1],'choose642:'+x[0])).join('')+'</div>':'')+field('Internal note · staff only','<textarea id="note" placeholder="Record what you checked or did." maxlength="1200"></textarea>')+sel('Next action','outcome',outcomes,'note')+'<div id="extra"></div><div class="row send">'+btn('Save internal note','apply',true)+'</div>'
   }
  }else if(!family&&open(t))actions='<div class="sheet">Awaiting review by '+esc(labelOwner(t))+'.</div>'
  if(takeover(t))actions=btn('Take over review','take',true)
@@ -360,6 +436,7 @@ function processIssue(t,a){
   requireOk(routesFor(t,order(t)).some(([key])=>key===a),'Choose a recipient.')
   requireOk(val('reason637'),'Add a reason for escalation.')
  }else if(localTeam)requireOk(start||update||a==='note'||a==='assist')
+ if(role==='School'&&a==='escalate')requireOk(val('note'),'Add a reason for escalation in the internal note.')
  const note=start||resolving?'':val(escalating?'reason637':'note')
  const next=structuredClone(s),o=t.linked?next.orders.find(x=>x.id===t.order):null
  const fiscal=['verify','decline','refund'].includes(a)
@@ -446,9 +523,16 @@ function check(){
  requireOk(raw===localStorage.getItem(K)&&JSON.stringify(s)===localStorage.getItem(TDC.key),'Data changed. Close and reopen Support.')
 }
 function action(a){
+ if(supportView()&&['reqnext','reqprev'].includes(a)){requestPage+=a==='reqnext'?1:-1;results();root.getElementById('layout').scrollTop=0;return}
+ if(role==='School'&&a.startsWith('schooltab:')){schoolTab=a.slice(10);requestPage=0;room=keyword=issueType='';filter='All';return list()}
+ if(role==='School'&&a==='schoolnew')return schoolNew()
+ if(role==='School'&&a==='schoolsubmit')return schoolSubmit()
  if(a==='close')return root.getElementById('caseDialog').close()
  if(a==='reload'){location.reload();return}
  check()
+ if(a.startsWith('choose642:')&&role==='School'){
+ const el=root.getElementById('outcome');el.value=a.slice(10);el.dispatchEvent(new Event('change',{bubbles:true}));root.getElementById(el.value==='resolve'?'summary':'note').focus();return
+ }
  if(a==='list')return list()
  if(a==='new'&&family)return newCase()
  if(a==='policy'&&role==='TDC'){view='policy';return policy()}
@@ -512,9 +596,9 @@ function page(review=''){
  panel=byId('panel')
  if(!s||family&&(role==='Student'?s.students[identity]?.disabled:s.parents[0]?.disabled))return show('<p>Return to your dashboard to start an active demo session.</p>')
  if(childFilter!==''&&!owns(+childFilter))childFilter=''
- filter=family&&db.list.some(t=>visible(t)&&unread(t))?'All':'Open'
+ filter=role==='School'||family&&db.list.some(t=>visible(t)&&unread(t))?'All':'Open'
  byId('school').textContent=s.school
- root.querySelector('h1').textContent=family?'Help & Support':kitchen?'Meal issues':'Support centre'
+ root.querySelector('h1').textContent=family?'Help & Support':kitchen?'Meal issues':role==='School'?'Support Centre':'Support centre'
  byId('actions').innerHTML=role==='TDC'?btn('Support settings','policy'):''
  byId('guide').innerHTML=family?'<h2>Frequently asked questions</h2><input aria-label="Search FAQ" id="question" type="search" placeholder="Search FAQ">'+faq.map(([q,r])=>'<details><summary>'+q+'</summary><p>'+r+'</p></details>').join('')+'<p hidden id="none">Try a different search.</p>':
  ''
@@ -528,7 +612,7 @@ function page(review=''){
  try{await submit()}catch(err){error(err)}finally{form.ariaBusy='false';if(button)button.disabled=false}
 })
  root.addEventListener('input',e=>{
-  if(e.target.id==='search'){keyword=e.target.value;results()}
+  if(e.target.id==='search'){keyword=e.target.value;requestPage=0;results()}
   if(e.target.id==='question'){
    root.querySelectorAll('details').forEach(d=>d.hidden=!d.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
    byId('none').hidden=!!root.querySelector('details:not([hidden])')
@@ -544,9 +628,9 @@ function page(review=''){
   if(e.target.id==='child')orders('')
   if(e.target.id==='children'){childFilter=e.target.value;results()}
   if(e.target.id==='rooms'){room=e.target.value;results()}
-  if(e.target.id==='types'){issueType=e.target.value;results()}
+  if(e.target.id==='types'){issueType=e.target.value;requestPage=0;results()}
   if(e.target.id==='outcome'){root.getElementById('issueError').textContent='';extra()}
-  if(e.target.id==='filter'){filter=e.target.value;results()}
+  if(e.target.id==='filter'){filter=e.target.value;requestPage=0;results()}
  })
  if(!inline)window.addEventListener('storage',e=>{
   if(e.key!==K&&e.key!==TDC.key)return
@@ -660,7 +744,7 @@ function mountManager(host){
  if(!host||dedicated||!refresh())return
  inline=true;identity=s.active;activity=false;keyword=issueType=room='';activeSlot=+host.dataset.slot;onlyToday=host.dataset.review==='today'
  root=host.shadowRoot||host.attachShadow({mode:'open'});host.textContent=''
- root.innerHTML='<link rel="stylesheet" href="support.css?v=641"><link rel="stylesheet" href="controls633.css?v=641"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
+ root.innerHTML='<link rel="stylesheet" href="support.css?v=school-manager"><link rel="stylesheet" href="controls633.css?v=641"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
  window.tdcControls633?.(root)
  page(host.dataset.review);window.dispatchEvent(new Event('issueBadge635'))
 }
@@ -671,7 +755,7 @@ function mount(){
  if(!surface){
   surface=document.createElement('div');surface.id='supportSurface'
   root=surface.attachShadow({mode:'open'});window.tdcControls633?.(root)
-  root.innerHTML=`<link rel="stylesheet" href="support.css?v=641"><link rel="stylesheet" href="controls633.css?v=641"><main class="wide">
+  root.innerHTML=`<link rel="stylesheet" href="support.css?v=school-manager"><link rel="stylesheet" href="controls633.css?v=641"><main class="wide">
    <a id="back" href="demo.html">‹ Back</a>
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>
@@ -710,9 +794,27 @@ function init(){
   }
   return
  }
- if(dedicated){mount();page()}
+ if(dedicated&&!document.querySelector('#supportSurface')){mount();page()}
  else if(file.startsWith('canteen')){window.tdcIssues635=mountManager;mountManager(document.getElementById('issues635'))}
  shortcuts()
+}
+if(role==='School'){
+ window.syncSchoolIssues=refresh
+ window.schoolArtworkRequest=message=>{
+  requireOk(refresh()&&staffCode(role)&&message.trim(),'Review your school account and request.')
+  check()
+  const t=ticket(null,'','School Configuration','School')
+  Object.assign(t,{schoolRequest:true,subject:'Student ID artwork',school:s.school,owner:'TDC',description:message,photo:''})
+  log(t,message);commit(s);return t.ref
+ }
+ window.openSchoolSupport=()=>{
+  dedicated=true
+  surface=null
+  root=document
+  selected=view=keyword=''
+  requestPage=0
+  if(refresh()&&staffCode(role)){mount();page()}
+ }
 }
 window.tdcSupport=openSupport
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()
