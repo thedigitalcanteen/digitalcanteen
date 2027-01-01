@@ -125,7 +125,7 @@ function load(name){
  if(registry.has(name)||({quick:window.quickMeals,staff635:window.TDCStaff,reports636:window.TDCReports636,adminViews:window.adminViews})[name])return
  if(!loading.has(name))loading.set(name,new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src=name+'.js?v=653';script.dataset.register=''
+  script.src=name+'.js?v=653s';script.dataset.register=''
   script.onload=()=>{if(moduleNames.includes(name)&&!registry.has(name))reject(new Error(name));else resolve()}
   script.onerror=()=>{loading.delete(name);script.remove();reject(new Error(name))}
   document.head.append(script)

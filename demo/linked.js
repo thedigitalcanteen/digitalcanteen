@@ -1665,7 +1665,7 @@ function plan(weekly,quick=false){
  if(location.protocol.startsWith('http')){
  const route=new URL(location.href)
  if(cal)route.searchParams.set('view','calendar');else route.searchParams.delete('view')
- if(!window.tdcSections?.selecting)window.history.replaceState(null,'',route)
+ window.history.replaceState(null,'',route)
  }
  }
  handle($('.maintabs [data-tab="calendar"]'),()=>switchSchedule(true))
@@ -2512,7 +2512,7 @@ function walletPage(){
   tabs.forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle('active',on);t.setAttribute('aria-pressed',String(on))})
   primary.classList.toggle('active',name==='card');topup.classList.toggle('active',name==='topup')
  }
- tabs.forEach(t=>t.onclick=()=>{tab(t.dataset.tab);window.tdcMotion?.enter(t.dataset.tab==='card'?primary:topup);status('');if(!window.tdcSections?.selecting&&location.protocol.startsWith('http'))window.history.replaceState(null,'','?'+(t.dataset.tab==='card'?'Card':'Topup'))})
+ tabs.forEach(t=>t.onclick=()=>{tab(t.dataset.tab);window.tdcMotion?.enter(t.dataset.tab==='card'?primary:topup);status('');if(location.protocol.startsWith('http'))window.history.replaceState(null,'','?'+(t.dataset.tab==='card'?'Card':'Topup'))})
  tab(location.search.toLowerCase().includes('topup')?'topup':'card')
  txt('#topup h2','Top-Up · '+child().name)
  txt('#topup h2 + p','Demo payments only. No real charges.')

@@ -60,7 +60,7 @@
  },{once:true})
 })()
 
-// Mobile section navigation. Use only the controls mounted by the current role.
+// Settings-only mobile navigation. Use only the controls mounted by the current role.
 // Ordinary URLs, targeted links and single-purpose screens retain their native entry.
 ;(()=>{
  const phone=matchMedia('(max-width:760px), (max-width:950px) and (max-height:500px)')
@@ -98,23 +98,13 @@
    return {title,host,root,items,names,strip}
   }
   if(main.querySelector('#tdc-set'))return group('Settings','#tdc-set nav button','#tdc-set nav,#tdc-set .back')
-  if(main.querySelector('.dTabs'))return group('User Management','.dTabs [data-dir^="tab:"]','.dTabs')
-  if(main.querySelector('.smOrders'))return group('Orders','.smOrders .smTabs [data-tab]', '.smOrders .smTabs')
-  if(main.querySelector('.srTabs'))return group('Reports','.srTabs button','.srTabs')
-  const menu=main.querySelector('#schoolMenu')?.shadowRoot
-  if(menu)return group('Canteen Menu','.tabsStock633 button','.tabsStock633',main,menu)
   const wrap=main.querySelector(':scope>.wrap')
   if(wrap&&document.body.classList.contains('manager630')){
    if(wrap.querySelector('.prefs636'))return group('Settings','.prefs636>section',null,wrap)
-   if(wrap.querySelector('.rpTabs'))return group('Reports','.rpTabs [data-rt]','.rpTabs',wrap)
-   return group('Orders','.controls633 .tabs [data-act^="scope:"]','.controls633 .tabs',wrap)
   }
   if(main.querySelector('.kSettings'))return group(main.querySelector('.welcome-title').textContent,'.kSettings>section',null)
   if(!document.querySelector('.familyNav'))return
   if(main.querySelector('#preferences'))return group('Settings','#preferences .prefGrid>section,#preferences .foodRules',null)
-  if(main.querySelector('.maintabs'))return group('Schedule Your Order','.maintabs [data-tab]','.maintabs')
-  if(main.querySelector('.walletContent'))return group('Top Up & Cards','.ActionBtnTabs .tab-btn','.ActionBtnTabs')
-  return group('Order & Billing History','.tabs-filters [data-tab]','.tabs-filters')
  }
  function clear(view){
   if(!view)return
@@ -124,8 +114,6 @@
    if(node.dataset.sectionHidden)node.style.display=node.dataset.sectionHidden
    node.removeAttribute('data-section-hidden')
   }
-  const heading=view.root.querySelector('[data-original-heading]')
-  if(heading){heading.textContent=heading.dataset.originalHeading;heading.removeAttribute('data-original-heading')}
   view.host.querySelector(':scope>.tdcSections')?.remove()
  }
  function draw(view,index,focus=true){
@@ -168,12 +156,6 @@
    back.type='button';back.className='return653';back.textContent=title
    back.ariaLabel='Back to '+title;back.onclick=()=>history.back()
    panel.append(back)
-   // Keep the original actions alongside a meaningful section heading.
-   const heading=root.querySelector('.smTitle h1,.srHead h1,.intro h1')
-   if(strip&&heading&&!host.querySelector('.controls633')){
-    heading.dataset.originalHeading=heading.textContent
-    heading.textContent=names[index]
-   }
    root.querySelectorAll('#tdc-set .bar,.welcome-title,#preferences>h1,#preferences>small,.intro:has(+ #view .prefs636)').forEach(hide)
    if(strip)root.querySelectorAll(strip).forEach(hide)
    else{
@@ -184,7 +166,7 @@
   if(focus){
    scrollTo(0,0);host.scrollTop=0
    panel.querySelector('button').focus({preventScroll:true})
-   window.tdcMotion.enter(index==null?panel:items[index].closest('section.kProfile,.prefs636>section,.kSettings>section,#preferences section')||host.querySelector('#tdc-set,.smSplit,.smPanel,.srStage,#schoolMenu,#view,.content-wrapper,.content-body,.walletContent'))
+   window.tdcMotion.enter(index==null?panel:items[index].closest('section.kProfile,.prefs636>section,.kSettings>section,#preferences section')||host.querySelector('#tdc-set,#view'))
   }
  }
  function choose(index,restore=false){
@@ -231,10 +213,6 @@
   const saved=state()
   if(!active?.host.isConnected||saved?.title!==active.title||saved.path!==location.href||!phone.matches)return
   event.stopImmediatePropagation()
-  const previous=active
-  if(saved.index==null&&previous.host.querySelector('#schoolMenu')?.leaveMenu?.()===false){
-   history.forward();return
-  }
   if(saved.index==null){const current=screen();if(current)draw(current,null)}
   else choose(saved.index,true)
  },true)

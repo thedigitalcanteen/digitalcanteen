@@ -158,7 +158,7 @@ function go(dest,reset=true){
  if(dest==='Dashboard'&&cmSlot!==undefined){slot=cmSlot;params.set('slot',slot);history.replaceState(null,'','?'+params+location.hash);ss[ns+'slot']=slot;cmSlot=undefined}
  if(reset){day=dest==='Upcoming'?nextDay()||s.day:s.day;term='';detail=false;selected=''}
  if(schoolMenu&&menuViews.has(dest))({day,term,stockSlot}=menuViews.get(dest))
- if(!window.tdcSections?.selecting&&page&&dest!==page&&decodeURIComponent(location.hash.slice(1))!==dest&&!(dest===first&&!location.hash))history.pushState(null,'','#'+encodeURIComponent(dest))
+ if(page&&dest!==page&&decodeURIComponent(location.hash.slice(1))!==dest&&!(dest===first&&!location.hash))history.pushState(null,'','#'+encodeURIComponent(dest))
  page=dest;modal.close();render();scrollTo(0,dest==='Dashboard'?cmY:0)
 }
 function navigate(dest){
@@ -1318,7 +1318,6 @@ async function act(action,entry=false){
   assert(schoolMenuActions.has(cmd)&&actor(),'School menu action unavailable.')
   if(cmd==='go'){
    if(!pages.includes(id)||id===page||!leave632())return
-   if(window.tdcSections?.selecting)return go(id)
    return navigate(id)
   }
  }
@@ -1346,7 +1345,7 @@ async function act(action,entry=false){
   day=scope==='Current'?s.day:scope==='History'?'':nextDay()||s.day;
   room=term=selected='';slot=-1;stage=historyType='All';orderPage633=0;ss[ns+'room']='';ss[ns+'slot']=slot;params.set('slot',slot);history.replaceState(null,'','?'+params+location.hash);break
  case 'go':
- if(manager&&entry&&window.tdcSections?.mobile&&['Orders','Settings','Reports'].includes(id)){
+ if(manager&&entry&&window.tdcSections?.mobile&&id==='Settings'){
   if(!leave632())return
   if(location.hash!=='#'+id)history.pushState(null,'','#'+id)
   route();window.tdcSections?.mount(true);return
