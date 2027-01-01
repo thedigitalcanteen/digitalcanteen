@@ -203,7 +203,7 @@ function act(k){
   const prior=q('nav [aria-current]')
   detail=k!=='back'
   if(detail)page=Number(k.slice(3))
-  const u=new URL(location.href);u.searchParams.set('section',sections[page]);history.replaceState(null,'',u);window.schoolNav?.updateAddress()
+  const u=new URL(location.href);u.searchParams.set('section',sections[page]);if(!window.tdcSections?.selecting&&!window.tdcSections?.follow(q('nav [data-action="'+k+'"]'))){history.replaceState(null,'',u);window.schoolNav?.updateAddress()}
   render();if(detail)window.tdcMotion?.slide(prior,q('nav [aria-current]'));return
  }
  if(k==='close')return dialog.close()

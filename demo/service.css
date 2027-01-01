@@ -11,6 +11,7 @@ nav{overflow-y:auto;scrollbar-width:thin}nav button{flex-shrink:0}
 header select{background:#46433f;color:white;border-color:#847d6d;max-width:160px}
 button{transition:background-color .17s,box-shadow .17s,transform .17s}
 button:enabled:hover{box-shadow:0 2px 9px #4c37111a;filter:brightness(.97)}
+nav button:is(.active,[aria-current=page]):hover,.links button.active:hover{box-shadow:none;filter:none}
 button:disabled{cursor:default;opacity:.55}
 button,select{font-size:14px}
 h1,h2,h3,strong,td{overflow-wrap:anywhere}

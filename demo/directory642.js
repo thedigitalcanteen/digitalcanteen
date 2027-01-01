@@ -538,7 +538,7 @@ function click(e){
   const filters={page}
   for(const el of host.querySelectorAll('.smPanel>.dTools :is(input,select)'))filters[el.name]=el.value
   directoryViews.set(tab,filters)
-  history.replaceState(null,'','#'+tabs[k]);host.routeHash=location.hash;tab=k;page=directoryViews.get(k)?.page||0;picking=false;selected.clear();return draw()}
+  if(!window.tdcSections?.selecting)history.replaceState(null,'','#'+tabs[k]);host.routeHash=location.hash;tab=k;page=directoryViews.get(k)?.page||0;picking=false;selected.clear();return draw()}
  if(a==='next'||a==='prev'){page+=a==='next'?1:-1;return rows()}
  if(a==='export'&&(read()!==snapshot||sessionStorage['ops6:School Manager']!==actor))return window.schoolNav.refresh()
  if(a==='export')return TDCReports636.xlsx(tabs[tab]+'.xlsx',[['Name','Reference',tab===student?'Grade':tab===parent?'Children':'Role','Status'],...result.map(({x,i})=>[x.name,x.code||x.id,details(x,i),state(x)])])

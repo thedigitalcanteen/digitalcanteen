@@ -3,7 +3,7 @@ body aside li a:has(.navGlyph),body .filter-bar button[data-op=prep]{display:fle
 .navGlyph{flex:none;vertical-align:middle;pointer-events:none;fill:none!important;stroke:currentColor}
 body aside li a,.tdbtn,.btn,.orderButton,.btn-add-order,.child-card,.btn-reorder,.toggle-btn,.planbar button,.dayMeal a,.calendar-day,.login-button{transition:background-color .3s ease,color .3s ease,border-color .3s ease,box-shadow .3s ease,transform .3s ease!important}
 body aside{overflow-y:auto!important;scrollbar-width:thin}
-body aside li a:hover,body .filter-bar .tdbtn[data-op=prep]:hover,.tdbtn[data-op=prep]:focus-visible{box-shadow:inset 0 0 0 1px #c9ac51;background-color:#fff8e3!important;color:#634d16!important}
+body aside li a:hover:not(:where(.active,[aria-current=page],li.active > a)),body .filter-bar .tdbtn[data-op=prep]:hover,.tdbtn[data-op=prep]:focus-visible{box-shadow:inset 0 0 0 1px #c9ac51;background-color:#fff8e3!important;color:#634d16!important}
 body .filter-bar .tdbtn[data-op=prep]:hover{transform:translateY(-2px);box-shadow:0 4px 10px #87682224}
 .roleTitle{font-size:24px;font-weight:650;margin:0 0 18px}
 body .mobile-menu-btn{display:none!important}

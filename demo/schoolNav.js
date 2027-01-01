@@ -20,7 +20,7 @@ function mark(name){
  document.querySelector('.smMobile button')?.classList.toggle('smActive',idx>=3)
  document.title=(idx===5?'Support Centre':name)+' · School Manager · The Digital Canteen'
 }
-function swap(force=false,back=false){
+function swap(force=false,back=false,entry=false){
  const old=document.querySelector('body>main')
  const dirty=read()!==rev||identity()!==person
  const top=scrollY,focus=document.activeElement
@@ -49,6 +49,7 @@ function swap(force=false,back=false){
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)main.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})
  scrollTo(0,force?top:back&&reuse?saved.top:0)
  window.TDCAccount?.mount?.()
+ window.tdcSections?.mount(entry)
 }
 window.schoolNav={mark,refresh:()=>swap(true),updateAddress:()=>{address=current()}}
 const initial=document.querySelector('body>main')
@@ -65,9 +66,13 @@ document.addEventListener('click',e=>{
  e.preventDefault()
  if(document.querySelector('#schoolMenu')?.leaveMenu?.()===false)return
  a.closest('dialog')?.close()
- if(url.href===location.href&&rev===read())return
+ const entry=window.tdcSections?.isEntry(a)
+ if(url.href===location.href&&rev===read()){
+  if(entry&&window.tdcSections?.mobile)window.tdcSections?.mount(true)
+  return
+ }
  history.pushState(null,'',url)
- swap()
+ swap(false,false,entry)
 })
 window.addEventListener('popstate',()=>{
  if(address===current())return

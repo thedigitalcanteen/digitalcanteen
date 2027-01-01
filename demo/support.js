@@ -678,6 +678,7 @@ function shortcuts(){
   if(dedicated){
    document.querySelectorAll('aside li.active,aside li a.active,aside li a[aria-current]:not(#tdSupportNav),nav[aria-label=Operations] button.active').forEach(e=>{e.classList.remove('active');e.removeAttribute('aria-current')})
    desk.setAttribute('aria-current','page')
+   mobile.setAttribute('aria-current','page')
   }
   const side=document.querySelector(manager?'nav[aria-label="Operations"]':'aside ul')
   if(side&&(!manager||dedicated)&&!desk.isConnected){

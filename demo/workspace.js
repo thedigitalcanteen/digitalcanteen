@@ -115,17 +115,17 @@ function lifetime(){
  }
 }
 let life=lifetime(),revision
-const nav={set href(value){go(value)},assign:v=>go(v),replace:v=>go(v,'replace'),reload:()=>go(location.href,'refresh')}
+const nav={set href(value){go(value)},assign:(v,entry=false)=>go(v,'push',entry),replace:v=>go(v,'replace'),reload:()=>go(location.href,'refresh')}
 window.tdcWorkspace={nav,get life(){return life},register(name,script,init){
  registry.set(name,init)
  if(!script.hasAttribute('data-register'))init(life,script,nav)
 }}
-const moduleNames=['interface','family','service','profile','linked','account','support']
+const moduleNames=['interface','family','service','profile','linked','account','support','familyOverview','familySchoolMenu','studentWeeklyPlan']
 function load(name){
  if(registry.has(name)||({quick:window.quickMeals,staff635:window.TDCStaff,reports636:window.TDCReports636,adminViews:window.adminViews})[name])return
  if(!loading.has(name))loading.set(name,new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src=name+'.js?v=652';script.dataset.register=''
+  script.src=name+'.js?v=653';script.dataset.register=''
   script.onload=()=>{if(moduleNames.includes(name)&&!registry.has(name))reject(new Error(name));else resolve()}
   script.onerror=()=>{loading.delete(name);script.remove();reject(new Error(name))}
   document.head.append(script)
@@ -133,6 +133,23 @@ function load(name){
  return loading.get(name)
 }
 const styles='style,link[rel="stylesheet"]'
+// Account and Children can be the first page in a family session. They omit
+// the two shared renderers used by the other family pages. Load each at most
+// once, using the same fixed sources as direct entry, never template scripts.
+const familyRenderers=['https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/js/all.min.js','https://cdn.tailwindcss.com']
+function familyRenderer(src){
+ if(!loading.has(src)){
+  const url=new URL(src).href
+  if([...document.scripts].some(s=>s.src===url))return
+  loading.set(src,new Promise(done=>{
+   const script=document.createElement('script')
+   script.src=src
+   script.onload=script.onerror=done
+   document.head.append(script)
+  }))
+ }
+ return loading.get(src)
+}
 async function template(url,signal){
  const res=await fetch(url,{signal,redirect:'error'})
  if(!res.ok)throw new Error(res.status)
@@ -145,6 +162,9 @@ async function template(url,signal){
  if(!modules.has('account')||!modules.has('linked')&&!modules.has('service'))throw new Error('Invalid view')
  modules.set('support',document.createElement('script'))
  const sheets=[],pending=[...modules.keys()].map(load)
+ let headCount=0
+ if(modules.has('family')&&!modules.has('profile'))pending.push(...familyRenderers.map(familyRenderer))
+ if(modules.has('studentWeeklyPlan')&&!window.jQuery)pending.push(load('jquery.min'))
  if(url.searchParams.get('help')==='1'){
   for(const href of ['support-nav.css?v=641','support.css?v=652']){
    pending.push(fetch(new URL(href,base),{signal}).then(res=>{if(!res.ok)throw new Error(href);return res.text()}))
@@ -154,12 +174,18 @@ async function template(url,signal){
   if(el.tagName==='STYLE')sheets.push(el)
   else {
    const path=el.getAttribute('href')
-   if(!path||new URL(path,base).origin!==base.origin)continue
+   const font=modules.has('family')&&/^https:\/\/fonts\.googleapis\.com\/css2\?family=(Inter|Montserrat|Poppins):wght@[0-9;]+&display=swap$/.test(path)
+   if(!path||!font&&new URL(path,base).origin!==base.origin)continue
    const link=document.createElement('link')
-   link.rel='stylesheet';link.href=path;link.media='not all'
-   pending.push(new Promise((ok,fail)=>{link.onload=ok;link.onerror=()=>link.sheet?ok():fail(new Error(path))}))
-   sheets.push(link);document.head.append(link)
+   link.rel='stylesheet';link.href=path
+   if(!font){
+    link.media='not all'
+    pending.push(new Promise((ok,fail)=>{link.onload=ok;link.onerror=()=>link.sheet?ok():fail(new Error(path))}))
+    document.head.append(link)
+   }
+   sheets.push(link)
   }
+  if(doc.head.contains(el))headCount++
  }
  const discard=()=>sheets.forEach(el=>el.remove())
  signal.addEventListener('abort',discard,{once:true})
@@ -168,7 +194,31 @@ async function template(url,signal){
  signal.removeEventListener('abort',discard)
  for(const el of sheets)el.remove()
  for(const n of doc.body.querySelectorAll('script,link,style,base,meta'))n.remove()
- return {sheets,modules,body:doc.body,title:doc.title}
+ return {sheets,headCount,modules,body:doc.body,title:doc.title}
+}
+// The family templates load Tailwind between head styles and body overrides.
+// Its observer belongs to the document and would reinsert a removed sheet last.
+function familyBase(){
+ if((owner==='parent'||owner==='student')&&window.tailwind)
+  return [...document.head.querySelectorAll('style')].find(el=>el.textContent.includes('--tw-border-spacing-x:'))
+}
+let pendingBase
+function placeFamilyBase(view){
+ pendingBase?.disconnect()
+ pendingBase=null
+ const place=()=>{
+  const sheet=familyBase()
+  if(!sheet)return false
+  sheet.media=document.head.querySelector('link[href^="profile.css"]')?'not all':'all'
+  document.head.insertBefore(sheet,view.sheets[view.headCount]||null)
+  return true
+ }
+ if(!window.tailwind||place())return
+ // When starting from Account the first sheet can arrive after mounting.
+ pendingBase=new MutationObserver(()=>{
+  if(place()){pendingBase.disconnect();pendingBase=null}
+ })
+ pendingBase.observe(document.head,{childList:true,subtree:true})
 }
 function attrs(target,source){
  for(const a of [...target.attributes])if(!source.hasAttribute(a.name))target.removeAttribute(a.name)
@@ -180,6 +230,7 @@ function move(parent,node,before=null){
 }
 const selectors=['aside','.mobile-menu-btn','.main-wrapper > header,main > header:not(.tdAdmin header),.wrapper > header','.familyNav','.familyBrand','.tdTop']
 function park(){
+ const top=scrollY
  life.pause()
  const body=document.body.cloneNode(false)
  const pins=new Map()
@@ -195,19 +246,25 @@ function park(){
   move(document.body,el)
   pins.set(selector,el)
  }
- const sheets=[...document.querySelectorAll(styles)]
+ // Font Awesome keeps converting icons in the document after a route change.
+ // Keep its matching global stylesheet mounted with the renderer.
+ const icons=window.FontAwesome?.dom?.css?.()
+ const shared=familyBase()
+ const sheets=[...document.querySelectorAll(styles)].filter(el=>el!==shared&&(!icons||el.tagName!=='STYLE'||el.textContent!==icons))
+ const headCount=shared?sheets.filter(el=>el.compareDocumentPosition(shared)&Node.DOCUMENT_POSITION_FOLLOWING).length:0
  for(const el of sheets)el.remove()
  const kept=new Set(pins.values())
  for(const node of [...document.body.childNodes])if(!kept.has(node))body.append(node)
  const state={}
  for(const k of globals){state[k]=window[k];delete window[k]}
- return {body,sheets,state,revision,life,title:document.title,top:scrollY,focus,pins}
+ return {body,sheets,headCount,state,revision,life,title:document.title,top,focus,pins}
 }
 function display(view,pins,restoring){
  const body=document.body
  document.title=view.title
  attrs(body,view.body)
  for(const el of view.sheets){if(el.media==='not all')el.media='all';document.head.append(el)}
+ if(owner==='parent'||owner==='student')placeFamilyBase(view)
  // Some original admin templates wrapped the rail with the report.
  const rail=view.body.querySelector('.main-wrapper > aside')
  if(owner==='admin'&&rail)view.body.prepend(rail)
@@ -251,7 +308,23 @@ function display(view,pins,restoring){
   if(main.closest('.main-wrapper'))window.tdcMotion.enter(main)
   else for(const el of main.children)if(!el.matches('header,.familyBrand,.tdTop,style,script,link,dialog'))window.tdcMotion.enter(el)
  }
- if(restoring||!location.hash)scrollTo({top:restoring?view.top||0:0,behavior:'instant'})
+ if(restoring||!location.hash){
+  const top=restoring?view.top||0:0
+  scrollTo({top,behavior:'instant'})
+  // Restored styles may still be loading, temporarily shortening the page.
+  if(top>scrollY){
+   const current=generation
+   let clamped=scrollY
+   const sizing=new ResizeObserver(()=>{
+    if(current!==generation||scrollY!==clamped)return sizing.disconnect()
+    scrollTo({top,behavior:'instant'})
+    clamped=scrollY
+    if(clamped>=top)sizing.disconnect()
+   })
+   sizing.observe(document.body)
+   setTimeout(()=>sizing.disconnect(),1000)
+  }
+ }
 }
 
 function failure(retry){
@@ -266,7 +339,7 @@ function hasDraft(){
  const check=new Event('beforeunload',{cancelable:true})
  return !dispatchEvent(check)||!!document.querySelector('#preferences .prefSave button:enabled')
 }
-async function go(href,mode='push'){
+async function go(href,mode='push',entry=false){
  const dest=resolve(href)
  if(!owner||role(dest)!==owner){
   if(mode==='replace')location.replace(dest);else location.assign(dest)
@@ -279,7 +352,8 @@ async function go(href,mode='push'){
  if(!pop)address=new URL(location.href)
  document.querySelector('#routeFailure')?.remove()
  if(!refresh&&dest.href===address.href){
-  if(revision!==snapshot())return go(dest,'refresh')
+  if(revision!==snapshot())return go(dest,'refresh',entry)
+  if(entry&&window.tdcSections?.mobile)window.tdcSections?.mount(true)
   return
  }
  const discard=!refresh&&hasDraft()
@@ -298,6 +372,7 @@ async function go(href,mode='push'){
   const pins=new Map(last.pins)
   if(refresh)view.top=last.top
   display(view,pins,pop||refresh||!!view.state)
+  window.tdcSections?.mount(entry)
   if(!discard&&!refresh&&mode!=='replace'&&last.revision===revision&&!last.body.querySelector('dialog[open]')&&owner!=='manager'){
    cache.set(address.href,last)
    if(cache.size>10)cache.delete(cache.keys().next().value)
@@ -309,7 +384,7 @@ async function go(href,mode='push'){
   console.warn('Workspace navigation failed',e)
   if(pop||last)history.replaceState(null,'',address)
   if(last){park();display(last,new Map(last.pins),true)}
-  failure(()=>go(dest,refresh?'refresh':'push'))
+  failure(()=>go(dest,refresh?'refresh':'push',entry))
  }
 }
 history.scrollRestoration='manual'
@@ -321,7 +396,7 @@ document.addEventListener('click',e=>{
  const url=resolve(href)
  if(!owner||role(url)!==owner)return
  e.preventDefault()
- go(url)
+ go(url,'push',window.tdcSections?.isEntry(a))
 })
 window.addEventListener('popstate',()=>{
  const url=new URL(location.href)

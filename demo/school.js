@@ -170,7 +170,7 @@ root.TDC={breaksFor,serviceClosed,paused,serviceFee,settleReservation,offered,st
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&!document.currentScript?.hasAttribute('data-school-shell')&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){
  const script=document.createElement('script')
- script.src='support.js?v=652';document.head.append(script)
+ script.src='support.js?v=653';document.head.append(script)
 }
 
 /* One shared classification for intake, staff queues and reporting. */

@@ -15,7 +15,7 @@ if(schoolMenu&&(!schoolHost||!document.body.classList.contains('smShell')))retur
 const host=schoolMenu?schoolHost:embedded?document.body.appendChild(document.createElement('div')):null
 const scopeRoot=host?host.attachShadow({mode:'open'}):document
 if(schoolMenu){
- scopeRoot.innerHTML=`<link rel="stylesheet" href="service.css?v=652">
+ scopeRoot.innerHTML=`<link rel="stylesheet" href="service.css?v=653">
  <link rel="stylesheet" href="controls633.css?v=641">
  <link rel="stylesheet" href="reports636.css?v=school-manager">
  <link rel="stylesheet" href="schoolmenu.css">
@@ -24,7 +24,7 @@ if(schoolMenu){
  window.tdcMotion?.awaitStyles(scopeRoot)
  window.tdcControls633(scopeRoot)
 }
-if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=652"><link rel="stylesheet" href="controls633.css?v=641"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
+if(embedded)scopeRoot.innerHTML='<link rel="stylesheet" href="service.css?v=653"><link rel="stylesheet" href="controls633.css?v=641"><style>dialog{font:15px/1.45 Arial;color:#303030;max-width:96vw}dialog:has(.sheet){width:min(760px,96vw)}dialog .ticket{display:block}</style><dialog></dialog><div id="toast" role="status"></div>'
 if(embedded)window.tdcControls633?.(scopeRoot)
 const $=q=>scopeRoot.querySelector(q),$$=q=>Array.from(scopeRoot.querySelectorAll(q))
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
@@ -158,7 +158,7 @@ function go(dest,reset=true){
  if(dest==='Dashboard'&&cmSlot!==undefined){slot=cmSlot;params.set('slot',slot);history.replaceState(null,'','?'+params+location.hash);ss[ns+'slot']=slot;cmSlot=undefined}
  if(reset){day=dest==='Upcoming'?nextDay()||s.day:s.day;term='';detail=false;selected=''}
  if(schoolMenu&&menuViews.has(dest))({day,term,stockSlot}=menuViews.get(dest))
- if(page&&dest!==page&&decodeURIComponent(location.hash.slice(1))!==dest&&!(dest===first&&!location.hash))history.pushState(null,'','#'+encodeURIComponent(dest))
+ if(!window.tdcSections?.selecting&&page&&dest!==page&&decodeURIComponent(location.hash.slice(1))!==dest&&!(dest===first&&!location.hash))history.pushState(null,'','#'+encodeURIComponent(dest))
  page=dest;modal.close();render();scrollTo(0,dest==='Dashboard'?cmY:0)
 }
 function navigate(dest){
@@ -287,6 +287,7 @@ function render(){
   if(alerts.length)$('#view').insertAdjacentHTML('afterbegin',box('Stock shortages',alerts.map(x=>item630(x.m.name,'Break '+(x.b+1),'meal630:'+x.i+':'+x.b,stockText(x))).join('')))
  }
  const host=$('#issues635');host.dataset.slot=slot;host.dataset.review=cmReview;cmReview='';window.tdcIssues635?.(host)}
+ if(manager)window.tdcSections?.refresh()
 }
 
 function bell(){
@@ -1311,12 +1312,13 @@ function settings(){
  return '<div class="prefs636">'+box('My account',identity636())+box('Notifications',notifications)+box('Printing preferences',paper)+box('School service','<p>Service times and distribution are set by the school.</p><ul>'+service+'</ul>')+'</div>'
 }
 const schoolMenuActions=new Set(['go','close','editMeal','saveMeal','pause','toggle632','view632','layout632','state632','cats632','rename632','delete632','exit632','tab632','remove632','step634','reset632','saveStock','resume637'])
-async function act(action){
+async function act(action,entry=false){
  const [cmd,id,extra]=action.split(':'),o=current(id)
  if(schoolMenu){
   assert(schoolMenuActions.has(cmd)&&actor(),'School menu action unavailable.')
   if(cmd==='go'){
    if(!pages.includes(id)||id===page||!leave632())return
+   if(window.tdcSections?.selecting)return go(id)
    return navigate(id)
   }
  }
@@ -1343,7 +1345,13 @@ async function act(action){
  case 'resetOrders633':
   day=scope==='Current'?s.day:scope==='History'?'':nextDay()||s.day;
   room=term=selected='';slot=-1;stage=historyType='All';orderPage633=0;ss[ns+'room']='';ss[ns+'slot']=slot;params.set('slot',slot);history.replaceState(null,'','?'+params+location.hash);break
- case 'go':if(manager&&id==='Orders'&&!managerViews.has('Orders')){room='';ss[ns+'room']='';stage='All';orderPane631='Details'}return navigate(id)
+ case 'go':
+ if(manager&&entry&&window.tdcSections?.mobile&&['Orders','Settings','Reports'].includes(id)){
+  if(!leave632())return
+  if(location.hash!=='#'+id)history.pushState(null,'','#'+id)
+  route();window.tdcSections?.mount(true);return
+ }
+ if(manager&&id==='Orders'&&!managerViews.has('Orders')){room='';ss[ns+'room']='';stage='All';orderPane631='Details'}return navigate(id)
  case 'close':return modal.close()
  case 'profile':return profile()
  case 'exit636':
@@ -1486,7 +1494,7 @@ function fail(err){
  root.insertAdjacentHTML('afterbegin','<p role="alert" class="err632">'+escape(err.name==='QuotaExceededError'?'Demo storage is full. Try a smaller image or remove one before saving.':err.message)+'</p>')
  root.firstChild.scrollIntoView({block:'center'})
 }
-life652.on(scopeRoot,'click',e=>{const btn=e.target.closest('[data-act]');if(btn)act(btn.dataset.act).catch(fail)})
+life652.on(scopeRoot,'click',e=>{const btn=e.target.closest('[data-act]');if(btn)act(btn.dataset.act,!!btn.closest('nav,.links')).catch(fail)})
 life652.on(scopeRoot,'input',e=>{
  if(e.target.hasAttribute('data-stock')){
  const k=e.target.dataset.stock,v=e.target.value,[i,b]=k.split('-').map(Number)
@@ -1575,7 +1583,7 @@ if(schoolMenu){
  return route()
 }
 life652.on(window,'pageshow',e=>{if(e.persisted){if(!ss[ns+role])return nav652.replace('demo.html');nav652.reload()}})
-life652.on(window,'hashchange',route)
+life652.on(window,'hashchange',()=>{route();if(manager)window.tdcSections?.mount()})
 if(!schoolMenu)life652.on(window,'resize',()=>{if(actor())nav()})
 if(manager&&!embedded)window.tdcOpenIssues635=()=>act('go:Requests')
 life652.on(window,'T641saved',()=>{
