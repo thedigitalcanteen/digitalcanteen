@@ -23,10 +23,10 @@ function mark(name){
 function swap(force=false,back=false){
  const old=document.querySelector('body>main')
  const dirty=read()!==rev||identity()!==person
- const top=scrollY
+ const top=scrollY,focus=document.activeElement
  const orderView=force&&identity()===person?old.orderView?.():null
  if(!force&&!dirty&&view!=='TDC Support'&&view!=='Canteen Menu'&&view!=='Settings'){
-  cache.set(address,{old,view,top,hash:old.routeHash})
+  cache.set(address,{old,view,top,focus,hash:old.routeHash})
  }else old.lifetime?.abort()
  if(dirty||force){for(const entry of cache.values())entry.old.lifetime?.abort();cache.clear()}
  address=current()
@@ -45,7 +45,7 @@ function swap(force=false,back=false){
   window.mountSchoolPage()
  }
  rev=read();person=identity()
- if(!force){main.tabIndex=-1;main.focus({preventScroll:true})}
+ if(!force){main.tabIndex=-1;(reuse&&saved.focus?.isConnected?saved.focus:main).focus({preventScroll:true})}
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)main.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})
  scrollTo(0,force?top:back&&reuse?saved.top:0)
  window.TDCAccount?.mount?.()
@@ -58,8 +58,8 @@ window.mountSchoolPage()
 rev=read();person=identity()
 history.scrollRestoration='manual'
 document.addEventListener('click',e=>{
- const a=e.target.closest('a[href]')
- if(!a||a.target||e.defaultPrevented||e.button||e.metaKey||e.shiftKey||e.ctrlKey||e.altKey)return
+ const a=e.composedPath().find(el=>el.matches?.('a[href]'))
+ if(!a||a.target||a.hasAttribute('download')||e.defaultPrevented||e.button||e.metaKey||e.shiftKey||e.ctrlKey||e.altKey)return
  const url=new URL(a.href)
  if(url.origin!==location.origin||!pages.some(p=>url.pathname.endsWith('/'+p+'.html')))return
  e.preventDefault()

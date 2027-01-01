@@ -1,24 +1,15 @@
-// Shared transitions preserve the navigation surface across legacy document routes.
+// Shared content motion. Tab borders fade in place via CSS.
 ;(()=>{
  const root=document.documentElement
  const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
  const enter=(node,dir=1)=>{
   if(!node||reduced())return
-  node.animate([{opacity:.35,transform:'translateX('+Math.sign(dir)*9+'px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})
+  node.animate([{opacity:.35,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})
  }
  function slide(previous,current){
   if(!previous||!current||previous===current||reduced())return
-  const a=previous.getBoundingClientRect(),b=current.getBoundingClientRect()
-  if(!a.width||!b.width)return
-  const mark=document.createElement('span')
-  const group=current.parentElement
-  const segmented=group.matches('.srSwitch,.chooser')
-  mark.style.cssText='pointer-events:none;position:absolute;z-index:1;background:#c4a044;left:0;bottom:0;height:3px;transform-origin:left;width:'+b.width+'px'
-  if(segmented)mark.style.cssText+=';height:100%;background:#d7b44326;border:1px solid #c4a044;border-radius:10px'
-  if(getComputedStyle(current).position==='static')current.style.position='relative'
-  current.append(mark)
-  const anim=mark.animate([{transform:'translateX('+(a.left-b.left)+'px) scaleX('+a.width/b.width+')'},{transform:'none'}],{duration:205,easing:'ease-out'})
-  anim.onfinish=anim.oncancel=()=>mark.remove()
+  // The two borders stay anchored. Never move an underline between tabs.
+  for(const tab of [previous,current])tab.style.transition='border-color .26s ease, color .18s ease, background-color .18s ease'
  }
  function awaitStyles(shadow){
   const pending=Array.from(shadow.querySelectorAll('link[rel=stylesheet]')).filter(l=>!l.sheet)

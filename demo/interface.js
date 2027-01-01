@@ -1,3 +1,7 @@
+;(function(init){
+ if(window.tdcWorkspace)window.tdcWorkspace.register('interface',document.currentScript,init)
+ else init({on:(el,...args)=>el.addEventListener(...args),observer:fn=>new MutationObserver(fn),active:true},document.currentScript,location)
+})(function(life652,source652,nav652){
 // Shared navigation. Local paths keep the icons available without a CDN.
 (()=>{
  const shapes={
@@ -39,13 +43,13 @@
  toggle.ariaLabel=on?'Close navigation':'Open navigation'
  document.body.classList.toggle('mobile-menu-open',on)
  }
- toggle.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();open(!side.classList.contains('active'))},true)
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.contains('active')){open(false);toggle.focus()}})
- document.addEventListener('click',e=>{if(!side.contains(e.target)&&!toggle.contains(e.target)&&side.classList.contains('active'))open(false)},true)
- media.onchange=()=>open(false);open(false)
+ life652.on(toggle,'click',e=>{e.preventDefault();e.stopImmediatePropagation();open(!side.classList.contains('active'))},true)
+ life652.on(document,'keydown',e=>{if(e.key==='Escape'&&side.classList.contains('active')){open(false);toggle.focus()}})
+ life652.on(document,'click',e=>{if(!side.contains(e.target)&&!toggle.contains(e.target)&&side.classList.contains('active'))open(false)},true)
+ life652.on(media,'change',()=>open(false));open(false)
  if(location.pathname.includes('kitchen')){
  const prep=()=>{const el=document.querySelector('[data-op="prep"]');if(el)icon(el,'list');return el}
- if(!prep()){const observer=new MutationObserver(()=>{if(prep())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true})}
+ if(!prep()){const observer=life652.observer(()=>{if(prep())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true})}
  }
 })()
 
@@ -70,7 +74,7 @@
  const homeLink=bar.querySelector('.topbarset')
  homeLink.innerHTML='<a class="tdHome" href="'+home+'">School Manager</a>'
  const bell=bar.querySelector('.header-right button.icon-btn')
- if(bell){bell.textContent='Order history';bell.className='tdHome';bell.onclick=()=>location.href='schoolmanagerorderhistory.html'}
+ if(bell){bell.textContent='Order history';bell.className='tdHome';bell.onclick=()=>nav652.href='schoolmanagerorderhistory.html'}
  }
  for(const b of main.querySelectorAll('.action-btn[title]'))if(!b.textContent.trim())b.setAttribute('aria-label',b.title)
  for(const table of main.querySelectorAll('table')){
@@ -78,3 +82,5 @@
  table.parentElement.classList.add('tdTable')
  }
 })()
+
+})

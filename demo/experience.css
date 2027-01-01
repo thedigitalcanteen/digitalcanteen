@@ -59,3 +59,9 @@ body main :is(.selection642,.bulk637) button.select642[aria-pressed]:hover{backg
   transform:translateY(-5px)!important;box-shadow:0 12px 30px rgba(0,0,0,.15)!important;border-color:#d4af37!important
  }
 }
+
+body.quickDesktop main.tdSupportArea>#quickMeals{display:none!important}
+body .exception652,body .cm630 b.exception652{display:inline-flex;justify-content:center;align-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:20px;background:#bc3834;color:#fff;font:700 12px/1 Arial;vertical-align:middle}
+@media(prefers-reduced-motion:no-preference){
+ #tdc-set nav button,.srTabs button,.smShell .smTabs button,.knav button{transition:border-color .26s ease,color .18s ease,background-color .18s ease}
+}

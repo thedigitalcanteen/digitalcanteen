@@ -1,3 +1,7 @@
+;(function(init){
+ if(window.tdcWorkspace)window.tdcWorkspace.register('linked',document.currentScript,init)
+ else init({on:(el,...args)=>el.addEventListener(...args),observer:(fn,Observer=MutationObserver)=>new Observer(fn),active:true},document.currentScript,location)
+})(function(life652,source652,nav652){
 (()=>{
 'use strict'
 if(window.tdcLinked)return;window.tdcLinked=true;
@@ -19,7 +23,7 @@ function advance(){
  const t=s.breaks.flatMap(b=>[b.cut,b.service]).sort().find(x=>x>s.time)
  if(!t)return notice635('All breaks complete. Reset on the demo selector to replay.')
  TDC.act(s,{type:'advance',time:t});if(t>=s.breaks[0].service)s.period=1;sessionStorage.removeItem('tdc:break:'+s.day)
- save();location.reload()
+ save();nav652.reload()
 }
 function summary(){
  const a=lines(),sub=sum(a),fee=a.length?TDC.serviceFee(sub):0
@@ -76,7 +80,7 @@ function updateChild(){
  set(card.querySelector('.order-meta span'),o.day);const st=card.querySelector('.order-meta span:last-child');if(st)st.innerHTML=badge(state(o))
  card.querySelector('.clicktopopup')?.classList.remove('clicktopopup')
  handle(card.querySelector('.btn-reorder'),()=>{if(o.lines.some(l=>Ops.blocked(s,s.active,l.i)))return notice635("Order contains a blocked food.")
- if(s.time>=s.breaks[o.b].cut)return notice635('This break has closed. Choose an open break from the menu.');s.period=o.b;s.baskets[s.active+'-'+s.period]=structuredClone(o.lines);save();location.href=prefix+'cart.html'})
+ if(s.time>=s.breaks[o.b].cut)return notice635('This break has closed. Choose an open break from the menu.');s.period=o.b;s.baskets[s.active+'-'+s.period]=structuredClone(o.lines);save();nav652.href=prefix+'cart.html'})
  })
  summary()
 }
@@ -94,12 +98,12 @@ function menu(){
  card.onclick=e=>{if(!e.target.matches('input'))e.preventDefault();choose();queueMicrotask(()=>card.querySelector('input').checked=s.active===i)}
  card.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose()}}
  })
- document.addEventListener('click',e=>{
+ life652.on(document,'click',e=>{
  const x=e.target.closest('.btn-add-order,.orderButton,.tab[data-break],.clicktopopup')
  if(!x)return
  if(x.matches('.tab')){s.period=+(x.dataset.break==='afternoon');save();summary();return}
  e.stopImmediatePropagation();e.preventDefault()
- if(x.matches('.orderButton')){if(!lines().length)return notice635('Select an item first.');location.href=prefix+'cart.html';return}
+ if(x.matches('.orderButton')){if(!lines().length)return notice635('Select an item first.');nav652.href=prefix+'cart.html';return}
  const card=x.closest('.menu-card');if(!card)return
  const i=mid(card),b=+(card.dataset.break==='afternoon')
  if(manager){
@@ -146,14 +150,14 @@ function cart(){
  handle(byCard,()=>finalize('card'));handle(wallet,()=>finalize('wallet'))
  function finalize(method){
  const fresh=read()
- if(!a.length)return notice635('Select an item first.');if(JSON.stringify(fresh)!==JSON.stringify(s)){const dlg=notice635('The school data changed. Please review your basket again.');if(dlg)dlg.addEventListener('close',()=>location.reload(),{once:true});else location.reload();return}
+ if(!a.length)return notice635('Select an item first.');if(JSON.stringify(fresh)!==JSON.stringify(s)){const dlg=notice635('The school data changed. Please review your basket again.');if(dlg)dlg.addEventListener('close',()=>nav652.reload(),{once:true});else nav652.reload();return}
  if(!a.length||s.time>=br().cut)return notice635('Choose a meal for an open break.')
  if(a.some(l=>l.q>TDC.left(s,s.period,l.i)))return notice635('An item is no longer available. Edit your order.')
  try{
   const next=Ops.apply(s,{type:'confirm',entries:a.map(l=>({...l,d:s.day,b:s.period})),student,method,card:method==='card'?payCard.querySelector('select').value:undefined})
   const o=next.orders.at(-1);o.note=$('textarea')?.value||'';next.last=o.id
   next.baskets[s.active+'-'+s.period]=[]
-  write(next,false);location.href=wallet.href
+  write(next,false);nav652.href=wallet.href
  }catch(e){notice635(e.message)}
  }
 }
@@ -186,7 +190,7 @@ function kitchenHistory(){
  const c=s.students[o.child]
  return Ops.historyGroup(o)===group&&(!d||o.day===d)&&(b===-1||b===o.b)&&[o.id,c.name,c.code,c.room,describe(o)].join(' ').toLowerCase().includes(term)
  }).reverse().sort((a,b)=>(b.collected||b.day).localeCompare(a.collected||a.day))
- all('.knav button').forEach((x,i)=>{x.setAttribute('aria-current',group===groups[i]?'page':'false');x.onclick=()=>{group=groups[i];show()}})
+ all('.knav button').forEach((x,i)=>{x.setAttribute('aria-current',group===groups[i]?'page':'false');x.onclick=()=>{if(group===groups[i])return;group=groups[i];show();window.tdcMotion?.enter($('.histResults'))}})
  const body=$('.histResults')
  body.innerHTML='<p>'+rows.length+' orders'+(group==='Uncollected'?' · Unresolved orders appear after the demo day closes.':'')+'</p>'+(rows.length?'<table><thead><tr><th>Order</th><th>Student</th><th>Class</th><th>Items</th><th>Service date</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(o=>{
  const c=s.students[o.child]
@@ -214,6 +218,19 @@ function kitchen(){
  const actor=s.staff.find(r=>Rules641.inScope(s,r)&&r.code===sessionStorage['ops6:'+actorRole]&&!r.disabled&&!r.invitationPending&&r.role===actorRole)
  if(!actor){$('main').innerHTML='<div class="tdnote">This staff account is inactive. <a href="demo.html">Return to demo</a></div>';return}
 
+ const menuButton=$('.mobile-menu-btn'),aside=$('aside')
+ function menuOpen(on){
+  aside?.classList.toggle('active',on)
+  menuButton?.classList.toggle('active',on)
+  menuButton?.setAttribute('aria-expanded',String(on))
+  document.body.classList.toggle('mobile-menu-open',on)
+ }
+ if(menuButton){
+  menuButton.ariaLabel='Toggle navigation'
+  life652.on(menuButton,'click',()=>menuOpen(!aside?.classList.contains('active')))
+  life652.on(document,'click',e=>{if(!e.target.closest('aside,.mobile-menu-btn'))menuOpen(false)})
+  life652.on(document,'keydown',e=>{if(e.key==='Escape')menuOpen(false)})
+ }
  const top=$('header')
  top.innerHTML='<a class="kLogo" href="demo.html"><img src="images/canteen_logo.png" alt="Switch dashboards"></a><div class="header-right"><button class="date-time" id="kOperator"><span class="time">'+s.time+'</span><span class="date">'+dayName(s.day)+'</span></button><button class="icon-btn" id="kNotice" aria-label="Notifications">♢</button><a class="icon-btn" href="kitchensettingalert.html" aria-label="Settings">⚙</a></div>'
  top.querySelector('#kNotice').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 2H3zM10 21h4"/></svg>'
@@ -237,7 +254,7 @@ function kitchen(){
     if(a.closest('aside'))a.replaceChildren(...a.querySelectorAll('.navGlyph'),'Workspace Settings')
    }
   })
-  handle($('#kOperator'),()=>location.assign('kitchensettingalert.html?manager=1&slot='+(new URLSearchParams(location.search).get('slot')||'-1')))
+  handle($('#kOperator'),()=>nav652.assign('kitchensettingalert.html?manager=1&slot='+(new URLSearchParams(location.search).get('slot')||'-1')))
   if(page==='kitchensettingalert')txt('.welcome-title','Workspace Settings')
  }
  document.title=({kitchenpackages:'Plans',kitchendashboard:'Overview',kitchenpending:'Upcoming Orders',kitchenorderqueue:'Current Orders · In Queue',kitchenunderprocess:'Current Orders · Preparing',kitchenreadyforpick:'Current Orders · Ready',kitchenhistory:'Order History',kitchensettingalert:'Settings'})[page]+' · Kitchen | TDC'
@@ -309,7 +326,7 @@ function kitchen(){
    saved.textContent='Print defaults saved.'
   }catch(err){saved.textContent='Unable to save. Check browser storage.'}
  }
- window.addEventListener('kitchenChange',()=>location.reload())
+ life652.on(window,'kitchenChange',()=>nav652.reload())
  return
  }
  if(page==='kitchendashboard')txt('.welcome-title','Welcome Back, '+actor.name.split(' ')[0])
@@ -939,13 +956,13 @@ function kitchen(){
  if(compact.matches)stages.before(alertPanel)
  else board.querySelector('.right-column').prepend(alertPanel)
  }
- if(dashboard)for(const query of [compact,tightScreen])query.addEventListener('change',()=>{alertPanel.open=!compact.matches&&!tightScreen.matches;placeAlerts()})
+ if(dashboard)for(const query of [compact,tightScreen])life652.on(query,'change',()=>{alertPanel.open=!compact.matches&&!tightScreen.matches;placeAlerts()})
  function urgent(){
  const needsReview=o=>!o.closed&&!o.verdict&&window.tdcKitchenAlert636(o)
  const priority=o=>needsReview(o)?2:active(o)?0:1
  const rows=s.orders.filter(o=>Rules641.inScope(s,o)&&o.day===d&&(slot<0||slot===o.b)&&(!roomFilter||grades(o).room===roomFilter)&&
  (needsReview(o)||o.kitchenChange&&!o.acknowledged)).reverse().sort((a,b)=>priority(b)-priority(a))
- alertPanel.innerHTML=rows.length?'<summary>Operational alerts · '+rows.length+'</summary><section class="kScroll628 alerts628" aria-label="Operational alerts">'+rows.slice(0,3).map(o=>{
+ alertPanel.innerHTML=rows.length?'<summary>Operational alerts <b class="exception652">'+rows.length+'</b></summary><section class="kScroll628 alerts628" aria-label="Operational alerts">'+rows.slice(0,3).map(o=>{
  const issue=needsReview(o)
  return '<div><button data-info="'+o.id+'"><strong>'+esc(issue?String(o.issue).slice(0,65):active(o)?'Meal modified':'Cancelled during preparation')+'</strong><br>#'+o.id+' · '+esc(grades(o).name)+' · '+esc(grades(o).room)+'</button>'+(!issue?btn('Acknowledge','ack:'+o.id):'')+'</div>'
  }).join('')+'</section>'+(rows.length>3?'<button class="kAll" aria-haspopup="dialog">View more · '+(rows.length-3)+' more</button>':''):'' 
@@ -982,7 +999,7 @@ function kitchen(){
  })
  }
  let openTotals
- if(upcoming)compact.addEventListener('change',()=>{
+ if(upcoming)life652.on(compact,'change',()=>{
  const totals=board.querySelector('details')
  if(totals&&openTotals==null)totals.open=!compact.matches
  })
@@ -1233,8 +1250,9 @@ function kitchen(){
  if(incoming){query=incoming;const o=s.orders.find(r=>r.id===incoming&&r.day===d);if(o)details(o)}
  draw()
  const openPrep=()=>{if(/^#prep(?:%20| )list$/i.test(location.hash)&&!$('dialog.prep5'))preparation()}
- openPrep();window.addEventListener('hashchange',openPrep)
- window.addEventListener('kitchenChange',()=>{s=read();draw()})
+ openPrep();life652.on(window,'hashchange',openPrep)
+ life652.on(window,'kitchenChange',()=>{s=read();draw()})
+ life652.on(window,'T641saved',()=>{s=read();draw()})
  main.addEventListener('click',e=>{
  const [cmd,id]=(e.target.closest('[data-op]')?.dataset.op||'').split(':')
  if(cmd)processOrder(cmd,id)
@@ -1250,7 +1268,7 @@ function kitchen(){
  if(cmd==='clear'){query='';historyReset();return draw()}
  if(cmd==='dismiss'){sessionStorage['seen'+id]='1';return draw()}
  if(cmd==='find'){
- if(o.day!==d||!dashboard){location.href=(o.day>s.day?'kitchenpending':'kitchendashboard')+'.html?order='+o.id+'&day='+o.day+'&slot='+o.b+managerSuffix;return}
+ if(o.day!==d||!dashboard){nav652.href=(o.day>s.day?'kitchenpending':'kitchendashboard')+'.html?order='+o.id+'&day='+o.day+'&slot='+o.b+managerSuffix;return}
  slot=b=o.b;number=1;query=id;roomFilter=klass.value='';draw();details(o);return
  }
   if(cmd==='dispatch')return mutate({type:'dispatch',room:id,b,employee:actor.code})
@@ -1344,7 +1362,7 @@ function run(){
  handle($('#nextday'),()=>mutate({type:'nextDay'}));if(s.time!=='07:30'||s.offset)$('#simclock').parentElement.open=true
  const t=s.breaks.flatMap(b=>[b.cut,b.service]).sort().find(x=>x>s.time)
  txt('#simclock',s.day+' · '+s.time);txt('#simadvance',t?'Advance to '+t:'Day complete')
- handle($('#simadvance'),advance);handle($('#simreset'),()=>{if(confirm('Restore fictional orders and balances?')){localStorage.removeItem("tdc:support:1");Object.keys(localStorage).filter(k=>k.startsWith("tdc:account:1:")||k.startsWith("tdc.print.")).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(key);Object.keys(sessionStorage).filter(k=>k.startsWith("ops6:")||/^(workday|workbreak|seenT[0-9]+)$/.test(k)).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('tdc:break:2027-01-11');location.reload()}})
+ handle($('#simadvance'),advance);handle($('#simreset'),()=>{if(confirm('Restore fictional orders and balances?')){localStorage.removeItem("tdc:support:1");Object.keys(localStorage).filter(k=>k.startsWith("tdc:account:1:")||k.startsWith("tdc.print.")).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(key);Object.keys(sessionStorage).filter(k=>k.startsWith("ops6:")||/^(workday|workbreak|seenT[0-9]+)$/.test(k)).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('tdc:break:2027-01-11');nav652.reload()}})
  }
  if($('.menu-card')&& (manager||$('.orderButton')))menu()
  if(page===prefix+'cart')cart()
@@ -1358,8 +1376,8 @@ function run(){
  $('.roleTitle')?.insertAdjacentHTML('afterend','<div class="tdOverview"><div><p>'+esc(s.school)+' · '+dayName(s.day)+'</p><strong>'+today().length+' orders today</strong></div><a href="schoolmanagerorderhistory.html">'+s.orders.filter(o=>o.issue&&!o.verdict).length+' open cases →</a></div>')}
  if(manager)all('.confirm-order').forEach(x=>x.remove())
 }
-window.addEventListener('pageshow',e=>{if(e.persisted&&JSON.stringify(s)!==localStorage.getItem(key))location.reload()})
-window.addEventListener('storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return location.reload();const fresh=read();if(page.startsWith("parent")&&JSON.stringify(familyIds(fresh))!==JSON.stringify(familyIds()))return location.reload();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else notice635('The selected child or saved orders changed in another tab. Reload before continuing.')})
+life652.on(window,'pageshow',e=>{if(e.persisted&&JSON.stringify(s)!==localStorage.getItem(key))nav652.reload()})
+life652.on(window,'storage',e=>{if(e.key!==key)return;if(!page.endsWith('menuorder')&&!document.body.classList.contains('quickDesktop')||!e.newValue)return nav652.reload();const fresh=read();if(page.startsWith("parent")&&JSON.stringify(familyIds(fresh))!==JSON.stringify(familyIds()))return nav652.reload();if(fresh.active===s.active&&JSON.stringify(fresh.plans)===JSON.stringify(s.plans)&&!new URLSearchParams(location.search).get('edit')){s=fresh;window.dispatchEvent(new Event('refreshmenu'))}else notice635('The selected child or saved orders changed in another tab. Reload before continuing.')})
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';')
 const btn=(text,cmd)=>'<button type="button" class="tdbtn" data-op="'+esc(cmd)+'">'+esc(text)+'</button>'
 const box=html=>'<div class="tdrow">'+html+'</div>'
@@ -1398,7 +1416,7 @@ function disabledMeal(card,a,label){
 
 const write=(data,reload=true)=>{
  if(localStorage.getItem(key)!==JSON.stringify(s))throw Error('Data changed in another tab. Reload this page.')
- localStorage.setItem(key,JSON.stringify(data));s=data;queueMicrotask(orderUpdates641);window.refreshBadge?.(s);if(reload)location.reload()
+ localStorage.setItem(key,JSON.stringify(data));s=data;queueMicrotask(orderUpdates641);window.refreshBadge?.(s);if(reload)nav652.reload()
 }
 function mutate(action,reload=true){try{
  const next=Ops.apply(s,{...action,student})
@@ -1523,7 +1541,7 @@ function plan(weekly,quick=false){
  write(result,false);const destination=done()
  document.querySelector('dialog.pay627[open]')?.close()
  w=weekOf(paid[0])
- paymentReceipt627(cost(action.entries),action.method,ids,()=>{location.href=destination||back(paid[0])})
+ paymentReceipt627(cost(action.entries),action.method,ids,()=>{nav652.href=destination||back(paid[0])})
  }catch(e){notice635(e.message)}
  }
  if(weekly){
@@ -1542,7 +1560,7 @@ function plan(weekly,quick=false){
  }
  const entries=linesFor(),orders=s.orders.filter(o=>Rules641.inScope(s,o)&&o.child===s.active&&dates.includes(o.day)&&!['Cancelled','Refunded'].includes(o.status))
  const list=[...entries,...orders.flatMap(o=>o.lines.map(l=>({...l,d:o.day,b:o.b,o})))]
- const send=a=>{if(mutate(a,false))location.href=back(a.d||focus)}
+ const send=a=>{if(mutate(a,false))nav652.href=back(a.d||focus)}
  const saveEntries=(a,d)=>send({type:'draft',key:id(),entries:a,d})
  const test={type:'confirm',entries,key:id(),student}
  let reason=''
@@ -1562,7 +1580,7 @@ function plan(weekly,quick=false){
  el.classList.add('dayMeals')
  const remove=l=>{
  if(l.o && l.o.lines.every(x=>x.i===l.i))return confirm637([l.o],()=>{
-  if(mutate({type:'cancel',id:l.o.id},false))location.href=scheduled+'?week='+j+'&day='+date+'&view=calendar'
+  if(mutate({type:'cancel',id:l.o.id},false))nav652.href=scheduled+'?week='+j+'&day='+date+'&view=calendar'
  })
  if(!confirm('Remove '+s.menu[l.i].name+' from '+dayName(date)+'?'))return
  const key=s.active+'-'+j
@@ -1571,7 +1589,7 @@ function plan(weekly,quick=false){
  const rest=l.o.lines.filter(x=>x.i!==l.i).map(x=>({...x,d:date,b:l.b}))
  action={type:'replace',id:l.o.id,entries:rest,d:date}
  }else action={type:'draft',key,entries:s.plans[key].filter(x=>x!==l)}
- if(mutate(action,false))location.href=scheduled+'?week='+j+'&day='+date+'&view=calendar'
+ if(mutate(action,false))nav652.href=scheduled+'?week='+j+'&day='+date+'&view=calendar'
  }
  labels.forEach((label,b)=>{
  const group=rows.filter(l=>l.b===b)
@@ -1628,7 +1646,7 @@ function plan(weekly,quick=false){
  cell.innerHTML='<span class="dateNo '+(date===s.day?'today':'')+'">'+n+'</span>'
  if(enabled){
  cell.ariaLabel=label+' · '+dayName(date)+' · '+qty(rows)+(qty(rows)===1?' meal ':' meals ')+tones(rows).join(', ')
- cell.onclick=()=>{if(rows.length)openMeals(date,rows);else location.href=mealUrl(date,Ops.open(s,date,0)?0:1)}
+ cell.onclick=()=>{if(rows.length)openMeals(date,rows);else nav652.href=mealUrl(date,Ops.open(s,date,0)?0:1)}
  if(rows.length)cell.innerHTML+='<span class="calDesc">'+rows.slice(0,2).map(l=>'B'+(l.b+1)+' · '+l.q+' × '+esc(s.menu[l.i].name)).join('<br>')+(rows.length>2?'<br>+'+(rows.length-2)+' more':'')+'</span><span class="calDots">'+tones(rows).map(badge).join('')+'</span>'
  cell.innerHTML+='<span class="calAction">'+label+'</span><span class="calShort">'+(rows.length?qty(rows):'+')+'</span>'
  }
@@ -1663,7 +1681,7 @@ function plan(weekly,quick=false){
  handle($('#weekly .action-buttons button'),()=>csv([['Student','Day','Break','Item','Quantity','Status'],...list.map(l=>[child().name,l.d,labels[l.b],s.menu[l.i].name,l.q,l.o?.status||'Saved for Later'])]))
  all('#weekly .tabs .tab').forEach((t,j)=>{
  set(t,weekLabel(j));t.classList.toggle('active',w===j);t.tabIndex=0;t.role='button'
- t.onclick=()=>location.href=scheduled+'?week='+j
+ t.onclick=()=>nav652.href=scheduled+'?week='+j
  t.onkeydown=e=>{if(e.key==='Enter')t.click()}
  })
  const bar=document.createElement('div');bar.className='planbar'
@@ -1700,7 +1718,7 @@ function plan(weekly,quick=false){
  go.onclick=()=>{
  const model=structuredClone(s)
  storeDays(model,byDate(copy),copy)
- try{write(model,false);w=weekOf(copy[0].d);location.href=back(copy[0].d)}catch(e){notice635(e.message)}
+ try{write(model,false);w=weekOf(copy[0].d);nav652.href=back(copy[0].d)}catch(e){notice635(e.message)}
  }
  }
  el.onchange=preview;preview()
@@ -1757,7 +1775,7 @@ function plan(weekly,quick=false){
  for(const el of [...actions.children])if(el!==edit&&el!==toggle)group.append(el)
  extra.onclick=e=>{e.stopPropagation();if(e.target.closest('button,a'))extra.open=false}
  actions.append(extra)
- const layout=matchMedia('(max-width:899px)');extra.open=!layout.matches;layout.addEventListener('change',()=>extra.open=!layout.matches)
+ const layout=matchMedia('(max-width:899px)');extra.open=!layout.matches;life652.on(layout,'change',()=>extra.open=!layout.matches)
  }
  box.replaceChildren(add)
  for(const l of rows){
@@ -1786,7 +1804,7 @@ function plan(weekly,quick=false){
  return
  }
  const editing=params.get('edit'),order=editing&&s.orders.find(o=>o.id===editing&&o.child===s.active&&o.status==='Reserved')
- if(editing&&!order){location.replace(back(focus));return}
+ if(editing&&!order){nav652.replace(back(focus));return}
  let d=order?.day||params.get('day')||dates.find(x=>Ops.open(s,x,1))||'',b=order?order.b:+(params.get('break')==='1'),category='all',search='',dirty=false
  const week=$('#quickWeek'),day=$('#quickDay'),filter=$('#categoryFilter'),select=$('#categorySelect')
  let entries=order?order.lines.map(x=>({...x,d,b})):weeks.flatMap(j=>structuredClone(s.plans[s.active+'-'+j]||[]))
@@ -1803,7 +1821,7 @@ function plan(weekly,quick=false){
  jump.onclick=()=>{returnY=scrollY;familyScroll(panel.getBoundingClientRect().top+scrollY-76)}
  backMenu.onclick=()=>familyScroll(returnY??(datesBox.getBoundingClientRect().top+scrollY-76))
  let visible=false
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;jump.hidden=visible||!cartItems().length}).observe(panel)
+ life652.observer(([entry])=>{visible=entry.isIntersecting;jump.hidden=visible||!cartItems().length},IntersectionObserver).observe(panel)
  summaryCard.remove()
  $('.pagination-container')?.remove()
  const actions=all('.orderButton'),saveBtn=actions[0],reviewBtn=actions[1]
@@ -1849,7 +1867,7 @@ function plan(weekly,quick=false){
  function saveLater(){
  const model=structuredClone(s)
  storeDays(model,[...touched],entries)
- try{write(model,false);dirty=false;location.href=back(d||days(w)[0])}catch(e){notice635(e.message)}
+ try{write(model,false);dirty=false;nav652.href=back(d||days(w)[0])}catch(e){notice635(e.message)}
  }
  const menu=$('.category-section')
  menu.id='quickMeals';menu.classList.add('planPicker')
@@ -1911,19 +1929,19 @@ function plan(weekly,quick=false){
  }
  handle(saveBtn,()=>{
  if(order){
- if(!entries.length)return confirm637([order],()=>{if(mutate({type:'cancel',id:order.id},false)){dirty=false;location.href=back(d)}})
+ if(!entries.length)return confirm637([order],()=>{if(mutate({type:'cancel',id:order.id},false)){dirty=false;nav652.href=back(d)}})
  if(!confirm('Update this reservation to '+cash(sum(entries)+fee(entries))+'?'))return
  if(!mutate({type:'replace',entries,id:order.id},false))return
  }else return checkout(cartItems(),a=>pay(a,[...touched],entries,()=>dirty=false))
- dirty=false;location.href=back(d)
+ dirty=false;nav652.href=back(d)
  })
  handle(reviewBtn,()=>{
  if(!order)return saveLater()
  if(dirty&&!confirm('Discard changes?'))return
- dirty=false;location.href=back(d)
+ dirty=false;nav652.href=back(d)
  })
- window.addEventListener('refreshmenu',render)
- window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+ life652.on(window,'refreshmenu',render)
+ life652.on(window,'beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
  render()
 }
 
@@ -2123,7 +2141,7 @@ function familyHistory(activeTab){
   },list)
  }
   function switchTab(name){all('.tab-content').forEach(x=>{x.style.display=x.id===name?'block':'none';x.classList.toggle('active',x.id===name)});all('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===name))}
- all('[data-tab]').forEach(x=>handle(x,()=>switchTab(x.dataset.tab)))
+ all('[data-tab]').forEach(x=>handle(x,()=>{switchTab(x.dataset.tab);window.tdcMotion?.enter(document.getElementById(x.dataset.tab))}))
  for(const [id,tab] of [['historyChild','calendar'],['billingChild','billing']]){
   const select=$('#'+id)
   if(!select)continue
@@ -2301,9 +2319,9 @@ function initCart(){
  else bar.insertBefore(icon,bar.querySelector(':scope > .icon-btn,:scope > a'))
  }
  placeCart()
- addEventListener('resize',placeCart)
- new MutationObserver(placeCart).observe(document.body,{attributes:true,attributeFilter:['data-layout']})
- if(mobile)new ResizeObserver(placeCart).observe(mobile)
+ life652.on(window,'resize',placeCart)
+ life652.observer(placeCart).observe(document.body,{attributes:true,attributeFilter:['data-layout']})
+ if(mobile)life652.observer(placeCart,ResizeObserver).observe(mobile)
  function refresh(data=s){
  const {items,b,d}=familySlot(data),n=items.reduce((t,l)=>t+l.q,0)
  icon.lastChild.textContent=n;icon.lastChild.hidden=!n
@@ -2359,7 +2377,7 @@ function initCart(){
  const next=Ops.apply(s,request);delete next.quickCarts[key];write(next,false)
  drawer.close();sync()
  paymentReceipt627(amount,method,['#'+next.orders.at(-1).id],()=>{
- if(!page.endsWith('menuorder')&&!page.endsWith('dashboard'))location.reload()
+ if(!page.endsWith('menuorder')&&!page.endsWith('dashboard'))nav652.reload()
  })
  }catch(e){notice635(e.message)}
  })
@@ -2494,7 +2512,7 @@ function walletPage(){
   tabs.forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle('active',on);t.setAttribute('aria-pressed',String(on))})
   primary.classList.toggle('active',name==='card');topup.classList.toggle('active',name==='topup')
  }
- tabs.forEach(t=>t.onclick=()=>{tab(t.dataset.tab);status('');if(location.protocol.startsWith('http'))window.history.replaceState(null,'','?'+(t.dataset.tab==='card'?'Card':'Topup'))})
+ tabs.forEach(t=>t.onclick=()=>{tab(t.dataset.tab);window.tdcMotion?.enter(t.dataset.tab==='card'?primary:topup);status('');if(location.protocol.startsWith('http'))window.history.replaceState(null,'','?'+(t.dataset.tab==='card'?'Card':'Topup'))})
  tab(location.search.toLowerCase().includes('topup')?'topup':'card')
  txt('#topup h2','Top-Up · '+child().name)
  txt('#topup h2 + p','Demo payments only. No real charges.')
@@ -2526,7 +2544,7 @@ function integrations(){
  $('main').innerHTML='<div class="tdnote">This account is inactive. Contact the School Manager. <a href="demo.html">Return to demo</a></div>';return true
  }
  if(family&&typeof familySlot==='function'&&!/(dashboard|cart|menuorder|preorder-meal-edit|paywallet|payprocesscard)$/.test(page))initCart()
- if(window.quickMeals){plan(false,true);return true}
+ if(window.quickMeals&&page.endsWith("dashboard")){plan(false,true);return true}
  if(isSchedule||['parentmenuorder','studentmenuorder'].includes(page)){plan(isSchedule);return true}
  if(page===prefix+'addfund'){fund();txt('#addFundBtn','Top-Up')}
  if(page===prefix+'paythecard')walletPage()
@@ -2642,17 +2660,17 @@ function integrations(){
  const header=$('.menu-grid')
  header?.insertAdjacentHTML('beforebegin','<details><summary>Stock by day and break</summary>'+box(picker('allocDay',Ops.schoolDays.filter(d=>d>=s.day).map(d=>opt(d,dayName(d))).join(''))+picker('allocBreak',s.breaks.map((r,i)=>opt(i,r.name)).join(''))+picker('allocItem',s.menu.map((m,i)=>opt(i,m.name)).join(''))+btn('Edit allocation','alloc'))+'</details>'+box('<a href="kitchendashboard.html">Kitchen operations →</a>'))
  }
- if(page==='schoolmanagerdashboard')handle(all('button').find(x=>x.textContent.trim()==='View All History'),()=>location.href='schoolmanagerorderhistory.html')
- document.addEventListener('change',e=>{
+ if(page==='schoolmanagerdashboard')handle(all('button').find(x=>x.textContent.trim()==='View All History'),()=>nav652.href='schoolmanagerorderhistory.html')
+ life652.on(document,'change',e=>{
  if(e.target.id!=='tdchild')return
  const model=structuredClone(s);model.active=+e.target.value
  try{write(model,false)}catch(error){e.target.value=s.active;return notice635(error.message)}
  const row=e.target.closest('.tdrow');row.remove()
- if(page==='parentspaythecard'){location.replace(location.pathname+'?Topup');return}
+ if(page==='parentspaythecard'){nav652.replace(location.pathname+'?Topup');return}
  if(page==='parentsaddfund'){$('#amountInput').value='';$('#successMsg').style.display='none';fund();fadeContent($('.wallet-box'))}
  $('#tdchild')?.focus({preventScroll:true})
  })
- document.addEventListener('click',e=>{
+ life652.on(document,'click',e=>{
  const op=e.target.closest('[data-op]')?.dataset.op
  if(!op)return
  e.preventDefault()
@@ -2695,7 +2713,11 @@ function integrations(){
  return isSchedule
 }
 
-document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
+function start652(){
  try{run();window.tdcPainted=true}catch(e){window.tdcBootFailed=true;throw e}finally{delete document.documentElement.dataset.tdcStart}
-},0))
+}
+if(document.readyState==='loading')life652.on(document,'DOMContentLoaded',()=>setTimeout(start652,0),{once:true})
+else start652()
 })()
+
+})

@@ -137,7 +137,7 @@ function overview(){
    if(prefs.digest)alerts.push({text:count+' of '+active.length+' active orders fulfilled · '+money(revenue(today))+' meal sales',at})
    if(prefs.alerts!==false)for(const h of (s.settingsHistory||[]).filter(h=>scoped(h.actor)&&h.at.startsWith(s.day)&&/^(Distribution|Closed|Holiday|Ordering|Break|Schedule)/.test(h.action)))alerts.push({text:h.action,at:h.at})
   }
-  const attention=(key,name,desc,num,sym)=>tile(icon(sym)+'<span>'+name+'<small>'+desc+'</small></span>',key,num)
+  const attention=(key,name,desc,num,sym)=>tile(icon(sym)+'<span>'+name+'<small>'+desc+'</small></span>',key,num?'<span class="exception652">'+num+'</span>':num)
   main.innerHTML=head('Overview','<small>'+esc(s.school)+' · '+day(s.day)+'</small>')+
    '<div class="smKpis">'+kpi('Today’s Orders',today.length,active.length+' active · '+(today.length-active.length)+' cancelled','today','Orders')+
    kpi('Today’s Meal Sales',money(revenue(today)),'Paid meals excluding fees','sales','Reports')+

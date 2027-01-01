@@ -1,7 +1,7 @@
 /* B1-05/06/08/09. Staff ordering uses shared demo state and Rules641 for every decision. */
 (() => {
 'use strict'
-const css = new URL('stafforders641.css?v=school-manager', document.currentScript.src).href
+const css = new URL('stafforders641.css?v=652', document.currentScript.src).href
 const money = n => 'AED ' + (n / 100).toFixed(2)
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -109,12 +109,12 @@ function openOrders(orderIds) {
       }
       try { sessionStorage[notice]=message } catch {}
       window.dispatchEvent(new Event('T641saved'))
-      if(window.schoolNav){
+      if(window.schoolNav||window.tdcWorkspace){
         delete sessionStorage[notice]
         dialog.close()
-        schoolNav.refresh()
+        window.schoolNav?.refresh()
         toast(message)
-      }else location.reload()
+      }else (window.tdcWorkspace?.nav||location).reload()
     }
 
     /** @param {string} reason Retain staff input if the preview has changed. */

@@ -57,7 +57,8 @@
    modal.remove()
    if(saved){
     if(refresh)return refresh(s.staffActivity.at(-1)?.event)
-    location.reload()
+    if(window.schoolNav)window.schoolNav.refresh()
+    else (window.tdcWorkspace?.nav||location).reload()
    }
   }
   function show(title,body,footer){

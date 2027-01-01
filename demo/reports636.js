@@ -232,7 +232,8 @@ window.TDCReports636=(()=>{
  }
  function mount(ctx){
   const {s,root,slot}=ctx
-  const f={tab:0,period:'Daily',date:s.day,end:s.day,room:'',br:slot}
+  const f=ctx.state||{tab:0,period:'Daily',date:s.day,end:s.day,room:'',br:slot}
+  root.reportState=f
   let data,shown=[]
   function meals(){
    const target=root.querySelector('#rpMeals')
@@ -271,7 +272,7 @@ window.TDCReports636=(()=>{
    if(b.hasAttribute('data-rt')){
     f.tab=Number(b.dataset.rt)
     root.querySelectorAll('.rpTabs button').forEach((el,i)=>el.setAttribute('aria-pressed',String(f.tab===i)))
-    update()
+    update();window.tdcMotion?.enter(root.querySelector('#rpDetail'))
    }else if(data&&b.hasAttribute('data-rdownload'))exportDialog(ctx,data,f)
    else if(data&&b.hasAttribute('data-rprint'))printDialog(ctx,data)
    else if(b.hasAttribute('data-meal'))detail(data,shown[+b.dataset.meal])

@@ -1,6 +1,7 @@
 // Desktop Order Here. A cart belongs to one child, date and break.
 // Weekly plans remain independent until the user explicitly saves a cart.
 window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,picture,dayName,scheduled}){
+ const life652=window.tdcWorkspace.life,nav652=window.tdcWorkspace.nav
  const thumbnail=(el,i)=>{if(i>4||i===3)return picture(el,i);el.alt=model().menu[i].name;el.src='images/menu/'+[3,2,1,3,4][i]+'.jpg'}
  const root=document.querySelector('.dashboard-container')
  document.body.classList.add('quickDesktop')
@@ -33,7 +34,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
  q('.qmSide').insertAdjacentHTML('afterbegin','<button id="closeCart">← Continue shopping</button>')
  q('#viewCart').onclick=()=>{root.classList.add('inCart');window.scrollTo(0,0);q('.qmSide').scrollTop=0;q('#closeCart').focus()}
  q('#closeCart').onclick=()=>{root.classList.remove('inCart');q('#viewCart').focus({preventScroll:true})}
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))root.classList.remove('inCart')})
+ life652.on(document,'keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))root.classList.remove('inCart')})
 
  const buttons=[...root.querySelectorAll('.qmBreaks button')]
  const childBox=q('#qmChild')
@@ -125,7 +126,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
      else plan.push(l)
     }
     delete next.quickCarts[key()]
-   }))location.href=scheduled+'?week='+week+'&day='+d
+   }))nav652.href=scheduled+'?week='+week+'&day='+d
   }
  }
  function recent(){
@@ -175,7 +176,7 @@ window.quickMeals=function({model,write,student,prefix,esc,cash,checkout,modal,p
   link.innerHTML='<strong>'+count+' upcoming meal'+(count===1?'':'s')+'</strong><span>'+(first?dayName(first.day)+' · '+TDC.breaksFor(s,first.day)[first.b].service:'Schedule your order')+' ›</span>'
   list();cart();recent()
  }
- window.addEventListener('balancechange',render)
- window.addEventListener('refreshmenu',()=>{document.querySelector('.tdmodal[open]')?.close();render()})
+ life652.on(window,'balancechange',render)
+ life652.on(window,'refreshmenu',()=>{document.querySelector('.tdmodal[open]')?.close();render()})
  render()
 }

@@ -1,3 +1,7 @@
+;(function(init){
+ if(window.tdcWorkspace)window.tdcWorkspace.register('profile',document.currentScript,init)
+ else init({on:(el,...args)=>el.addEventListener(...args),observer:fn=>new MutationObserver(fn),active:true},document.currentScript,location)
+})(function(life652,source652,nav652){
 (()=>{
  const here=location.pathname.split('/').pop()
  const student=here.startsWith('student'),base=student?'student':'parents'
@@ -59,5 +63,7 @@
   localStorage.setItem(TDC.key,JSON.stringify(current))
  }
  draw()
- window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ life652.on(window,'pageshow',e=>{if(e.persisted)nav652.reload()})
 })()
+
+})

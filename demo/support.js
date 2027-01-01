@@ -1,3 +1,7 @@
+;(function(init){
+ if(window.tdcWorkspace)window.tdcWorkspace.register('support',document.currentScript,init)
+ else init({on:(el,...args)=>el.addEventListener(...args),observer:fn=>new MutationObserver(fn),active:true},document.currentScript,location)
+})(function(life652,source652,nav652){
 (()=>{
 'use strict'
 const file=location.pathname.split('/').pop(),K='tdc:support:1',read=()=>JSON.parse(localStorage.getItem(TDC.key)||'null')
@@ -528,7 +532,7 @@ function action(a){
  if(role==='School'&&a==='schoolnew')return schoolNew()
  if(role==='School'&&a==='schoolsubmit')return schoolSubmit()
  if(a==='close')return root.getElementById('caseDialog').close()
- if(a==='reload'){location.reload();return}
+ if(a==='reload'){nav652.reload();return}
  check()
  if(a.startsWith('choose642:')&&role==='School'){
  const el=root.getElementById('outcome');el.value=a.slice(10);el.dispatchEvent(new Event('change',{bubbles:true}));root.getElementById(el.value==='resolve'?'summary':'note').focus();return
@@ -537,7 +541,7 @@ function action(a){
  if(a==='new'&&family)return newCase()
  if(a==='policy'&&role==='TDC'){view='policy';return policy()}
  if(a==='savePolicy'&&role==='TDC'){
-  db.policy={students:val('students')==='yes',email:val('emails')==='Simulate',mode:val('mode')};save();location.reload();return
+  db.policy={students:val('students')==='yes',email:val('emails')==='Simulate',mode:val('mode')};save();nav652.reload();return
  }
  if(a==='events'||a==='issues'){activity=a==='events';issueType='';return list()}
  if(a==='dates'){onlyToday=false;return list()}
@@ -632,7 +636,7 @@ function page(review=''){
   if(e.target.id==='outcome'){root.getElementById('issueError').textContent='';extra()}
   if(e.target.id==='filter'){filter=e.target.value;requestPage=0;results()}
  })
- if(!inline)window.addEventListener('storage',e=>{
+ if(!inline)life652.on(window,'storage',e=>{
   if(e.key!==K&&e.key!==TDC.key)return
   if(!byId('caseDialog').open&&view==='list'&&refresh()){identity=s.active;list()}
   else byId('error').innerHTML='This record has changed. '+btn('Refresh','reload')
@@ -654,7 +658,7 @@ function url(id='',childIndex){
  if(role==='Parent'&&childIndex!==undefined)url.searchParams.set('child',childIndex)
  return url.href
 }
-function openSupport(id='',childIndex){location.href=url(id,childIndex)}
+function openSupport(id='',childIndex){nav652.href=url(id,childIndex)}
 function shortcuts(){
  if(role==='School'&&document.querySelector('script[src*="sm641.js"]'))return
  const name=family?'Help & Support':kitchen?'Meal issues':role==='Canteen'?'Operational Issues':'Support centre'
@@ -712,17 +716,17 @@ function shortcuts(){
   }
  }
  place();badge()
- new MutationObserver(place).observe(document.body,{childList:true,subtree:true})
- window.addEventListener('pageshow',e=>{if(e.persisted&&dedicated){location.reload();return}if(refresh()){identity=s.active;badge()}})
- window.addEventListener('storage',e=>{
+ life652.observer(place).observe(document.body,{childList:true,subtree:true})
+ life652.on(window,'pageshow',e=>{if(e.persisted&&dedicated){nav652.reload();return}if(refresh()){identity=s.active;badge()}})
+ life652.on(window,'storage',e=>{
   if(e.key!==K&&e.key!==TDC.key||dedicated)return
   if(inline&&root.host.isConnected&&root.getElementById('caseDialog').open){error(new Error('The record changed. Reload before continuing.'));return}
   if(refresh()){identity=s.active;badge();if(inline&&root.host.isConnected)results()}
  })
  if(inline)badge()
- window.addEventListener('issueBadge635',badge)
- window.addEventListener('issueSaved635',badge)
- window.addEventListener('kitchenChange',()=>{if(refresh())badge()})
+ life652.on(window,'issueBadge635',badge)
+ life652.on(window,'issueSaved635',badge)
+ life652.on(window,'kitchenChange',()=>{if(refresh())badge()})
  if(dedicated){
   // The profile/operations shells render independently of Support.
   // Show the page only once both the native layout rules and the shadow styles are present.
@@ -734,7 +738,7 @@ function shortcuts(){
   for(const style of [link,root.querySelector('link')])style.addEventListener('load',reveal,{once:true})
   reveal()
  }
- document.addEventListener('click',e=>{
+ life652.on(document,'click',e=>{
   const op=e.target.closest('[data-op^="issue:"]')
   if(op&&family){e.preventDefault();e.stopImmediatePropagation();openSupport(op.dataset.op.split(':')[1])}
  },true)
@@ -744,7 +748,7 @@ function mountManager(host){
  if(!host||dedicated||!refresh())return
  inline=true;identity=s.active;activity=false;keyword=issueType=room='';activeSlot=+host.dataset.slot;onlyToday=host.dataset.review==='today'
  root=host.shadowRoot||host.attachShadow({mode:'open'});host.textContent=''
- root.innerHTML='<link rel="stylesheet" href="support.css?v=school-manager"><link rel="stylesheet" href="controls633.css?v=641"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
+ root.innerHTML='<link rel="stylesheet" href="support.css?v=652"><link rel="stylesheet" href="controls633.css?v=641"><main class="inline"><a id="back" hidden></a><div hidden><h1></h1><div id="school"></div><div id="actions"></div></div><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></main>'+dialog635
  window.tdcMotion?.awaitStyles(root)
  window.tdcControls633?.(root)
  page(host.dataset.review);window.dispatchEvent(new Event('issueBadge635'))
@@ -756,7 +760,7 @@ function mount(){
  if(!surface){
   surface=document.createElement('div');surface.id='supportSurface'
   root=surface.attachShadow({mode:'open'});window.tdcControls633?.(root)
-  root.innerHTML=`<link rel="stylesheet" href="support.css?v=school-manager"><link rel="stylesheet" href="controls633.css?v=641"><main class="wide">
+  root.innerHTML=`<link rel="stylesheet" href="support.css?v=652"><link rel="stylesheet" href="controls633.css?v=641"><main class="wide">
    <a id="back" href="demo.html">‹ Back</a>
    <div class="title"><div><div id="school"></div><h1>Help &amp; Support</h1></div><div class="row" id="actions"></div></div>
    <div id="layout"><section class="workspace"><div id="error" role="alert"></div><div id="panel" tabindex="-1"></div></section><aside id="guide"></aside></div>
@@ -769,11 +773,11 @@ function mount(){
   const brand=document.querySelector('.familyBrand')
   if(brand)for(const node of brand.childNodes)if(node.nodeType===3&&node.textContent.trim())node.textContent='Help & Support'
   if(role==='Canteen'&&!kitchen){
-   window.addEventListener('click',e=>{
+   life652.on(window,'click',e=>{
     const cmd=e.target.closest('[data-act^="go:"]')?.dataset.act.slice(3)
     if(!cmd||cmd==='More'||cmd==='Kitchen')return
     e.stopImmediatePropagation();e.preventDefault()
-    location.assign('canteenmanagerdashboard.html#'+encodeURIComponent(cmd))
+    nav652.assign('canteenmanagerdashboard.html#'+encodeURIComponent(cmd))
    },true)
   }
  }
@@ -835,6 +839,8 @@ if(role==='School'){
  }
 }
 window.tdcSupport=openSupport
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()
+if(document.readyState==='loading')life652.on(document,'DOMContentLoaded',init);else init()
 })()
 
+
+})

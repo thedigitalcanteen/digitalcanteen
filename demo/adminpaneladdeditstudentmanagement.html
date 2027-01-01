@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
     <head><style>@view-transition{navigation:auto}html[data-tdc-wait]{background:#f6f7f8;color-scheme:light}html[data-tdc-wait] body{opacity:0!important;pointer-events:none!important}</style>
-<script src="motion.js"></script><script>if(window.tdcMotion)document.documentElement.dataset.tdcWait=''</script><link rel="expect" href="#tdcPaintReady" blocking="render">
+<script src="motion.js?v=652"></script><script src="workspace.js?v=652"></script><script defer src="adminViews.js?v=652"></script><script>if(window.tdcMotion)document.documentElement.dataset.tdcWait=''</script><link rel="expect" href="#tdcPaintReady" blocking="render">
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1178,7 +1178,7 @@
 }
 </style>
 
-<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="controls633.css?v=641"><script defer src="controls633.js?v=641"></script><link rel="stylesheet" href="experience.css?v=overview-fixes">
+<link rel="stylesheet" href="interface.css?v=652"><script defer src="interface.js?v=652"></script><link rel="stylesheet" href="controls633.css?v=641"><script defer src="controls633.js?v=641"></script><link rel="stylesheet" href="experience.css?v=652">
 </head>
 <body>
 
@@ -1317,33 +1317,9 @@
 
     </main>
 
-<link rel="stylesheet" href="staff635.css?v=overview-fixes"><script src="staff635.js?v=overview-fixes"></script><script src="school.js?v=overview-fixes"></script><script src="operations.js?v=overview-fixes"></script><script src="rules641.js?v=overview-fixes"></script><script src="linked.js?v=overview-fixes"></script></body>
-<link rel="stylesheet" href="account.css"><script src="account.js"></script></html>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
- const input=document.querySelector('.photo-input')
- if(!input)return
- const wrap=input.closest('.upload-box'),view=wrap.querySelector('.photo-preview'),choose=wrap.querySelector('.btn-upload')
- const original=view.innerHTML,remove=document.createElement('button'),feedback=document.createElement('p')
- remove.type='button';remove.textContent='Remove image';remove.hidden=true;remove.className='removeAdmin633'
- feedback.setAttribute('role','status');input.after(remove,feedback)
- let attempt=0
- choose.onclick=()=>input.click()
- remove.onclick=()=>{attempt++;input.value='';view.innerHTML=original;remove.hidden=true;choose.textContent='Browse files';feedback.textContent=''}
- input.onchange=async()=>{
-  const f=input.files[0];if(!f)return
-  const id=++attempt,url=URL.createObjectURL(f)
-  try{
-   if(!['image/png','image/jpeg'].includes(f.type))throw Error()
-   const img=new Image();img.src=url;await img.decode()
-   if(id!==attempt)return
-   img.alt='Student profile preview';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%'
-   view.replaceChildren(img);remove.hidden=false;choose.textContent='Replace';feedback.textContent=f.name
-  }catch{if(id===attempt)feedback.textContent='Choose a readable JPEG or PNG image.'}
-  finally{URL.revokeObjectURL(url);input.value=''}
- }
-})
-</script>
+<link rel="stylesheet" href="staff635.css?v=overview-fixes"><script src="staff635.js?v=652"></script><script src="school.js?v=652"></script><script src="operations.js?v=overview-fixes"></script><script src="rules641.js?v=overview-fixes"></script><script src="linked.js?v=652"></script></body>
+<link rel="stylesheet" href="account.css?v=652"><script src="account.js?v=652"></script></html>
+
 <!-- 
 Notes on implementation:
 - Used Montserrat font from Google Fonts to match the clean, modern look.

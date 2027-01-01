@@ -1,3 +1,7 @@
+;(function(init){
+ if(window.tdcWorkspace)window.tdcWorkspace.register('family',document.currentScript,init)
+ else init({on:(el,...args)=>el.addEventListener(...args),observer:fn=>new MutationObserver(fn),active:true},document.currentScript,location)
+})(function(life652,source652,nav652){
 function familyMenu(host,source){
  const categories=['All items','Bakery','Burgers','Beverages','Chicken','Pizza','Other']
  const base632=categories.slice(),data632=source().s
@@ -121,7 +125,7 @@ function familySlot(s){
  side.inert=mode==='bottom'
 
  }
- for(const mq of [compact,wide,matchMedia('(max-width:1024px)')])mq.addEventListener('change',update)
+ for(const mq of [compact,wide,matchMedia('(max-width:1024px)')])life652.on(mq,'change',update)
  update()
 })()
 let activeScroll
@@ -140,5 +144,9 @@ if(/(?:dashboard|menuorder)\.html$/.test(location.pathname)){
  topButton.id='menuTop';topButton.ariaLabel='Back to top';topButton.textContent='↑'
  topButton.hidden=true;document.body.append(topButton)
  topButton.onclick=()=>familyScroll(0)
- addEventListener('scroll',()=>topButton.hidden=scrollY<innerHeight*.8||document.querySelector('.summaryblock')?.getBoundingClientRect().top<innerHeight,{passive:true})
+ life652.on(window,'scroll',()=>topButton.hidden=scrollY<innerHeight*.8||document.querySelector('.summaryblock')?.getBoundingClientRect().top<innerHeight,{passive:true})
 }
+
+Object.assign(window,{familyMenu,familySlot,familyScroll})
+
+})

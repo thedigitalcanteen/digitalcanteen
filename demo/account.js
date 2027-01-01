@@ -1,3 +1,7 @@
+;(function(init){
+ if(window.tdcWorkspace)window.tdcWorkspace.register('account',document.currentScript,init)
+ else init({on:(el,...args)=>el.addEventListener(...args),observer:fn=>new MutationObserver(fn),active:true},document.currentScript,location)
+})(function(life652,source652,nav652){
 // UI-ACCOUNT-001. One profile presenter for Settings and header shortcuts.
 // Local display preferences never change login credentials, staff rights or directory identities.
 ;(() => {
@@ -13,8 +17,8 @@
  const role=school?'School Manager':manager?'Canteen Manager':kitchen?'Kitchen Staff':
    admin?'TDC Super Admin':family?(path.startsWith('student')?'Student':'Parent'):null
  if (!role) return
- const stylesheet=new URL('account.css',document.currentScript.src)
- stylesheet.search=new URL(document.currentScript.src).search
+ const stylesheet=new URL('account.css',source652.src)
+ stylesheet.search=new URL(source652.src).search
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
  const initials=name=>name.trim().split(/\s+/).slice(0,2).map(p=>p.charAt(0)).join('').toUpperCase()
  const staffKey='ops6:'+role
@@ -179,7 +183,7 @@
     close()
     if (!family && !admin) sessionStorage.removeItem(staffKey)
     if (kitchen || manager) sessionStorage.removeItem('cm630return')
-    location.replace('demo.html')
+    nav652.replace('demo.html')
     return
    }
    mode=action
@@ -272,18 +276,20 @@
   mount()
   // The operations shell replaces its header on tab changes.
   const main=document.querySelector('main')
-  if (main && (manager||kitchen)) new MutationObserver(mount).observe(main,{childList:true})
+  if (main && (manager||kitchen)) life652.observer(mount).observe(main,{childList:true})
   const kitchenBar=kitchen&&document.querySelector('header')
-  if (kitchenBar) new MutationObserver(mount).observe(kitchenBar,{childList:true})
-  window.addEventListener('storage',e=>{
+  if (kitchenBar) life652.observer(mount).observe(kitchenBar,{childList:true})
+  life652.on(window,'storage',e=>{
    if(e.key===TDC.key || e.key?.startsWith(prefix) || !e.key){
     refresh()
     renderPanel()
    }
   })
-  window.addEventListener('pageshow',e=>{if(e.persisted){refresh();renderPanel()}})
+  life652.on(window,'pageshow',e=>{if(e.persisted){refresh();renderPanel()}})
  }
  window.TDCAccount={panel,mount,open:()=>open()}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true})
+ if(document.readyState==='loading')life652.on(document,'DOMContentLoaded',init,{once:true})
  else init()
 })()
+
+})

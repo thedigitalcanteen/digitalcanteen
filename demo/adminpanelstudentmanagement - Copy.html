@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
     <head><style>@view-transition{navigation:auto}html[data-tdc-wait]{background:#f6f7f8;color-scheme:light}html[data-tdc-wait] body{opacity:0!important;pointer-events:none!important}</style>
-<script src="motion.js"></script><script>if(window.tdcMotion)document.documentElement.dataset.tdcWait=''</script><link rel="expect" href="#tdcPaintReady" blocking="render">
+<script src="motion.js?v=652"></script><script src="workspace.js?v=652"></script><script defer src="adminViews.js?v=652"></script><script>if(window.tdcMotion)document.documentElement.dataset.tdcWait=''</script><link rel="expect" href="#tdcPaintReady" blocking="render">
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -762,7 +762,7 @@
 }
 </style>
 
-<link rel="stylesheet" href="interface.css"><script defer src="interface.js"></script><link rel="stylesheet" href="controls633.css?v=641"><script defer src="controls633.js?v=641"></script><link rel="stylesheet" href="experience.css?v=overview-fixes">
+<link rel="stylesheet" href="interface.css?v=652"><script defer src="interface.js?v=652"></script><link rel="stylesheet" href="controls633.css?v=641"><script defer src="controls633.js?v=641"></script><link rel="stylesheet" href="experience.css?v=652">
 </head>
 <body>
 
@@ -949,60 +949,5 @@
 </footer>
 
 
-<link rel="stylesheet" href="staff635.css?v=overview-fixes"><script src="staff635.js?v=overview-fixes"></script><script src="school.js?v=overview-fixes"></script><script src="operations.js?v=overview-fixes"></script><script src="rules641.js?v=overview-fixes"></script><script src="linked.js?v=overview-fixes"></script></body>
-<link rel="stylesheet" href="account.css"><script src="account.js"></script></html>
-<script>
-$(document).ready(function() {
-    const table = $('.table-card table');
-    const rows = table.find('tbody tr');
-    const rowsPerPage = 4;
-    let currentPage = 1;
-    const totalRows = rows.length;
-    const totalPages = Math.ceil(totalRows / rowsPerPage);
-
-    // Function to display a specific page
-    function showPage(page) {
-        currentPage = page;
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-
-        rows.hide().slice(start, end).show(); // Show only current page rows
-
-        // Update pagination info
-        $('.pagination-info span:first').text(Math.min(end, totalRows));
-        $('.pagination-info span:last').text(totalRows);
-
-        // Build pagination buttons
-        let buttons = '';
-
-        // Previous button
-        buttons += `<a href="#" class="page-btn" data-page="${Math.max(currentPage - 1, 1)}"><i class="fa-solid fa-chevron-left"></i></a>`;
-
-        // Page numbers with simple ellipsis logic
-        for (let i = 1; i <= totalPages; i++) {
-            if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
-                buttons += `<a href="#" class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</a>`;
-            } else if (i === 2 && currentPage > 3) {
-                buttons += `<span class="page-dots">...</span>`;
-            } else if (i === totalPages - 1 && currentPage < totalPages - 2) {
-                buttons += `<span class="page-dots">...</span>`;
-            }
-        }
-
-        // Next button
-        buttons += `<a href="#" class="page-btn" data-page="${Math.min(currentPage + 1, totalPages)}"><i class="fa-solid fa-chevron-right"></i></a>`;
-
-        $('.pagination-controls').html(buttons);
-    }
-
-    // Initial display
-    showPage(1);
-
-    // Handle click on page buttons
-    $(document).on('click', '.page-btn', function(e) {
-        e.preventDefault();
-        const page = parseInt($(this).data('page'));
-        showPage(page);
-    });
-});
-</script>
+<link rel="stylesheet" href="staff635.css?v=overview-fixes"><script src="staff635.js?v=652"></script><script src="school.js?v=652"></script><script src="operations.js?v=overview-fixes"></script><script src="rules641.js?v=overview-fixes"></script><script src="linked.js?v=652"></script></body>
+<link rel="stylesheet" href="account.css?v=652"><script src="account.js?v=652"></script></html>
