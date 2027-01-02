@@ -270,6 +270,7 @@ window.schoolReports=function(main,s){
    '<details><summary>Order references ('+t.orders+')</summary>'+group(x.items,'id').map(([v,a])=>pair('#'+v,a[0].stage+' · '+money(sum(a,'sales')))).join('')+'</details>',detailsExport)
  }
  function exportDialog(a,title){
+  if(!TDC.policy(s,2,code,3))return pop('Export restricted','Your account cannot export reports.',button('close','Close'))
   const text=scope()+(title?' · '+title:'')
   const book=reportData(s,a,text)
   pop('Export report',(title?'<strong>'+esc(title)+'</strong>':'')+

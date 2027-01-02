@@ -159,6 +159,7 @@ function show(title,body,foot='',commit){
 const submit=(text,c='smGold')=>'<button type="submit" form="dForm" class="'+c+'" value="'+E(text)+'">'+E(text)+'</button>'
 const back=i=>btn(i==null?'close':'view:'+i,'Go back')
 function save(x,action,reason='',other,changes){
+ valid(!['Suspended','Offboarding'].includes(s.admin66?.records[0].state),'Registration and directory changes are suspended.')
  const entry={changes,actor,role:'School Manager',at:s.day+' '+s.time,school,code:x.code||x.id,other:other?.code,action,reason}
  ;(s.directoryEvents??=[]).push(entry)
  ;(s.audit??=[]).push([entry.at,actor,action,entry.code].join(' · '))
@@ -415,6 +416,7 @@ function association(i,x,other){
 }
 function approval(i,r){
  show('Review request',block(r.name,row('Role',r.role||'Canteen Manager')+row('Reference',r.id)+row('Email',r.email)+row('Phone',r.phone)+row('Submitted',r.at)+row('Details',r.reason||r.note)+row('Status',state(r)),'honey')+(r.decision?row('Reason',r.reason642):field('Reason')),btn('close','Close')+(r.decision?'':submit('Decline','smDanger')+submit('Approve')),(v,action)=>{
+  valid(TDC.policy(s,2,actor,1),'Registration review is restricted by TDC.')
  window.decideRegistration(s,r,action,v.Reason)
  save(r,action==='Approve'?'Request approved':'Request declined',v.Reason)
  })
@@ -565,6 +567,7 @@ function click(e){
  const title={restore:'Restore account',activate:'Reactivate',deactivate:'Deactivate',archive:'Archive'}[a]
  if(title)show(title,block(label(x),a==='restore'?'Restore to inactive status. Review relationships and permissions before reactivating.':a==='activate'?'This restores account access.':'Access will stop. Linked accounts and historical records will be preserved.','honey')+check('I reviewed this account, permissions and relationships')+field('Reason'),back(i)+submit(title,'smDanger'),v=>{
  valid(v.Reason.trim()&&v.confirmed&&!x.invitationPending,'Review this account and enter a reason.')
+ valid(!x.state66||x.state66==='Active','TDC must review this restriction before reactivation.')
  x.archived=a==='archive';x.disabled=a!=='activate'
  save(x,title,v.Reason)
  })

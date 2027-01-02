@@ -51,6 +51,7 @@ function authorize(){
 function snapshot(x){return {settings:x.smSettings,breaks:x.breaks,permissions:x.permissions,delivery:x.schoolDelivery}}
 function write(label,change,reason='',affected=[],mandatory=false){
  authorize()
+ if(page===1)ensure(TDC.policy(state,2,actor.code,2),'Schedule changes are restricted by TDC.')
  let next=structuredClone(state)
  next.smSettings??={}
  next=change(next,next.smSettings)||next
@@ -77,7 +78,7 @@ function impact(orders){
  row('Kitchen',orders.filter(o=>['Preparing','Ready'].includes(Ops.stage(state,o))).length+' preparing or ready · '+orders.filter(o=>o.status==='Reserved').length+' uncharged')
 }
 function flag(key,desc){
- const held=kitchenRights.includes(key)&&(state.permissions?.[key]===false||state.permissions?.[key]?.['Kitchen Staff']===false)
+ const held=TDC.locked(state,actions[key]||key)||kitchenRights.includes(key)&&(state.permissions?.[key]===false||state.permissions?.[key]?.['Kitchen Staff']===false)
  return row(labels[key],desc,held?tag('Policy restricted'):'<div class="control"><span>'+(s[key]?'On':'Off')+'</span><button class="toggle" role="switch" aria-label="'+labels[key]+'" aria-checked="'+s[key]+'" data-action="'+key+'"></button></div>')
 }
 function access(){
@@ -127,6 +128,11 @@ function render(animate=true){
  if(animate)motion(content)
 }
 function setPermission(k){
+ if(TDC.locked(state,actions[k]||k))return
+ if(k==='single'&&s.single&&s.bulk&&TDC.locked(state,actions.bulk))return open('Policy restricted','Bulk cancellation is locked by TDC.')
+ if(k==='wallet'||k==='cash'){
+  if(s[k]&&!s[k==='wallet'?'cash':'wallet']&&s.manualOrders&&TDC.locked(state,'manualOrders'))return open('Policy restricted','Manual orders are locked by TDC.')
+ }
  const next=!s[k]
  const apply=()=>write(labels[k]+' · '+(next?'On':'Off'),(x,cfg)=>{
   if(actions[k]){

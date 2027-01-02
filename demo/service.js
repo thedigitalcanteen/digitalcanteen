@@ -114,6 +114,7 @@ function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout
 function commit(change,msg){
  assert(actor(),'Choose an active staff account.')
  assert(raw===localStorage.getItem(TDC.key),'The demo changed in another tab. Reload before continuing.')
+ if(TDC.holdService(s))assert(false,'School orders are held for review.')
  const draft=structuredClone(s)
  change(draft)
  draft.audit.push(stamp()+' · '+actor().code+' · '+msg)
@@ -127,6 +128,7 @@ function log(d,o,text){d.log.push({id:o.id,child:o.child,kind:text+' · '+actor(
 function requireRole(){assert(manager,'Canteen Manager access required.')}
 function requireMenuAccess(){
  assert((manager||schoolMenu)&&actor(),'Menu access unavailable.')
+ assert(!['Suspended','Offboarding'].includes(s.admin66?.records[0].state),'School menu changes are suspended.')
  assert(s.permissions.stock,'Menu and stock changes disabled.')
 }
 const photo=(m,i)=>m.photo||(!m.noImage&&i<5&&i!==3?'images/menu/'+[3,2,1,3,4][i]+'.jpg':'')
@@ -1277,6 +1279,7 @@ function totals632(){
 }
 function saveStandard633(){
  requireRole();assert(s.permissions.stock,'Stock changes disabled.')
+ assert(!['Suspended','Offboarding'].includes(s.admin66?.records[0].state),'School menu changes are suspended.')
  commit(d=>{
   for(const [key,v] of drafts632){
    const [i,b]=key.split('-').map(Number),m=d.menu[i]

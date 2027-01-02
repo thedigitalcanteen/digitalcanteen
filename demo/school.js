@@ -37,6 +37,7 @@ function serviceClosed(s,d){
  return !!(cfg?.closedDates?.includes(d)||cfg?.holidays?.includes(d)||(cfg?.closedFrom<=d&&d<=cfg?.closedTo))
 }
 function paused(s){
+ if(['Paused','Suspended','Locked','Offboarding','Inactive','Draft','Onboarding'].includes(s.admin66?.records?.[0]?.state))return true
  const p=s.smSettings?.pause
  return !!p && s.day+' '+s.time<p.until
 }
@@ -73,6 +74,10 @@ function settleReservation(s,o){
 }
 function act(s,a){
  const o=s.orders.find(x=>x.id===a.id)
+ if(a.type==='stock')check(!['Suspended','Offboarding'].includes(s.admin66?.records[0].state),'School service restricted.')
+ if(a.type==='topup')check(!['Suspended','Offboarding'].includes(s.admin66?.records[0].state)&&policy(s,1,s.parents[s.account]?.code,1),'Top-ups are restricted.')
+ if(a.type==='order')check(policy(s,0,s.students[a.child]?.code,0),'Ordering is restricted.')
+ if(['prepare','ready','collect'].includes(a.type))check(!holdService(s),'Orders are held for review.')
  switch(a.type){
  case 'order':return reserve(s,a.child,a.b,a.item)
  case 'advance':return advance(s,a.time)
@@ -164,8 +169,45 @@ function seed(){
  s.day=date
  return s
 }
-root.TDC={breaksFor,serviceClosed,paused,serviceFee,settleReservation,offered,stopped,scheduled,key,seed,held,available,left,used,act}
+// Deny-only TDC policy. School grants remain independent of role ceilings.
+const policyFields=['canteenCreateKitchen','canteenEditKitchen','canteenDeactivateKitchen','canteenCancel','canteenBulkCancel','manualOrders','cash','wallet']
+function policy(s,role,code,index){
+ const cfg=s.admin66?.config
+ if(!cfg)return true
+ if(cfg['r'+role+'-'+index]===false||cfg['p'+code+'-'+index]===true)return false
+ return role!==3||index!==4||policy(s,3,code,3)
+}
+function locked(s,key){
+ const i=policyFields.indexOf(key),suffix=(i<5?'3-'+i:'4-'+(i-5)),cfg=s.admin66?.config
+ return cfg?.['lock0-'+suffix]===false||cfg?.['r'+suffix]===false
+}
+function holdService(s){
+ const r=s.admin66?.records[0]
+ return r?.state==='Suspended'&&r.handling?.startsWith('Hold')
+}
+root.TDC={holdService,policy,policyFields,locked,breaksFor,serviceClosed,paused,serviceFee,settleReservation,offered,stopped,scheduled,key,seed,held,available,left,used,act}
 })(globalThis)
+// Block the school workspace on entry and if the simulated school is locked
+// in another tab. The dashboard chooser and TDC recovery remain reachable.
+if(typeof document!=='undefined'&&/^(?:parent|student|school|canteen|kitchen)/.test(location.pathname.split('/').pop())){
+ const enforce=()=>{
+  const s=JSON.parse(localStorage.getItem(TDC.key)||'null')
+  if(!['Locked','Inactive','Draft','Onboarding'].includes(s?.admin66?.records?.[0]?.state))return
+  for(const role of ['School Manager','Canteen Manager','Kitchen Staff'])sessionStorage.removeItem('ops6:'+role)
+  document.documentElement.style.visibility='hidden'
+  location.replace('demo.html?schoolAccess=closed')
+ }
+ enforce()
+ window.addEventListener('storage',e=>{if(e.key===TDC.key)enforce()})
+ window.addEventListener('pageshow',enforce)
+}
+if(typeof document!=='undefined'&&location.pathname.endsWith('/demo.html')&&new URLSearchParams(location.search).has('schoolAccess')){
+ const msg=document.createElement('p')
+ msg.setAttribute('role','alert')
+ msg.textContent='School access is currently closed. Contact TDC Support.'
+ msg.style.cssText='background:#fcf6df;color:#654c14;border-radius:12px;padding:14px;text-align:center'
+ document.body.prepend(msg)
+}
 
 // Shared demo support follows dashboard navigation and the current demo school.
 if(typeof document!=='undefined'&&!document.currentScript?.hasAttribute('data-school-shell')&&/^(parent|student|kitchen|canteen|school|adminpanel|demo\.)/.test(location.pathname.split('/').pop())){

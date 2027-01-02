@@ -14,6 +14,10 @@
  const scoped=(s,u)=>window.Rules641?Rules641.inScope(s,u):(!u.school||u.school===s.school)&&(!u.canteen||u.canteen===s.canteen)
  function permits(actor,action,target,s){
   if(!actor||status(actor)!==active||!target||actor.archived||!scoped(s,actor)||!scoped(s,target)||target.archived)return false
+  if(target.state66&&target.state66!=='Active'&&['enable','activate'].includes(action))return false
+  if(['create','decide','request','activate'].includes(action)&&['Suspended','Offboarding'].includes(s.admin66?.records[0].state))return false
+  if(actor.role===school&&!TDC.policy(s,2,actor.code,action==='decide'?1:0))return false
+  if(actor.role===manager&&!TDC.policy(s,3,actor.code,action==='edit'?1:['disable','enable'].includes(action)?2:0))return false
   if(target.legacy)return actor.role===school&&action==='decide'
   if(actor.code===target.code&&action!=='create')return false
   if(actor.role===school)return true

@@ -52,6 +52,16 @@ function handoverStarted(s,d,b){
 function change(s,a){
  const o=s.orders.find(x=>x.id===a.id),c=s.active,x=s.students[c]
  const rules=root.Rules641
+ if(TDC.holdService(s)&&['dispatch','deliver','confirmBags','dispatchBulk','readyBatch','bulk'].includes(a.type))throw Error('School orders are held for review.')
+ if(!a.fixture&&s.admin66){
+  const student=!!a.student,code=student?x?.code:s.parents[s.account||0]?.code
+  const allowed=i=>TDC.policy(s,student?0:1,code,i)
+  if(['confirm','replace','edit','draft'].includes(a.type)){
+   demand(allowed(0)&&!TDC.paused(s),'Ordering is restricted.')
+   if(a.type==='draft'||a.key||a.entries?.some(l=>l.d>s.day))demand(allowed(student?1:2),'Scheduling is restricted.')
+  }
+  if(a.type==='fund')demand(!student&&allowed(1)&&!['Suspended','Locked','Inactive','Offboarding'].includes(s.admin66.records[0].state),'Top-ups are restricted.')
+ }
  if(rules&&['confirm','replace','edit','cancel','cancelDay'].includes(a.type)&&!a.fixture){
   demand(rules.familyAccount(s,a.student),'Review the selected family account.')
   if(['replace','edit','cancel'].includes(a.type))demand(rules.familyEligible(s,o),'This order cannot be changed.')

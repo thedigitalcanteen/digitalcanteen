@@ -7,10 +7,10 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB',
   {weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})
-const read = () => JSON.parse(localStorage.getItem(TDC.key))
+const read = () => window.TDCAdmin ? TDCAdmin.read() : JSON.parse(localStorage.getItem(TDC.key))
 const params = new URLSearchParams(location.search)
 const page = location.pathname.split('/').pop()
-const role = page.startsWith('school') ? 'School Manager'
+const role = page.startsWith('adminpanel') ? 'TDC Super Admin' : page.startsWith('school') ? 'School Manager'
   : page.startsWith('canteenmanager') || params.get('manager') === '1' ? 'Canteen Manager'
   : page.startsWith('kitchen') ? 'Kitchen Staff' : null
 const session = 'ops6:' + role
@@ -94,7 +94,8 @@ function openOrders(orderIds) {
       const submit=()=>{
         const next=change(fresh())
         const message=success(next)
-        localStorage.setItem(TDC.key,JSON.stringify(next))
+        if(window.TDCAdmin)TDCAdmin.write(next)
+        else localStorage.setItem(TDC.key,JSON.stringify(next))
         return message
       }
       let message
@@ -109,7 +110,7 @@ function openOrders(orderIds) {
       }
       try { sessionStorage[notice]=message } catch {}
       window.dispatchEvent(new Event('T641saved'))
-      if(window.schoolNav||window.tdcWorkspace){
+      if(window.TDCAdmin||window.schoolNav||window.tdcWorkspace){
         delete sessionStorage[notice]
         dialog.close()
         window.schoolNav?.refresh()
@@ -304,7 +305,7 @@ function openOrders(orderIds) {
     }
     try {
       s=read()
-      actor={role,code,school:s.school,name:s.staff.find(x=>x.code===code)?.name}
+      actor={role,code,school:s.school,name:window.TDCAdmin?'TDC Super Admin':s.staff.find(x=>x.code===code)?.name}
       if(ids)return cancellation()
       if(!Rules641.can(s,actor,'add'))throw Error('Order creation is unavailable for this account.')
       draft.method=['wallet','cash'].find(m=>Rules641.paymentAllowed(s,actor,m))||'wallet'

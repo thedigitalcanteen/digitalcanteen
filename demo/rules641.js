@@ -16,6 +16,7 @@ function inScope(s,r){
 }
 function staff(s,a){
  if(!a?.code||a.school!==s.school||!inScope(s,a))return
+ if(a.role==='TDC Super Admin'&&a.code==='TDC'&&root.TDCAdmin)return {...a,name:'TDC Super Admin'}
  const users=s.staff.filter(x=>x.code===a.code)
  const x=users[0]
  if(users.length!==1||!inScope(s,x)||x.disabled||x.archived||x.invitationPending||x.role!==a.role)return
@@ -26,12 +27,16 @@ function staff(s,a){
 function can(s,a,action){
  const employee=staff(s,a),p=s.permissions||{}
  if(!employee)return false
+ if(employee.role==='TDC Super Admin')return ['add','cancel','bulk'].includes(action)
+ if(employee.role===kitchen&&action==='add'&&(!TDC.policy(s,4,a.code,0)||![1,2].some(i=>TDC.policy(s,4,a.code,i)&&s.smSettings?.[i===1?'cash':'wallet']!==false)))return false
+ if(employee.role===canteen&&!TDC.policy(s,3,a.code,action==='bulk'?4:3))return false
  if(action==='add')return (employee.role!==kitchen||s.smSettings?.manualOrders!==false)&&p.manualOrders!==false&&p.manualOrders?.[employee.role]!==false
  if(!['cancel','bulk'].includes(action))return false
  if(employee.role===school)return true
  return employee.role===canteen&&p.canteenCancel!==false&&(action==='cancel'||p.canteenBulkCancel===true)
 }
 function paymentAllowed(s,a,method){
+ if(a?.role===kitchen&&!TDC.policy(s,4,a.code,method==='cash'?1:2))return false
  return ['cash','wallet'].includes(method)&&s.permissions?.[method]!==false&&s.permissions?.[method]?.[a?.role]!==false&&
   !!staff(s,a)&&(a.role!==kitchen||s.smSettings?.[method]!==false)
 }
